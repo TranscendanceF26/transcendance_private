@@ -1,0 +1,13 @@
+{
+  "name": "@stepzero/engine",
+  "version": "0.0.0",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p .",
+    "typecheck": "tsc -p . --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": { "typescript": "~6.0.3", "vitest": "^5.1.2" }
+}

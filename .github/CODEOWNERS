@@ -1,0 +1,24 @@
+# Who gets asked for a review when a pull request touches their files.
+# Replace the @handles with your GitHub usernames.
+# Rule: a PR that only touches your own paths is merged by you when CI is green.
+# A PR that touches someone else's paths waits for their approval.
+
+# platform (Goal 3): everything by default
+*                                       @TEAMMATE3_GITHUB
+
+# plan (Goal 1)
+/packages/engine/                       @hugo-esposito-farese
+/apps/api/src/plan/                     @hugo-esposito-farese
+/apps/api/prisma/schema/plan.prisma     @hugo-esposito-farese
+/apps/web/src/features/plan/            @hugo-esposito-farese
+/apps/web/src/ui/                       @hugo-esposito-farese
+
+# crew (Goal 2)
+/apps/api/src/social/                   @TEAMMATE2_GITHUB
+/apps/api/src/auth/                     @TEAMMATE2_GITHUB
+/apps/api/prisma/schema/social.prisma   @TEAMMATE2_GITHUB
+/apps/web/src/features/social/          @TEAMMATE2_GITHUB
+
+# contracts: every owner reviews a change to the seams
+/packages/contracts/                    @hugo-esposito-farese @TEAMMATE2_GITHUB @TEAMMATE3_GITHUB
+/docs/contracts.md                      @hugo-esposito-farese @TEAMMATE2_GITHUB @TEAMMATE3_GITHUB

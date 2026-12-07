@@ -1,0 +1,18 @@
+{
+  "name": "stepzero",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "packages": "pnpm --filter \"./packages/*\" build",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm packages && pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "dev:db": "docker compose up -d db mailpit",
+    "dev:api": "pnpm packages && pnpm --filter @stepzero/api dev",
+    "dev:web": "pnpm packages && pnpm --filter @stepzero/web dev",
+    "dev:mcp": "pnpm packages && pnpm --filter @stepzero/mcp dev"
+  }
+}

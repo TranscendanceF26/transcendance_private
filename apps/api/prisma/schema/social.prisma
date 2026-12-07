@@ -1,0 +1,11 @@
+// Owned by crew (Goal 2). Other pillars may add ONE back-relation line on User, marked with their pillar.
+model User {
+  id          String   @id @default(uuid()) @db.Uuid
+  email       String   @unique
+  displayName String
+  avatarUrl   String?
+  locale      String   @default("en")
+  createdAt   DateTime @default(now())
+
+  // back-relations (one line per pillar):
+}

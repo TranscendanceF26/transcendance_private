@@ -1,0 +1,51 @@
+# Owned by platform. `docker compose up --build`, then open https://localhost:8443
+name: stepzero
+
+services:
+  nginx:
+    build: { context: ., target: web }
+    ports: ["8443:443", "8080:80"]
+    volumes: [certs:/etc/nginx/certs]
+    depends_on:
+      api: { condition: service_healthy }
+      mcp: { condition: service_started }
+
+  api:
+    build: { context: ., target: api }
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    depends_on:
+      db: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
+
+  mcp:
+    build: { context: ., target: mcp }
+    env_file: .env
+    depends_on: [api]
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports: ["5432:5432"] # for local dev (pnpm dev:api)
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 3s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ["8025:8025"] # web UI: http://localhost:8025
+
+volumes:
+  db:
+  certs:

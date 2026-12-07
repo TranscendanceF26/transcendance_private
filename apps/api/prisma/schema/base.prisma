@@ -1,0 +1,10 @@
+// Owned by platform: generator and datasource only. Models go in your pillar's file.
+generator client {
+  provider     = "prisma-client"
+  output       = "../../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}

@@ -1,0 +1,44 @@
+# Owned by platform. The `ci` check required on every pull request to main.
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      db:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: stepzero, POSTGRES_PASSWORD: change-me, POSTGRES_DB: stepzero }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U stepzero" --health-interval 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://stepzero:change-me@localhost:5432/stepzero
+      DEV_AUTH: "true"
+      DEV_USER_ID: 00000000-0000-4000-8000-000000000001
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - name: Migrations apply on a clean database
+        working-directory: apps/api
+        run: pnpm prisma validate && pnpm prisma migrate deploy && pnpm db:seed
+      - name: API smoke test
+        working-directory: apps/api
+        run: |
+          node dist/main.js & sleep 5
+          curl -fsS localhost:3000/api/health
+          curl -fsS localhost:3000/api/me
+      - run: cp .env.example .env && docker compose build

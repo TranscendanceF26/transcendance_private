@@ -1,0 +1,12 @@
+node_modules/
+dist/
+build/
+coverage/
+.env
+.env.*
+!.env.example
+infra/nginx/certs/
+apps/api/src/generated/
+*.log
+.DS_Store
+.DS_Store
