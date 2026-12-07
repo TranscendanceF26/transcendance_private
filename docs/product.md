@@ -167,7 +167,7 @@ Our backend exposes a remote **MCP server** (`https://<domain>/mcp`, streamable 
 | `set_week_meal_plan(week, dinners, lunch_rule)` | save a week; the engine computes grams and the basket and returns them |
 | `propose_changes(from, changes[])` | exercise swaps, set/rep changes, calorie or portion changes; the engine validates each one and returns applied / refused + reason |
 
-MCP Apps (UI widgets) for workout and recipe cards if the client supports them.
+**MCP Apps**: the tools that show something return a Stepzero card rendered inside Claude (Today, Workout, Meal box, Week plan, Progress, Weekly review, Crew), so day-to-day use happens in Claude. Plan, rules and what's built: `docs/mcp-apps.md`.
 
 **Carrefour**: we do **not** integrate Carrefour ourselves. The user's Claude has the Carrefour connector. Claude calls our `get_shopping_list` (which carries the budget), then Carrefour's tools (`search_multiple_products`, `add_to_cart`, `get_substitutions`), and gives the user the cart link: the user only pays. Our job is to give Claude enough context (budget, quantities, acceptable substitutions, store brand OK) to make good choices.
 

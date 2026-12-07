@@ -1,27 +1,14 @@
 // Owned by platform. The Claude connector: streamable HTTP at /mcp (stateless).
+// Tools that show something are MCP Apps (a card rendered inside Claude); see docs/mcp-apps.md.
 // Next (brief goal 3): OAuth 2.1 sign-in, then every tool of docs/product.md §7, each calling the API with the user's token.
 import express from 'express';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
-
-const API = process.env.API_INTERNAL_URL ?? 'http://localhost:3000';
+import { registerToday } from './apps/today.js';
 
 function buildServer() {
-  const server = new McpServer({ name: 'stepzero', version: '0.0.0' });
-  server.registerTool(
-    'get_today_plan',
-    {
-      title: "Today's plan",
-      description: "The user's targets (kcal, protein, steps), today's workout and today's meals.",
-      inputSchema: {},
-    },
-    async () => {
-      // Until OAuth lands, the API answers as the seeded dev user (DEV_AUTH=true).
-      const res = await fetch(`${API}/api/plan/today`);
-      const text = await res.text();
-      return { content: [{ type: 'text', text }], isError: !res.ok };
-    },
-  );
+  const server = new McpServer({ name: 'stepzero', version: '0.1.0' });
+  registerToday(server);
   return server;
 }
 

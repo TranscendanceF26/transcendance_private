@@ -1,0 +1,38 @@
+/* Host tokens first (light and dark follow Claude), Stepzero's dark palette as the fallback.
+   The brand lives in the torn 0, the heavy uppercase numbers and the square corners, not in a forced background. */
+:root {
+  --bg: var(--color-background-primary, #0b0b0b);
+  --surface: var(--color-background-secondary, #151515);
+  --ink: var(--color-text-primary, #f3f3f1);
+  --muted: var(--color-text-secondary, #9a9a96);
+  --line: var(--color-border-primary, rgb(243 243 241 / 0.14));
+  --font: var(--font-sans, 'Inter', system-ui, sans-serif);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: transparent; color: var(--ink); font: 400 14px/1.45 var(--font); }
+main { display: grid; gap: 10px; padding: 2px; }
+.head { display: flex; align-items: center; gap: 10px; }
+.head svg { height: 22px; width: auto; color: var(--ink); }
+.head .date { margin-left: auto; color: var(--muted); font-size: 12px; }
+.label { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.kpis { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); }
+.kpi { padding: 10px 12px; border-right: 1px solid var(--line); }
+.kpi:last-child { border-right: 0; }
+.num { font-family: 'Archivo', 'Arial Black', var(--font); font-weight: 900; font-stretch: 125%; font-size: 22px; line-height: 1.1; text-transform: uppercase; }
+.card { border: 1px solid var(--line); background: var(--surface); padding: 12px; }
+.card h2 { margin: 2px 0 8px; font-size: 15px; font-weight: 600; }
+ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+li { display: flex; justify-content: space-between; gap: 12px; }
+li span:last-child { color: var(--muted); white-space: nowrap; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+button, input { font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 0; min-height: 44px; padding: 0 14px; }
+button { cursor: pointer; font-weight: 600; white-space: nowrap; }
+button.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.steps { display: flex; gap: 8px; }
+.steps input { width: 100%; min-width: 0; }
+.msg { color: var(--muted); font-size: 12px; min-height: 1em; }
+.skel { height: 56px; background: var(--surface); border: 1px solid var(--line); animation: pulse 1.2s ease-in-out infinite; }
+.skel.short { height: 32px; }
+@keyframes pulse { 50% { opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
