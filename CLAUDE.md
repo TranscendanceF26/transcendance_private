@@ -1,11 +1,11 @@
 # Stepzero — rules for everyone (people and AI agents)
 
-Stepzero is our ft_transcendence project: a fitness and meal app that decides what you eat, how much, and what you lift, then adapts every night. Three people build it, **each alone, on one pillar**. This file is the contract that makes that possible. Read it fully before your first change.
+Stepzero is our ft_transcendence project: a fitness and meal app that decides what you eat, how much, and what you lift, then adapts every night. Four people, in two phases: **three build the whole product, each alone on one pillar**; once it's finished, **the fourth turns it into a great Claude experience** (MCP Apps cards). Everyone works alone, on their own paths. This file is the contract that makes that possible. Read it fully before your first change.
 
 - Product and coaching rules: `docs/product.md`
 - The clickable prototype (the spec for every screen): `docs/prototype/index.html` and `docs/prototype/onboarding.html`. Open them in a browser.
 - The seams between pillars (TypeScript interfaces): `docs/contracts.md`
-- Your own brief: `docs/briefs/goal-1-plan.md`, `goal-2-crew.md` or `goal-3-platform.md`
+- Your own brief: `docs/briefs/goal-1-plan.md`, `goal-2-crew.md`, `goal-3-platform.md` or `goal-4-claude.md`
 
 ## 1. Who owns what
 
@@ -13,7 +13,8 @@ Stepzero is our ft_transcendence project: a fitness and meal app that decides wh
 |---|---|---|
 | **plan** (Goal 1) | hugo | `packages/engine/`, `apps/api/src/plan/`, `apps/api/prisma/schema/plan.prisma`, `apps/web/src/features/plan/`, `apps/web/src/ui/` |
 | **crew** (Goal 2) | teammate 2 | `apps/api/src/social/`, `apps/api/src/auth/`, `apps/api/prisma/schema/social.prisma`, `apps/web/src/features/social/` |
-| **platform** (Goal 3) | teammate 3 | everything else: `infra/`, `docker-compose.yml`, `.github/`, root configs, `apps/mcp/`, `apps/api/src/platform/`, `apps/api/src/main.ts`, `apps/api/prisma/schema/platform.prisma`, `apps/web/src/app/`, `apps/web/src/features/platform/`, `packages/contracts/` |
+| **platform** (Goal 3) | teammate 3 | everything else: `infra/`, `docker-compose.yml`, `.github/`, root configs, `apps/mcp/` (except the cards, below), `apps/api/src/platform/`, `apps/api/src/main.ts`, `apps/api/prisma/schema/platform.prisma`, `apps/web/src/app/`, `apps/web/src/features/platform/`, `packages/contracts/` |
+| **claude** (Goal 4, starts after the build) | teammate 4 | the MCP Apps cards: `apps/mcp/views/`, `apps/mcp/src/apps/`. Until Goal 4 starts, platform keeps them (the Today card is the example). |
 
 **Never edit a file outside your paths.** If your task needs something from another pillar:
 1. Use its interface from `docs/contracts.md` (it is already defined).
@@ -49,7 +50,7 @@ Working on your machine with hot reload: `pnpm install`, `pnpm dev:db` (Postgres
 ## 3. Git and GitHub
 
 - `main` is protected: no direct push, a pull request is required, and the `ci` check must pass. No approval is required for a PR that only touches your own paths.
-- **Branch names**: `<pillar>/<short-topic>`, e.g. `plan/portion-engine`, `social/friend-requests`, `platform/docker-skeleton`.
+- **Branch names**: `<pillar>/<short-topic>`, e.g. `plan/portion-engine`, `social/friend-requests`, `platform/docker-skeleton`, `claude/workout-card`.
 - **One feature per branch**, small PRs (aim for under ~400 changed lines). Open the PR early as a draft if you like.
 - **Commits**: Conventional Commits with your pillar as scope: `feat(plan): scale carbs to fill the remaining kcal`, `fix(social): reject duplicate friend requests`, `chore(platform): add mailpit`. Commit with **your own git identity** (your 42 login and email): the evaluation checks who did what.
 - **Stay up to date**: `git fetch origin && git rebase origin/main` at least once a day and before opening a PR. Force-push only your own branch, with `--force-with-lease`.

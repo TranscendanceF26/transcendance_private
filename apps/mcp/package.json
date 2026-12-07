@@ -3,13 +3,14 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "build": "tsc -p .",
-    "dev": "tsx watch src/server.ts",
+    "build": "vite build && tsc -p .",
+    "dev": "vite build && tsx watch src/server.ts",
     "start": "node dist/server.js",
-    "typecheck": "tsc -p . --noEmit",
+    "typecheck": "tsc -p . --noEmit && tsc -p tsconfig.views.json",
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@modelcontextprotocol/ext-apps": "1.7.5",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@stepzero/contracts": "workspace:*",
     "express": "^5.3.0",
@@ -20,6 +21,9 @@
     "@types/node": "^22.19.0",
     "tsx": "^4.23.15",
     "typescript": "~6.0.3",
+    "vite": "^8.4.1",
+    "vite-plugin-singlefile": "^2.3.4",
     "vitest": "^5.1.2"
-  }
+  },
+  "type": "module"
 }

@@ -23,7 +23,7 @@ You also own the mandatory part's infrastructure: Docker, HTTPS, `.env.example`,
 
 ## You own
 
-Everything not owned by plan or crew: `infra/`, `docker-compose.yml`, `.github/`, root configs, `apps/mcp/`, `apps/api/src/platform/`, `apps/api/src/main.ts`, `apps/api/src/app.module.ts`, `apps/api/prisma/schema/platform.prisma`, `apps/web/src/app/`, `apps/web/src/features/platform/`, `packages/contracts/`.
+Everything not owned by plan, crew or claude (the cards, once Goal 4 starts): `infra/`, `docker-compose.yml`, `.github/`, root configs, `apps/mcp/`, `apps/api/src/platform/`, `apps/api/src/main.ts`, `apps/api/src/app.module.ts`, `apps/api/prisma/schema/platform.prisma`, `apps/web/src/app/`, `apps/web/src/features/platform/`, `packages/contracts/`.
 
 ## You provide to the others
 
@@ -44,7 +44,7 @@ Everything not owned by plan or crew: `infra/`, `docker-compose.yml`, `.github/`
 - [ ] **CI, finish it** (`.github/workflows/ci.yml`, check named `ci`; typecheck, tests, build, migrations, API smoke and `docker compose build` already run): add lint (ESLint) and a Playwright smoke test that opens every route and fails on any console warning or error.
 - [x] **Contracts as code**: in `packages/contracts/src/` (interfaces, zod schemas, `ENGINE_PORT`, `USER_DATA_PROVIDERS`, `ACTIVITY_CREATED`). Keep them in sync with `docs/contracts.md`.
 - [ ] **Public API** `/api/v1`: API keys (stored hashed, created and revoked in Settings), rate limiting per key, OpenAPI docs at `/api/docs`, endpoints: today's plan, week meal plan, log steps, log weight, progress, shopping list.
-- [ ] **MCP server** (`apps/mcp`, started: streamable HTTP at `/mcp` with one tool, `get_today_plan`, calling the API as the dev user): sign-in with OAuth following the MCP authorization spec (OAuth 2.1 with PKCE and dynamic client registration), reusing the web login; the tools in `docs/product.md` §7, each calling the API with the user's token; test from the Claude app (custom connector) and Claude Code (`claude mcp add --transport http stepzero <url>`), including the Carrefour flow.
+- [ ] **MCP server** (`apps/mcp`, started: streamable HTTP at `/mcp`; `get_today_plan` is already an MCP App, the Today card, see `docs/mcp-apps.md`): sign-in with OAuth following the MCP authorization spec (OAuth 2.1 with PKCE and dynamic client registration), reusing the web login; the tools in `docs/product.md` §7, each calling the API with the user's token; test from the Claude app (custom connector) and Claude Code (`claude mcp add --transport http stepzero <url>`), including the Carrefour flow. Tools answer in text; the Today card is the only card you build (it's the example). The full card experience is Goal 4, after the build (`docs/mcp-apps.md`).
 - [ ] **"Use with Claude" page** from the prototype: connector address, steps per client.
 - [ ] **GDPR**: export (aggregate every `UserDataProvider` into one JSON download, plus a confirmation email), deletion (type DELETE, confirmation email, everything erased), Privacy Policy and Terms pages with the prototype's text, linked in the footer.
 - [ ] **README** (at the end): what the subject asks (team roles, modules and points, contributions per person, how to run).

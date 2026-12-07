@@ -16,7 +16,7 @@ This is a full-stack pillar: the rules engine, its database tables and API, and 
 
 | Module | Points | Where |
 |---|---|---|
-| LLM system interface | Major, 2 | "Ask the coach" chat on every workout and recipe: streaming answers, error states, per-user rate limit |
+| LLM system interface | Major, 2 | "Ask the coach" chat on every workout and recipe: streaming answers, error states, per-user rate limit. Keep it small: it's for the module's points and for users without Claude (Claude users talk to Claude) |
 | Advanced analytics dashboard | Major, 2 | My data: KPIs, journey, weight / calories / steps charts, date filters, export |
 | PWA | Minor, 1 | installable; today's workout and recipes readable offline |
 
