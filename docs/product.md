@@ -1,7 +1,7 @@
 # CLAUDE.md — Stepzero (ft_transcendence project)
 
 > Working name: **Stepzero** (placeholder: refers to daily *steps* and to reaching your "step zero", the body you feel good in, from where you keep progressing).
-> Team: 3 students at 42. This file is the shared context for the team and for any AI assistant working on the repo. Keep it up to date when a decision changes.
+> Team: 4 students at 42 (3 build the product, the 4th builds the Claude experience after). This file is the shared context for the team and for any AI assistant working on the repo. Keep it up to date when a decision changes.
 
 ---
 
@@ -248,7 +248,7 @@ The **My friends** page gives the app its real multi-user dimension (friends see
 
 `users` (id, email, password_hash, created_at) · `profiles` (user_id, sex, birth_year, height_cm, goal, diet, meals_per_day, weekly_budget_eur, store, household, step_cap) · `context_notes` (user_id, source: onboarding|chat_workout|chat_meal|mcp, type, payload jsonb, active) · `daily_logs` (user_id, date, weight_kg, steps, kcal_adherence) · `phases` (user_id, phase, started_at, ended_at) · `nutrition_targets` (user_id, valid_from, kcal, protein_g, fat_g, carbs_g, reason) · `engine_decisions` (user_id, date, kind, before, after, reason) · `exercises` (id, name, muscle, equipment, compound bool, home bool) · `workout_templates` / `workouts` (user_id, date, type gym|no_excuse, status) · `workout_sets` (workout_id, exercise_id, order, reps_target, load_kg, rest_s, rir, done, reps_done) · `ingredients` (id, name, kcal/protein/fat/carbs per 100 g, pack_g, est_price) · `recipes`, `recipe_ingredients` (role, base_g) · `meals` (user_id, date, slot, recipe_id, kcal_target) · `meal_ingredients` (meal_id, ingredient_id, grams) · `chat_messages` (user_id, thread: workout|meal, ref_id, role, content) · `oauth_clients` / `oauth_tokens` (MCP connector) · `exercise_videos` (exercise_id, url, duration) · `friendships` · `groups` / `group_members` · `posts` (group_id, user_id, kind: user|auto, body, photo_url, recipe_id, workout_id, created_at) · `post_likes` · `post_comments` (post_id, user_id, body) · `cheers` / `nudges` · `notification_prefs` (user_id, done, miss, social, rank, share_miss) · `set_logs` (workout_id, exercise_id, set_no, reps_target, load_target, reps_done, load_done, done_at) · `recipe_media` (recipe_id, prompt, url, reviewed_by) · `notifications`.
 
-## 11. Team roles: 3 people, one pillar each
+## 11. Team roles: 4 people, one pillar each, in two phases
 
 Full plan (shared doc): https://claude.ai/artifact/8BEjqHqRQuSmbtWcYtoYjy. Rules: `CLAUDE.md`; seams: `docs/contracts.md`; one brief per person with a prompt to paste into Claude: `docs/briefs/`. Each person owns a pillar end to end (screens, backend module, tables, tests).
 
@@ -257,8 +257,9 @@ Full plan (shared doc): https://claude.ai/artifact/8BEjqHqRQuSmbtWcYtoYjy. Rules
 | hugo | Product Owner + Developer | **The plan**: onboarding, engine (targets, grams, progression, steps, nightly loop), My trainings, My meals, My data, in-app coach chat, `ui/` components | LLM interface, analytics dashboard, PWA (5) |
 | … | Project Manager + Developer | **The crew**: accounts, settings, friends, groups and feed, notifications | User management, user interaction, notifications (5), stretch WebSockets, OAuth |
 | … | Tech Lead + Developer | **The platform and Claude**: docker/nginx/CI, Prisma schema, public API, MCP server, GDPR | Public API, MCP server, ORM, GDPR (6) |
+| … (joins after the build) | Claude experience | **The Claude experience**: every important screen as an MCP Apps card inside Claude (`docs/mcp-apps.md`) | none new: makes the MCP module stand out |
 
-Frameworks (2) come with any code: 18 planned for 14 required. **Everyone works alone**: no shared tasks or meetings. Own folders (`plan/`, `social/`, `platform/`, front and back), nobody edits another's. Contracts are this file (§3–6 rules, §7 tools, §10 tables), changed only by PR. A seeded dev user until login lands; stubs with the prototype's sample data at every seam, swapped when the other pillar merges. Merge to `main` when CI passes.
+Frameworks (2) come with any code: 18 planned for 14 required. The three builders do all of it; the fourth starts once the product is finished. **Everyone works alone**: no shared tasks or meetings. Own folders (`plan/`, `social/`, `platform/`, front and back), nobody edits another's. Contracts are this file (§3–6 rules, §7 tools, §10 tables), changed only by PR. A seeded dev user until login lands; stubs with the prototype's sample data at every seam, swapped when the other pillar merges. Merge to `main` when CI passes.
 
 ## 12. Safety & legal (non-negotiable)
 

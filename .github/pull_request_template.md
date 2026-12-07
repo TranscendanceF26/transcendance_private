@@ -7,6 +7,7 @@
 - [ ] plan
 - [ ] crew
 - [ ] platform
+- [ ] claude
 
 ## Definition of done
 

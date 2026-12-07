@@ -33,7 +33,7 @@ It follows Claude's theme (light and dark) and keeps the brand where it counts: 
 | **Week plan** | inline (carousel of 7 dinners) | dinners, shared ingredients, basket vs budget | quick plan (free, no AI) | "plan my week", "order on Carrefour" |
 | **Progress** | inline | weight trend (7-day average), phase journey, last engine decision | log weight | "am I on track?" |
 | **Weekly review** | inline | done / missed, pain, steps, money spent | none | "what should change next week?" |
-| **Crew** (crew pillar) | inline | Today board, week ranking | cheer, nudge, post my workout | none |
+| **Crew** | inline | Today board, week ranking | cheer, nudge, post my workout | none |
 
 ## Rules for every card
 
@@ -51,9 +51,9 @@ It follows Claude's theme (light and dark) and keeps the brand where it counts: 
 - The **photos and clips** served from our domain, listed in the resource's CSP.
 - For users without Claude: the web app does everything, plus the free quick plan.
 
-## Ownership (proposal, to agree)
+## Who builds it
 
-`apps/mcp` is platform's. To keep everyone independent, the cards for a pillar could live with that pillar: `apps/mcp/views/plan/` and `apps/mcp/src/apps/plan/` for plan, `.../social/` for crew; platform keeps the server, auth and the build. This changes CLAUDE.md section 1, so it needs a PR the three agree on.
+**Goal 4, teammate 4**, once Goals 1 to 3 are merged and the product works end to end (`docs/briefs/goal-4-claude.md`). They own the cards: `apps/mcp/views/` and `apps/mcp/src/apps/`. Until then, platform keeps those paths and builds the MCP tools in plain text, with Today as the only card.
 
 ## Sources
 

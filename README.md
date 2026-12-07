@@ -24,7 +24,7 @@ Open https://localhost:8443 (self-signed certificate: accept it once). Mails sen
 |---|---|---|
 | `apps/web` | React + Vite + Tailwind app | `features/plan`, `ui/`: plan · `features/social`: crew · the rest: platform |
 | `apps/api` | NestJS + Prisma API, `/api` | `src/plan`: plan · `src/social`, `src/auth`: crew · the rest: platform |
-| `apps/mcp` | MCP server for Claude, `/mcp` | platform |
+| `apps/mcp` | MCP server for Claude, `/mcp`, and the cards shown in Claude (MCP Apps) | `views/`, `src/apps/`: claude · the rest: platform |
 | `packages/engine` | coaching rules, pure TypeScript | plan |
 | `packages/contracts` | shared interfaces and zod schemas | platform (changes approved by all) |
 | `infra/`, `docker-compose.yml`, `.github/` | nginx with TLS, Docker, CI | platform |
