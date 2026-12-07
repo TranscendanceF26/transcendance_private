@@ -517,7 +517,7 @@ label.like{display:inline-flex;align-items:center;cursor:pointer}
 <button class="push" id="push" type="button" aria-live="polite"></button>
 <header class="top" id="top">
   <div class="wrap">
-    <a class="logo" href="#trainings" aria-label="Stepzero, home"><svg viewBox="0 0 805 609" aria-hidden="true"><use href="#lg-os"/></svg></a>
+    <a class="logo" href="#data" aria-label="Stepzero, home"><svg viewBox="0 0 805 609" aria-hidden="true"><use href="#lg-os"/></svg></a>
     <nav class="tabs" aria-label="Main">
       <a href="#data" data-v="data">My data</a>
       <a href="#meals" data-v="meals">My meals</a>
@@ -1407,7 +1407,7 @@ let authMode='up';
 $('#authform .seg').onclick=e=>{const b=e.target.closest('[data-auth]');if(!b)return;authMode=b.dataset.auth;$$('[data-auth]').forEach(x=>x.classList.toggle('on',x===b))};
 $('#authform').onsubmit=e=>{e.preventDefault();const m=$('#a-mail').value.trim(),p=$('#a-pw').value;let err='';
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m))err='Enter a valid email address.';else if(p.length<10)err='Password must be at least 10 characters.';else if(authMode==='up'&&!$('#a-tos').checked)err='Please confirm you are 18+ and accept the terms.';
- $('#a-err').textContent=err;if(!err)location.hash=authMode==='up'?'onboarding':'trainings'};
+ $('#a-err').textContent=err;if(!err)location.hash=authMode==='up'?'onboarding':'data'};
 $('#oauth42').onclick=()=>{location.hash='onboarding'};
 
 /* ---------- onboarding ---------- */
@@ -1437,14 +1437,14 @@ function obCollect(soft){for(const el of $$('#ob-step [data-n]')){const v=parseF
  for(const el of $$('#ob-step [data-t]'))OB[el.dataset.t]=el.value.trim().slice(0,200);const c=$('#ob-consent');if(c)OB.consent=c.checked;
  if(soft)return '';if(obi===3&&!OB.days.length)return 'Pick at least one day.';if(obi===6&&!OB.consent)return 'We need your consent to process health data to build a plan.';return ''}
 $('#ob-next').onclick=()=>{const err=obCollect();if(err){$('#ob-err').textContent=err;return}store.set('ob2',OB);if(obi<STEPS.length-1){obi++;rOb();window.scrollTo(0,0);return}
- Object.assign(P,{sex:OB.sex,age:OB.age,h:OB.h,w:OB.w,goal:OB.goal,meals:OB.meals,budget:OB.budget,days:OB.days.slice(),gym:OB.gym});saveP();obi=0;location.hash='trainings'};
+ Object.assign(P,{sex:OB.sex,age:OB.age,h:OB.h,w:OB.w,goal:OB.goal,meals:OB.meals,budget:OB.budget,days:OB.days.slice(),gym:OB.gym});saveP();obi=0;location.hash='data'};
 $('#ob-back').onclick=()=>{obCollect(true);if(obi>0){obi--;rOb()}};
 
 /* ---------- team notes & router ---------- */
 $('#specbtn').onclick=()=>{document.body.classList.toggle('spec');$('#specbtn').classList.toggle('on')};
 const VIEWS=['welcome','onboarding','trainings','meals','data','friends','claude','settings','privacy','terms'];
 function render(){
- const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'trainings';
+ const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'data';
  $$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));$$('[data-v]').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
  const bare=v==='welcome'||v==='onboarding';$('#top').style.display=bare?'none':'';$('.tbar').style.visibility=bare?'hidden':'';
  ({trainings:rTrain,meals:rMeals,data:rData,friends:()=>{rFriends();pushDemo()},claude:rClaude,settings:rSettings,onboarding:rOb}[v]||(()=>{}))();
