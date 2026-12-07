@@ -1,4 +1,4 @@
-# Goal 2 — The crew (owner: teammate 2)
+# Goal 2 — The crew (owner: nael)
 
 ## Paste this to your Claude (or agent) to start
 

@@ -1,4 +1,4 @@
-# Goal 3 — The platform and Claude (owner: teammate 3)
+# Goal 3 — The platform and Claude (owner: adam)
 
 ## Paste this to your Claude (or agent) to start
 

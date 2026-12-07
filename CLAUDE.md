@@ -12,9 +12,9 @@ Stepzero is our ft_transcendence project: a fitness and meal app that decides wh
 | Pillar | Owner | Owns these paths |
 |---|---|---|
 | **plan** (Goal 1) | hugo | `packages/engine/`, `apps/api/src/plan/`, `apps/api/prisma/schema/plan.prisma`, `apps/web/src/features/plan/`, `apps/web/src/ui/` |
-| **crew** (Goal 2) | teammate 2 | `apps/api/src/social/`, `apps/api/src/auth/`, `apps/api/prisma/schema/social.prisma`, `apps/web/src/features/social/` |
-| **platform** (Goal 3) | teammate 3 | everything else: `infra/`, `docker-compose.yml`, `.github/`, root configs, `apps/mcp/` (except the cards, below), `apps/api/src/platform/`, `apps/api/src/main.ts`, `apps/api/prisma/schema/platform.prisma`, `apps/web/src/app/`, `apps/web/src/features/platform/`, `packages/contracts/` |
-| **claude** (Goal 4, starts after the build) | teammate 4 | the MCP Apps cards: `apps/mcp/views/`, `apps/mcp/src/apps/`. Until Goal 4 starts, platform keeps them (the Today card is the example). |
+| **crew** (Goal 2) | nael | `apps/api/src/social/`, `apps/api/src/auth/`, `apps/api/prisma/schema/social.prisma`, `apps/web/src/features/social/` |
+| **platform** (Goal 3) | adam | everything else: `infra/`, `docker-compose.yml`, `.github/`, root configs, `apps/mcp/` (except the cards, below), `apps/api/src/platform/`, `apps/api/src/main.ts`, `apps/api/prisma/schema/platform.prisma`, `apps/web/src/app/`, `apps/web/src/features/platform/`, `packages/contracts/` |
+| **claude** (Goal 4, starts after the build) | maxime | the MCP Apps cards: `apps/mcp/views/`, `apps/mcp/src/apps/`. Until Goal 4 starts, platform keeps them (the Today card is the example). |
 
 **Never edit a file outside your paths.** If your task needs something from another pillar:
 1. Use its interface from `docs/contracts.md` (it is already defined).

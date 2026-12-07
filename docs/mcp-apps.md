@@ -53,7 +53,7 @@ It follows Claude's theme (light and dark) and keeps the brand where it counts: 
 
 ## Who builds it
 
-**Goal 4, teammate 4**, once Goals 1 to 3 are merged and the product works end to end (`docs/briefs/goal-4-claude.md`). They own the cards: `apps/mcp/views/` and `apps/mcp/src/apps/`. Until then, platform keeps those paths and builds the MCP tools in plain text, with Today as the only card.
+**Goal 4, Maxime**, once Goals 1 to 3 are merged and the product works end to end (`docs/briefs/goal-4-claude.md`). They own the cards: `apps/mcp/views/` and `apps/mcp/src/apps/`. Until then, platform keeps those paths and builds the MCP tools in plain text, with Today as the only card.
 
 ## Sources
 

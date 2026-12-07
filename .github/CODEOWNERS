@@ -4,7 +4,7 @@
 # A PR that touches someone else's paths waits for their approval.
 
 # platform (Goal 3): everything by default
-*                                       @TEAMMATE3_GITHUB
+*                                       @ADAM_GITHUB
 
 # plan (Goal 1)
 /packages/engine/                       @hugo-esposito-farese
@@ -14,15 +14,15 @@
 /apps/web/src/ui/                       @hugo-esposito-farese
 
 # crew (Goal 2)
-/apps/api/src/social/                   @TEAMMATE2_GITHUB
-/apps/api/src/auth/                     @TEAMMATE2_GITHUB
-/apps/api/prisma/schema/social.prisma   @TEAMMATE2_GITHUB
-/apps/web/src/features/social/          @TEAMMATE2_GITHUB
+/apps/api/src/social/                   @NAEL_GITHUB
+/apps/api/src/auth/                     @NAEL_GITHUB
+/apps/api/prisma/schema/social.prisma   @NAEL_GITHUB
+/apps/web/src/features/social/          @NAEL_GITHUB
 
 # claude (Goal 4): the MCP Apps cards, once Goal 4 starts
-/apps/mcp/views/                        @TEAMMATE4_GITHUB
-/apps/mcp/src/apps/                     @TEAMMATE4_GITHUB
+/apps/mcp/views/                        @MAXIME_GITHUB
+/apps/mcp/src/apps/                     @MAXIME_GITHUB
 
 # contracts: every owner reviews a change to the seams
-/packages/contracts/                    @hugo-esposito-farese @TEAMMATE2_GITHUB @TEAMMATE3_GITHUB
-/docs/contracts.md                      @hugo-esposito-farese @TEAMMATE2_GITHUB @TEAMMATE3_GITHUB
+/packages/contracts/                    @hugo-esposito-farese @NAEL_GITHUB @ADAM_GITHUB
+/docs/contracts.md                      @hugo-esposito-farese @NAEL_GITHUB @ADAM_GITHUB
