@@ -1,4 +1,4 @@
-# Goal 4 — The Claude experience (owner: teammate 4, starts after the build)
+# Goal 4 — The Claude experience (owner: maxime, starts after the build)
 
 ## Paste this to your Claude (or agent) to start
 
