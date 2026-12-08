@@ -10,6 +10,8 @@ Stepzero is something you do with friends. The crew pillar is **who you are and 
 
 **Done when**: two users sign up, become friends, join a group, post (text and photo), cheer and comment, see each other's automatic activity, and get notified, live.
 
+**You are also the Tech Lead**: you guard the stack and the API conventions (`CLAUDE.md` section 2) and review every change to `packages/contracts/` and `docs/contracts.md`.
+
 ## Modules you deliver (5 points, +3 stretch)
 
 | Module | Points | Where |
