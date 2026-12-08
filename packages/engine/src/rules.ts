@@ -24,6 +24,7 @@ export const RULES = {
   topRir: 2, // guide: effort 0–2 RIR; all sets at the top of the range at ≤ 2 RIR → add load
   restS: { isolation: [90, 120], compound: [180, 300] }, // guide: isolation 1:30–2:00, compound 3–5 min
   noExcuseStepS: 5,
+  kidPortion: 0.6, // DEFAULT: a child eats about 60% of an adult portion (household groceries)
   // Portion sizing: protein and carb scales are soft limits for the macro balance only. Calories are then always hit
   // (±kcalTolerance) by scaling the protein and carb sources together, whatever the scale.
   portion: { proteinScale: [0.6, 1.6], carbScale: [0.3, 2.4], roundG: 5, exactUnderG: 30, kcalTolerance: 0.03 },

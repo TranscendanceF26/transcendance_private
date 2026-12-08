@@ -117,6 +117,10 @@ export interface MenuInput {
   weekStart: string;
   /** The user's stars (1–5) on dishes they cooked. 1 star = never again. */
   ratings?: Record<string, number>;
+  /** Portions bought of every meal (householdPortions): the budget is for the whole household. Default 1. */
+  people?: number;
+  /** false: a fresh recipe at lunch too, instead of yesterday's dinner. Default true. */
+  batchCook?: boolean;
 }
 export interface MenuItem { recipe: GeneratedRecipe; portion: Portion; costEur: number; score: number }
 
@@ -188,7 +192,8 @@ function planOnce(i: MenuInput & { previousDinner?: string | null }, costWeight:
   if (ranked.length < 2) throw new Error('not enough dishes fit these preferences to plan a week');
   const have = new Set<string>(), byTemplate: Record<string, number> = {}, byProtein: Record<string, number> = {};
   const picked: MenuItem[] = [];
-  for (let d = 0; d < 7; d++) {
+  const fresh2 = i.batchCook === false && i.mealsPerDay >= 2;
+  for (let d = 0; d < (fresh2 ? 14 : 7); d++) {
     const prevTemplate = picked[d - 1]?.recipe.templateId ?? i.previousDinner?.split(':')[0];
     // Rules from strict to loose: with very narrow preferences there may not be 7 distinct dishes, so they relax in turn.
     const sameDish = (m: MenuItem) => picked.some((x) => x.recipe.templateId === m.recipe.templateId && x.recipe.choices.protein === m.recipe.choices.protein);
@@ -211,10 +216,11 @@ function planOnce(i: MenuInput & { previousDinner?: string | null }, costWeight:
     best.recipe.items.forEach((x) => have.add(x.ingredientId));
   }
   const recipes: Record<string, GeneratedRecipe> = Object.fromEntries(picked.map((m) => [m.recipe.id, m.recipe]));
-  const dinners = picked.map((m) => m.recipe.id);
-  const previous = i.previousDinner ? fromId(i.previousDinner, i.templates, i.book) : null;
+  const dinners = picked.slice(0, 7).map((m) => m.recipe.id);
+  const previous = i.previousDinner && !fresh2 ? fromId(i.previousDinner, i.templates, i.book) : null;
   if (previous) recipes[previous.id] = previous;
-  const lunches = i.mealsPerDay >= 2 ? [previous?.id ?? dinners[0]!, ...dinners.slice(0, 6)] : [];
+  // Cook once, eat twice: lunch is yesterday's dinner. Fresh every day: seven more dishes.
+  const lunches = i.mealsPerDay < 2 ? [] : fresh2 ? picked.slice(7).map((m) => m.recipe.id) : [previous?.id ?? dinners[0]!, ...dinners.slice(0, 6)];
   let breakfasts: string[] = [];
   if (i.mealsPerDay === 3) {
     let b = rankDishes(i, 'breakfast', costWeight).slice(0, 2).map((m) => m.recipe);
@@ -230,7 +236,7 @@ function planOnce(i: MenuInput & { previousDinner?: string | null }, costWeight:
     if (lunches[d]) portions.push(portion(recipes[lunches[d]!]!, i.book, t[t.length - 2]!));
     portions.push(portion(recipes[dinners[d]!]!, i.book, t[t.length - 1]!));
   }
-  const eur = basket(portions, i.book).totalEur;
+  const eur = basket(portions, i.book, i.people ?? 1).totalEur;
   const under = eur <= i.budgetEur;
   return {
     dinners, lunches, breakfasts, recipes, basketEur: eur, underBudget: under,

@@ -2,10 +2,10 @@
 // Every number comes from the engine; this file only loads, maps and saves.
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type {
-  CartLine, ChangeResult, EnginePort, MealBrief, MenuDish, OnboardingInput, OnboardingResult, PickWeekInput, PlannedExercise, PlannedMeal, ProposedChange, RecipeFilter,
+  CartLine, ChangeResult, EnginePort, MealBrief, MealDetail, MealsWeek, MenuDish, OnboardingInput, OnboardingResult, PickWeekInput, PlannedExercise, PlannedMeal, ProposedChange, RecipeFilter,
   RecipeSummary, ShoppingList, TodayPlan, WeekMealPlanInput, WeekMealPlanResult, WeekReview } from '@stepzero/contracts';
 import {
-  RULES, adaptSession, allowed, applyKcalChange, basket, decide, entryKcal, fromId, kcalFloor, macrosFor, mealTargets, nextInterval, nextSession, plannedJourney, planWeek, portion,
+  RULES, adaptSession, allowed, applyKcalChange, basket, householdPortions, decide, entryKcal, fromId, kcalFloor, macrosFor, mealTargets, nextInterval, nextSession, plannedJourney, planWeek, portion,
   rankDishes, recipeTags, stepsPerRemainingDay, swap, validateChange, weekMenu, weightTrend,
   type FoodPrefs, type GeneratedRecipe, type Goal, type Ingredient, type IngredientBook, type MealTarget, type MenuInput, type Phase as PhaseName,
   type Portion, type Recipe, type RecipeTag, type RecipeTemplate, type Role } from '@stepzero/engine';
@@ -115,6 +115,7 @@ export class PlanEngine implements EnginePort {
       ...cat, prefs: { ...this.prefs(p), ...prefs }, goal: p.goal as Goal, day: { kcal: t.kcal, proteinG: t.proteinG },
       mealsPerDay: p.mealsPerDay as 1 | 2 | 3, budgetEur: Number(p.weeklyBudgetEur), weekStart,
       ratings: Object.fromEntries(ratings.map((r) => [r.recipeId, r.stars])),
+      people: householdPortions(p.adults, p.kids), batchCook: p.batchCook,
     };
   }
 
@@ -213,7 +214,8 @@ export class PlanEngine implements EnginePort {
       ratings: ratings.map((r) => ({ name: r.recipe.name, stars: r.stars })),
       feedback: notes.map((n) => n.text),
       howTo: [
-        `Write ${mpd === 1 ? 'dinners' : 'recipes'} for 7 days (${SLOTS[mpd].join(', ')}), each under ${p.maxMinutes} minutes, for one portion. Batch cooking is welcome: the same recipe can be yesterday's dinner and today's lunch.`,
+        `Write ${mpd === 1 ? 'dinners' : 'recipes'} for 7 days (${SLOTS[mpd].join(', ')}), each under ${p.maxMinutes} minutes, for one portion. ${p.batchCook ? "Batch cooking is welcome: the same recipe can be yesterday's dinner and today's lunch." : 'The user wants a fresh recipe at every meal: no leftovers from yesterday.'}`,
+        ...(p.adults + p.kids > 1 ? [`The user cooks for ${p.adults} adult${p.adults > 1 ? 's' : ''}${p.kids ? ` and ${p.kids} child${p.kids > 1 ? 'ren' : ''}` : ''}: write one portion, the engine buys ${householdPortions(p.adults, p.kids)} portions of everything (and checks the budget on that).`] : []),
         'Find every ingredient with the Carrefour search_products tool (one search per ingredient, no linking words). Send its gtin as ean, its label as name, its packaging text and its price as priceEur.',
         "Carrefour shows no nutrition: the engine reads it from Open Food Facts by EAN. If a product comes back with \"not on Open Food Facts\", send its nutrition per 100 g as shown on the product page, or pick another product.",
         "Give every product's animal (null for plant-based) and allergens. Mark in each recipe the main protein source(s) as protein, the starch as carb, everything else as fixed.",
@@ -269,7 +271,7 @@ export class PlanEngine implements EnginePort {
     const pick = (slot: Slot) => input.days.map((d) => (mpd === 1 && slot !== 'dinner') || (mpd === 2 && slot === 'breakfast') ? '' : idOf[d[slot]!] ?? '');
     const week: Week = { dinners: pick('dinner'), lunches: pick('lunch'), breakfasts: pick('breakfast') };
     const meals = this.sizeWeek(monday, day, mpd, week, recipes, book);
-    const b = basket(meals.map((m) => m.portion), book);
+    const b = basket(meals.map((m) => m.portion), book, householdPortions(p.adults, p.kids)); // the cart feeds the whole household
     const cart: CartLine[] = b.rows.map((r) => ({ ean: book[r.ingredientId]!.ean!, name: r.name, packs: r.packs, eur: r.eur }));
     const shown = meals.map((m) => ({
       date: m.date, slot: m.slot, recipe: recipes[m.recipeId]!.name, kcal: m.portion.kcal, proteinG: m.portion.proteinG,
@@ -342,7 +344,7 @@ export class PlanEngine implements EnginePort {
     const breakfasts = mi.mealsPerDay === 3 ? planWeek(mi).breakfasts : [];
     for (const b of breakfasts) recipes[b] ??= this.stored(fromId(b, mi.templates, mi.book)!);
     const meals = this.sizeWeek(monday, mi.day, mi.mealsPerDay, { dinners: input.dinners, lunches, breakfasts }, recipes, mi.book);
-    const eur = basket(meals.map((m) => m.portion), mi.book).totalEur;
+    const eur = basket(meals.map((m) => m.portion), mi.book, mi.people).totalEur;
     if (eur > mi.budgetEur) return refuse(`€${eur.toFixed(2)} of groceries: over your €${mi.budgetEur} budget. Swap a dish for a cheaper one.`, eur);
     await this.saveWeek(userId, monday, meals, recipes, 'user');
     await this.db.engineDecision.create({ data: { userId, kind: 'week_plan', after: { weekStart: monday, dinners: input.dinners, by: 'user' }, reason: `Week picked: €${eur.toFixed(2)} of groceries.` } });
@@ -431,19 +433,88 @@ export class PlanEngine implements EnginePort {
     return { ok: true };
   }
 
-  /** The week's groceries: real products with their EAN, packs to buy and price. */
+  /** The week's groceries for the household: real products with their EAN, packs to buy and price. */
   async getShoppingList(userId: string, weekStart: string): Promise<ShoppingList> {
     const monday = mondayOf(weekStart);
-    const [p, meals] = await Promise.all([
-      this.profile(userId),
-      this.db.meal.findMany({ where: { userId, date: { gte: toDate(monday), lte: toDate(addDays(monday, 6)) } }, include: { ingredients: { include: { ingredient: true } } } }),
-    ]);
-    const book: IngredientBook = Object.fromEntries(meals.flatMap((m) => m.ingredients.map((i) => [i.ingredientId, toIngredient(i.ingredient)])));
-    const b = basket(meals.map((m) => ({ items: m.ingredients.map((i) => ({ ingredientId: i.ingredientId, grams: i.grams })), kcal: 0, proteinG: 0, fatG: 0, carbsG: 0, gap: { kcal: 0, proteinG: 0 } })), book);
+    const p = await this.profile(userId);
+    const { b, book, people } = await this.weekBasket(userId, monday, p);
     return {
-      weekStart: monday, budgetEur: Number(p.weeklyBudgetEur), store: p.store, totalEur: b.totalEur,
+      weekStart: monday, budgetEur: Number(p.weeklyBudgetEur), store: p.store, totalEur: b.totalEur, people,
       items: b.rows.map((r) => ({ ean: book[r.ingredientId]!.ean ?? null, name: r.name, packaging: book[r.ingredientId]!.packaging ?? null, grams: r.grams, packs: r.packs, packG: r.packG, estEur: r.eur })),
     };
+  }
+
+  private async weekBasket(userId: string, monday: string, p: { adults: number; kids: number }) {
+    const meals = await this.db.meal.findMany({ where: { userId, date: { gte: toDate(monday), lte: toDate(addDays(monday, 6)) } }, include: { ingredients: { include: { ingredient: true } } } });
+    const book: IngredientBook = Object.fromEntries(meals.flatMap((m) => m.ingredients.map((i) => [i.ingredientId, toIngredient(i.ingredient)])));
+    const people = householdPortions(p.adults, p.kids);
+    const b = basket(meals.map((m) => ({ items: m.ingredients.map((i) => ({ ingredientId: i.ingredientId, grams: i.grams })), kcal: 0, proteinG: 0, fatG: 0, carbsG: 0, gap: { kcal: 0, proteinG: 0 } })), book, people);
+    return { b, book, people, meals };
+  }
+
+  // ---------- My meals ----------
+
+  /** A week of meals for My meals. This week is filled on first open (like a meal kit); another week stays empty until planned. */
+  async getMealsWeek(userId: string, weekStart: string): Promise<MealsWeek> {
+    const monday = mondayOf(weekStart);
+    const [p, t] = await Promise.all([this.profile(userId), this.target(userId)]);
+    const load = () => this.db.meal.findMany({ where: { userId, date: { gte: toDate(monday), lte: toDate(addDays(monday, 6)) } }, include: { recipe: true } });
+    let meals = await load();
+    if (!meals.length && monday === mondayOf(today())) { await this.generateWeek(userId, monday); meals = await load(); }
+    const order = { breakfast: 0, lunch: 1, dinner: 2 };
+    const { b } = meals.length ? await this.weekBasket(userId, monday, p) : { b: null };
+    return {
+      weekStart: monday, planned: meals.length > 0, showNumbers: !p.noNumbers, batchCook: p.batchCook,
+      by: !meals.length ? null : meals.some((m) => m.pickedBy === 'claude') ? 'claude' : meals.every((m) => m.pickedBy === 'engine') ? 'engine' : 'user',
+      daily: { kcal: t.kcal, proteinG: t.proteinG },
+      days: weekDays(monday).map((date) => ({
+        date,
+        meals: meals.filter((m) => iso(m.date) === date).sort((x, y) => order[x.slot] - order[y.slot]).map((m) => ({
+          slot: m.slot, recipeId: m.recipeId, name: m.recipe.name, subtitle: m.recipe.subtitle, minutes: m.recipe.minutes, kcal: m.kcal, proteinG: m.proteinG, eaten: m.eaten,
+        })),
+      })),
+      basket: b && {
+        totalEur: b.totalEur, budgetEur: Number(p.weeklyBudgetEur), people: householdPortions(p.adults, p.kids),
+        meals: meals.length, recipes: new Set(meals.map((m) => m.recipeId)).size, ingredients: b.rows.length,
+      },
+    };
+  }
+
+  /** One meal: the recipe with its grams, nutrition, allergens, the user's stars and the swaps that fit them. */
+  async getMealDetail(userId: string, date: string, slot: Slot): Promise<MealDetail> {
+    const [p, t] = await Promise.all([this.profile(userId), this.target(userId)]);
+    const m = await this.db.meal.findUnique({
+      where: { userId_date_slot: { userId, date: toDate(date), slot } },
+      include: { recipe: true, ingredients: { include: { ingredient: true } } },
+    });
+    if (!m) throw new NotFoundException(`No ${slot} planned on ${date}.`);
+    const rating = await this.db.recipeRating.findUnique({ where: { userId_recipeId: { userId, recipeId: m.recipeId } } });
+    const sum = (k: 'carbsG' | 'fatG') => Math.round(m.ingredients.reduce((s, i) => s + (Number(i.ingredient[k]) * i.grams) / 100, 0));
+    let swaps: MealDetail['swaps'] = [];
+    if (m.recipe.source === 'template') {
+      const mi = await this.menuInput(userId, mondayOf(date));
+      const r = fromId(m.recipeId, mi.templates, mi.book), tpl = r && mi.templates.find((x) => x.id === r.templateId);
+      if (r && tpl)
+        swaps = tpl.slots
+          .map((s) => ({ key: s.key, current: r.choices[s.key]!, options: s.options.filter((id) => mi.book[id] && allowed(mi.book[id]!, mi.prefs)).map((id) => ({ ingredientId: id, name: mi.book[id]!.name })) }))
+          .filter((s) => s.options.length > 1);
+    }
+    return {
+      date, slot, recipeId: m.recipeId, name: m.recipe.name, subtitle: m.recipe.subtitle, minutes: m.recipe.minutes,
+      steps: m.recipe.steps as string[], utensils: m.recipe.utensils, source: m.recipe.source as 'template' | 'claude',
+      showNumbers: !p.noNumbers, share: Math.round((m.kcalTarget / t.kcal) * 100) / 100,
+      nutrition: { kcal: m.kcal, proteinG: m.proteinG, carbsG: sum('carbsG'), fatG: sum('fatG') },
+      ingredients: m.ingredients.sort((a, b) => b.grams - a.grams).map((i) => ({ ingredientId: i.ingredientId, name: i.ingredient.name, grams: i.grams, allergens: i.ingredient.allergens })),
+      eaten: m.eaten, note: m.note, stars: rating?.stars ?? null, swaps,
+    };
+  }
+
+  /** Clears a week that hasn't started, so it can be planned another way (Claude, or the quick plan). */
+  async clearWeek(userId: string, weekStart: string) {
+    const monday = mondayOf(weekStart);
+    if (monday <= today()) throw new BadRequestException('Only a week that hasn\'t started can be cleared.');
+    const r = await this.db.meal.deleteMany({ where: { userId, date: { gte: toDate(monday), lte: toDate(addDays(monday, 6)) } } });
+    return { ok: true, removed: r.count };
   }
 
   // ---------- training ----------
