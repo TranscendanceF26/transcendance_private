@@ -113,6 +113,23 @@ describe('My data', () => {
     expect(csv).toHaveLength(8);
     expect(() => progressRange(day, addDays(day, -1))).toThrow('before');
     expect(() => progressRange(addDays(day, -400), day)).toThrow('366');
+    // Now: the open phase, the planned path for a muscle goal, and an empty self-check.
+    expect(p.now).toMatchObject({ phase: 'pre_prep', since: day, week: 1, goalReached: false, canReachGoal: false });
+    expect(p.path.map((x) => x.phase)).toEqual(['pre_prep', 'lean_bulk', 'reset', 'lean_bulk']);
+    expect(p.fatigue).toEqual({ today: [], week: 0, limit: null });
+  });
+
+  it('the phase goal: refused where the scale decides; in lean bulk it sets the fat tolerance and the self-check counts', async () => {
+    await expect(engine.setPhaseGoal(userId, true)).rejects.toThrow('ends on its own');
+    const open = (await db.phase.findFirst({ where: { userId, endedAt: null } }))!;
+    await db.phase.update({ where: { id: open.id }, data: { phase: 'lean_bulk' } });
+    expect(await engine.setPhaseGoal(userId, true)).toEqual({ phase: 'lean_bulk', goalReached: true });
+    await engine.logFatigue(userId, addDays(day, -2), ['fatigue', 'poor_sleep']);
+    await engine.logFatigue(userId, day, ['fatigue']);
+    const p = await engine.getProgress(userId, addDays(day, -6), day);
+    expect(p.now).toMatchObject({ phase: 'lean_bulk', goalReached: true, canReachGoal: true });
+    expect(p.fatigue).toEqual({ today: ['fatigue'], week: 2, limit: 1 });
+    expect((await engine.setPhaseGoal(userId, false)).goalReached).toBe(false);
   });
 });
 

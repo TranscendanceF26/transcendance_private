@@ -593,6 +593,20 @@ export class PlanEngine implements EnginePort {
     await this.db.dailyLog.upsert({ where: { userId_date: { userId, date: toDate(date) } }, update: { weightKg: kg }, create: { userId, date: toDate(date), weightKg: kg } });
   }
 
+  /**
+   * The user says the open phase's goal is reached (or takes it back): the body they wanted in fat loss or reset, their fat
+   * tolerance in lean bulk. The next nightly decision moves on (fat loss → reverse diet, lean bulk → reset, reset → reverse).
+   */
+  async setPhaseGoal(userId: string, reached: boolean) {
+    await this.profile(userId);
+    const open = await this.db.phase.findFirst({ where: { userId, endedAt: null }, orderBy: { startedAt: 'desc' } });
+    if (!open) throw new NotFoundException('No phase: finish onboarding first.');
+    if (open.phase === 'lean_bulk') await this.db.phase.update({ where: { id: open.id }, data: { fatToleranceReached: reached } });
+    else if (['deficit_down', 'deficit_up', 'reset'].includes(open.phase)) await this.db.phase.update({ where: { id: open.id }, data: { compositionReached: reached } });
+    else throw new BadRequestException('This phase ends on its own: the engine reads your weight trend.');
+    return { phase: open.phase, goalReached: reached };
+  }
+
   async logFatigue(userId: string, date: string, signals: string[]) {
     await this.profile(userId);
     await this.db.dailyLog.upsert({ where: { userId_date: { userId, date: toDate(date) } }, update: { fatigue: signals }, create: { userId, date: toDate(date), fatigue: signals } });
