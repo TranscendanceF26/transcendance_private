@@ -4,7 +4,7 @@ import { Body, Controller, Get, Header, HttpCode, Param, ParseUUIDPipe, Post, Qu
 import type { Response } from 'express';
 import { z } from 'zod';
 import {
-  finishWorkoutInput, fatigueInput, isoDate, logSetInput, logStepsInput, markMealInput, phaseGoalInput, progressQuery, skipWorkoutInput, logWeightInput, onboardingInput, pickWeekInput, rateDishInput, swapDishInput, weekMealPlanInput, workoutDayQuery, type CurrentUser, type OnboardingResult, type PlanStatus, type ProposedChange,
+  coachAsk, coachThread, finishWorkoutInput, fatigueInput, isoDate, logSetInput, logStepsInput, markMealInput, phaseGoalInput, progressQuery, skipWorkoutInput, logWeightInput, onboardingInput, pickWeekInput, rateDishInput, swapDishInput, weekMealPlanInput, workoutDayQuery, type CoachEvent, type CurrentUser, type OnboardingResult, type PlanStatus, type ProposedChange,
 } from '@stepzero/contracts';
 import { CurrentUserParam } from '../auth/current-user.decorator';
 import { Coach } from './coach';
@@ -153,6 +153,40 @@ export class PlanController {
   @HttpCode(200)
   clearWeek(@CurrentUserParam() u: CurrentUser, @Body() body: unknown) {
     return this.engine.clearWeek(u.id, parse(z.object({ week: isoDate }), body).week);
+  }
+
+  // ---------- Ask the coach ----------
+
+  /** The messages of a thread (a workout or a meal) and how many the user has left today. */
+  @Get('coach')
+  coachHistory(@CurrentUserParam() u: CurrentUser, @Query() q: unknown) {
+    const i = parse(z.object({ thread: coachThread, ref: z.string().min(1).max(80) }), q);
+    return this.coach.history(u.id, i.thread, i.ref);
+  }
+
+  /** One question, answered as Server-Sent Events (CoachEvent per `data:` line). Limits and unknown threads are plain 4xx errors. */
+  @Post('coach')
+  async coachAsk(@CurrentUserParam() u: CurrentUser, @Body() body: unknown, @Res() res: Response) {
+    const ask = parse(coachAsk, body);
+    const stop = new AbortController();
+    res.on('close', () => stop.abort()); // the user closed the drawer: stop paying for the answer
+    let open = false;
+    const emit = (e: CoachEvent) => {
+      if (!open) {
+        open = true;
+        res.status(200).set({ 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+        res.flushHeaders();
+      }
+      if (!res.writableEnded) res.write(`data: ${JSON.stringify(e)}\n\n`);
+    };
+    try {
+      await this.coach.ask(u.id, ask, emit, stop.signal);
+    } catch (e) {
+      if (!open) throw e; // nothing sent yet: Nest answers with the right status
+      emit({ type: 'error', code: 'failed', message: "The coach couldn't answer. Try again." });
+    }
+    if (open) res.end();
+    else res.status(204).end();
   }
 
   // ---------- My data ----------
