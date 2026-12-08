@@ -13,6 +13,7 @@ import { PlanTracking } from './tracking';
 import { parse } from './validate';
 
 const week = z.object({ week: isoDate.optional() });
+const mealSlot = z.enum(['breakfast', 'lunch', 'dinner']);
 const recipesQuery = z.object({ maxMinutes: z.coerce.number().int().min(5).max(180).optional(), exclude: z.string().max(400).optional() });
 const proposedChange = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('swap_exercise'), date: isoDate, from: z.string().max(80), to: z.string().max(80), reason: z.string().max(300) }),
@@ -124,6 +125,25 @@ export class PlanController {
   markMeal(@CurrentUserParam() u: CurrentUser, @Body() body: unknown) {
     const i = parse(markMealInput, body);
     return this.tracking.markMeal(u.id, i.date, i.slot, i.eaten, i.reason);
+  }
+
+  /** My meals: the week (this week is filled on first open; another week stays empty until planned). */
+  @Get('meals')
+  mealsWeek(@CurrentUserParam() u: CurrentUser, @Query() q: unknown) {
+    return this.engine.getMealsWeek(u.id, parse(week, q).week ?? today());
+  }
+
+  /** One meal: recipe, grams, nutrition, swaps. */
+  @Get('meals/:date/:slot')
+  meal(@CurrentUserParam() u: CurrentUser, @Param('date') date: string, @Param('slot') slot: string) {
+    return this.engine.getMealDetail(u.id, parse(isoDate, date), parse(mealSlot, slot));
+  }
+
+  /** Clears a week that hasn't started (to plan it another way). */
+  @Post('week/clear')
+  @HttpCode(200)
+  clearWeek(@CurrentUserParam() u: CurrentUser, @Body() body: unknown) {
+    return this.engine.clearWeek(u.id, parse(z.object({ week: isoDate }), body).week);
   }
 
   // ---------- My data ----------

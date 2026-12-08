@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CATALOG_BOOK as BOOK, TEMPLATES, allowed, fromId, generateRecipes, mealTargets, planWeek, portion, swap, weekMenu, type FoodPrefs, type MenuInput } from '../src';
+import { CATALOG_BOOK as BOOK, TEMPLATES, allowed, basket, householdPortions, fromId, generateRecipes, mealTargets, planWeek, portion, swap, weekMenu, type FoodPrefs, type MenuInput } from '../src';
 
 const omni: FoodPrefs = { diet: 'omnivore', allergens: [], dislikes: [], maxMinutes: 60 };
 const base: MenuInput = { templates: TEMPLATES, book: BOOK, prefs: omni, goal: 'lose', day: { kcal: 2250, proteinG: 157 }, mealsPerDay: 2, budgetEur: 100, weekStart: '2027-01-04' };
@@ -126,5 +126,23 @@ describe('planning the week', () => {
     const lifter = planWeek({ ...base, goal: 'muscle', day: { kcal: 3200, proteinG: 170 } });
     const veggie = planWeek({ ...base, prefs: { ...omni, diet: 'vegetarian' } });
     expect(lifter.dinners).not.toEqual(veggie.dinners);
+  });
+});
+
+describe('household and fresh lunches', () => {
+  it('a household buys more of every ingredient, and the budget is for all of them', () => {
+    const one = planWeek(base), three = planWeek({ ...base, people: householdPortions(2, 2), budgetEur: 400 });
+    expect(householdPortions(2, 2)).toBe(3.2);
+    expect(householdPortions(0, 0)).toBe(1);
+    expect(three.basketEur).toBeGreaterThan(one.basketEur * 2);
+    const p = portion(fromId(one.dinners[0]!, TEMPLATES, BOOK)!, BOOK, mealTargets(base.day, 2)[1]!);
+    expect(basket([p], BOOK, 2).rows[0]!.grams).toBe(basket([p], BOOK).rows.find((r) => r.ingredientId === basket([p], BOOK, 2).rows[0]!.ingredientId)!.grams * 2);
+  });
+  it('"fresh every day": lunches are other dishes, not yesterday\'s dinner', () => {
+    const p = planWeek({ ...base, batchCook: false, budgetEur: 150 });
+    expect(p.lunches).toHaveLength(7);
+    for (const l of p.lunches) expect(p.dinners).not.toContain(l);
+    const batch = planWeek(base);
+    expect(batch.lunches.slice(1)).toEqual(batch.dinners.slice(0, 6));
   });
 });
