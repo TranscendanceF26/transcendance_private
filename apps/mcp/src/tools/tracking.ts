@@ -12,7 +12,7 @@ export function registerTracking(server: McpServer) {
     {
       title: 'Progress',
       description:
-        "The user's progress for a date range (default: last 30 days): KPIs (steps this week, weight and its 7-day trend, today's targets), the calorie journey (phases), one row per day (weight, 7-day average, steps vs target, calories target vs eaten, workout done or missed) and the engine's decisions with their reasons. Use it for \"am I on track?\" or \"why did my calories change?\".",
+        "The user's progress for a date range (default: last 30 days): KPIs (steps this week, weight and its 7-day trend, today's targets), the calorie journey (phases), one row per day (weight, 7-day average, steps vs target, calories target vs eaten, workout done or missed) and the engine's decisions with their reasons. Use it for \"am I on track?\" or \"why did my calories change?\". If showNumbers is false (eating-disorder answer at onboarding), never tell the user a calorie, macro or weight number: talk about habits, steps and workouts.",
       inputSchema: progressQuery.shape,
     },
     async ({ from, to }) => json(await api<Progress>(`/plan/progress?${new URLSearchParams({ ...(from ? { from } : {}), ...(to ? { to } : {}) })}`)),

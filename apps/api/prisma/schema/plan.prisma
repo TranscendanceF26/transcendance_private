@@ -76,6 +76,26 @@ model Profile {
   store           String?
   /// Gym days, 0 = Monday.
   trainingDays    Int[]
+  /// full | basic | home (home = the no-excuse program)
+  place           String   @default("full")
+  sessionMin      Int      @default(60)
+  /// 0 never · 1 under a year · 2 one to three years · 3 more than three years
+  experience      Int      @default(1)
+  /// Muscles to grow first (up to 3).
+  priorities      String[]
+  /// Areas whose exercises are replaced.
+  pain            String[]
+  sleepH          Decimal? @db.Decimal(3, 1)
+  batchCook       Boolean  @default(true)
+  adults          Int      @default(1)
+  kids            Int      @default(0)
+  /// drive | delivery | self
+  shop            String   @default("drive")
+  medicalCondition Boolean @default(false)
+  /// Eating-disorder answer "yes": no calorie or macro numbers in the app, no deficit phase.
+  noNumbers       Boolean  @default(false)
+  /// When the user gave consent to process their health data (GDPR art. 9).
+  healthConsentAt DateTime?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decide, weightTrend, type PhaseState, type WeighIn } from '../src';
+import { decide, plannedJourney, weightTrend, type PhaseState, type WeighIn } from '../src';
 
 const NOW = '2027-01-15T22:00:00Z';
 const series = (start: number, perDay: number, days = 7): WeighIn[] =>
@@ -37,6 +37,23 @@ describe('A. pre-prep', () => {
   it('build muscle goes to lean bulk, "not sure" to Step Zero', () => {
     expect(decide({ ...base, goal: 'muscle' }, up, NOW).phase).toBe('lean_bulk');
     expect(decide({ ...base, goal: 'unsure' }, up, NOW).phase).toBe('step_zero');
+  });
+  it('after an eating-disorder answer: maintenance found, then Step Zero, never a deficit or a bulk', () => {
+    for (const goal of ['lose', 'fit', 'muscle'] as const)
+      expect(decide({ ...base, goal, noDeficit: true }, up, NOW)).toMatchObject({ kcalDelta: 0, phase: 'step_zero', maintenanceKcal: 2050 });
+  });
+});
+
+describe('planned journey', () => {
+  it('follows the goal', () => {
+    expect(plannedJourney('lose').map((j) => j.phase)).toEqual(['pre_prep', 'deficit_down', 'reverse', 'step_zero']);
+    expect(plannedJourney('muscle').map((j) => j.phase)).toEqual(['pre_prep', 'lean_bulk', 'reset', 'lean_bulk']);
+    expect(plannedJourney('unsure').map((j) => j.phase)).toEqual(['pre_prep', 'step_zero']);
+  });
+  it('no deficit after an eating-disorder answer, and no numbers in the words', () => {
+    const j = plannedJourney('lose', true);
+    expect(j.map((x) => x.phase)).toEqual(['pre_prep', 'step_zero']);
+    expect(j.map((x) => x.text).join(' ')).not.toMatch(/kcal|\d/);
   });
 });
 

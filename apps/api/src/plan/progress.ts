@@ -58,7 +58,7 @@ export async function buildProgress(db: PrismaService, userId: string, from: str
   const latest = lastWeek[lastWeek.length - 1];
   const trend = weightTrend(lastWeek, now);
   return {
-    from, to,
+    from, to, showNumbers: !p.noNumbers,
     kpis: {
       stepsToday, stepsPerRemainingDay: stepsPerRemainingDay(p.stepCap, stepsBefore, 7 - weekday(now)), weeklyStepTarget: p.stepCap * 7, stepsThisWeek: stepsBefore + stepsToday,
       weightKg: latest?.kg ?? null, weightAvg7Kg: lastWeek.length ? round1(lastWeek.reduce((a, x) => a + x.kg, 0) / lastWeek.length) : null, weightTrendKgPerWeek: trend ? round1(trend.slopeKgPerWeek) : null,

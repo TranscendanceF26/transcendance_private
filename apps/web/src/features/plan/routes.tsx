@@ -1,11 +1,17 @@
 // Owned by plan.
+import type { ComponentType } from 'react';
 import type { FeatureRoutes } from '../../app/registry';
 import { DataPage } from './DataPage';
 import { MealsPage } from './MealsPage';
+import { OnboardingPage } from './onboarding/OnboardingPage';
+import { RequirePlan } from './RequirePlan';
 import { TrainingsPage } from './TrainingsPage';
 
+const needsPlan = (Page: ComponentType): ComponentType => () => <RequirePlan><Page /></RequirePlan>;
+
 export const planRoutes: FeatureRoutes = [
-  { path: '/data', element: DataPage, tab: { label: 'My data', order: 1 } },
-  { path: '/meals', element: MealsPage, tab: { label: 'My meals', order: 2 } },
-  { path: '/trainings', element: TrainingsPage, tab: { label: 'My trainings', order: 3 } },
+  { path: '/data', element: needsPlan(DataPage), tab: { label: 'My data', order: 1 } },
+  { path: '/meals', element: needsPlan(MealsPage), tab: { label: 'My meals', order: 2 } },
+  { path: '/trainings', element: needsPlan(TrainingsPage), tab: { label: 'My trainings', order: 3 } },
+  { path: '/onboarding', element: OnboardingPage, bare: true },
 ];

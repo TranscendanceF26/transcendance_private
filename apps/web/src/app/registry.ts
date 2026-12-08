@@ -8,6 +8,8 @@ export interface FeatureRoute {
   tab?: { label: string; order: number };
   /** Reachable without signing in (welcome, login, legal pages). */
   public?: boolean;
+  /** Full screen, without the app's header, tabs and footer (onboarding has its own bars). */
+  bare?: boolean;
 }
 export type FeatureRoutes = FeatureRoute[];
 

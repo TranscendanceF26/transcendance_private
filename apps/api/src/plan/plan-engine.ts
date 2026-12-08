@@ -2,15 +2,13 @@
 // Every number comes from the engine; this file only loads, maps and saves.
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type {
-  CartLine, ChangeResult, EnginePort, MealBrief, MenuDish, OnboardingInput, PickWeekInput, PlannedExercise, PlannedMeal, ProposedChange, RecipeFilter,
-  RecipeSummary, ShoppingList, TodayPlan, WeekMealPlanInput, WeekMealPlanResult, WeekReview,
-} from '@stepzero/contracts';
+  CartLine, ChangeResult, EnginePort, MealBrief, MenuDish, OnboardingInput, OnboardingResult, PickWeekInput, PlannedExercise, PlannedMeal, ProposedChange, RecipeFilter,
+  RecipeSummary, ShoppingList, TodayPlan, WeekMealPlanInput, WeekMealPlanResult, WeekReview } from '@stepzero/contracts';
 import {
-  RULES, allowed, applyKcalChange, basket, decide, entryKcal, fromId, kcalFloor, macrosFor, mealTargets, nextSession, planWeek, portion,
+  RULES, allowed, applyKcalChange, basket, decide, entryKcal, fromId, kcalFloor, macrosFor, mealTargets, nextSession, plannedJourney, planWeek, portion,
   rankDishes, recipeTags, stepsPerRemainingDay, swap, validateChange, weekMenu, weightTrend,
   type FoodPrefs, type GeneratedRecipe, type Goal, type Ingredient, type IngredientBook, type MealTarget, type MenuInput, type Phase as PhaseName,
-  type Portion, type Recipe, type RecipeTag, type RecipeTemplate, type Role,
-} from '@stepzero/engine';
+  type Portion, type Recipe, type RecipeTag, type RecipeTemplate, type Role } from '@stepzero/engine';
 import { PrismaService } from '../platform/prisma.service';
 import type { Prisma } from '../generated/prisma/client';
 import { addDays, iso, mondayOf, toDate, today, weekDays, weekday } from './dates';
@@ -57,6 +55,10 @@ export class PlanEngine implements EnginePort {
     return { book, templates };
   }
 
+  findProfile(userId: string) {
+    return this.db.profile.findUnique({ where: { userId } });
+  }
+
   async profile(userId: string) {
     const p = await this.db.profile.findUnique({ where: { userId } });
     if (!p) throw new NotFoundException('No plan yet: finish onboarding first.');
@@ -90,7 +92,7 @@ export class PlanEngine implements EnginePort {
 
   // ---------- onboarding ----------
 
-  async onboard(userId: string, a: OnboardingInput) {
+  async onboard(userId: string, a: OnboardingInput): Promise<Omit<OnboardingResult, 'trainingWeek'>> {
     const { templates, book } = await this.catalog();
     const r = onboardingRecords(userId, a, today());
     const ok = templates.filter((t) => t.meal === 'main').length > 0 && Object.keys(book).length > 0;
@@ -102,8 +104,26 @@ export class PlanEngine implements EnginePort {
       await tx.phase.create({ data: r.phase });
       await tx.nutritionTarget.create({ data: r.target });
       await tx.engineDecision.create({ data: r.decision });
+      if (r.notes.length) await tx.contextNote.createMany({ data: r.notes });
     });
-    return { kcal: r.target.kcal, proteinG: r.target.proteinG, stepCap: r.profile.stepCap, phase: 'pre_prep', reason: r.decision.reason };
+    // The week is planned right away, like a meal kit: the results page shows the real dinners, sized for the targets.
+    const monday = mondayOf(today());
+    await this.generateWeek(userId, monday);
+    const [dinners, basket] = await Promise.all([
+      this.db.meal.findMany({ where: { userId, slot: 'dinner', date: { gte: toDate(monday), lte: toDate(addDays(monday, 6)) } }, include: { recipe: { select: { name: true } } }, orderBy: { date: 'asc' } }),
+      this.getShoppingList(userId, monday),
+    ]);
+    const t = r.target;
+    return {
+      showNumbers: !r.profile.noNumbers,
+      targets: { kcal: t.kcal, proteinG: t.proteinG, fatG: t.fatG, carbsG: t.carbsG, fibreG: t.fibreG },
+      stepCap: r.profile.stepCap,
+      journey: plannedJourney(a.goal, r.profile.noNumbers),
+      reason: t.reason,
+      dinners: dinners.map((m) => ({ date: iso(m.date), name: m.recipe.name, recipeId: m.recipeId })),
+      basketEur: basket.totalEur,
+      budgetEur: basket.budgetEur,
+    };
   }
 
   // ---------- today ----------
@@ -148,6 +168,7 @@ export class PlanEngine implements EnginePort {
     const mpd = p.mealsPerDay as 1 | 2 | 3, st = slotTargets({ kcal: t.kcal, proteinG: t.proteinG }, mpd);
     return {
       weekStart: monday,
+      showNumbers: !p.noNumbers,
       daily: { kcal: t.kcal, proteinG: t.proteinG, fatG: t.fatG, carbsG: t.carbsG, fibreG: t.fibreG },
       meals: SLOTS[mpd].map((slot) => ({ slot, kcal: Math.round(st[slot].kcal), proteinG: Math.round(st[slot].proteinG) })),
       diet: p.diet, allergens: p.allergens, dislikes: p.dislikes, maxMinutes: p.maxMinutes, budgetEur: Number(p.weeklyBudgetEur), store: p.store,
@@ -319,13 +340,13 @@ export class PlanEngine implements EnginePort {
   }
 
   /** Stores a dish and its items (one portion as written): resizing later reads them back. */
+  // Same id = same content, so a dish two users save at the same moment is written once (insert, or skip if it exists).
   private async saveRecipe(tx: Prisma.TransactionClient, r: StoredRecipe) {
-    if (await tx.recipe.findUnique({ where: { id: r.id }, select: { id: true } })) return; // same id = same content
-    await tx.recipe.create({ data: {
+    await tx.recipe.createMany({ skipDuplicates: true, data: [{
       id: r.id, source: r.source, templateId: r.templateId ?? null, choices: r.choices ?? undefined, name: r.name, subtitle: r.subtitle,
       minutes: r.minutes, steps: r.steps, utensils: r.utensils, tags: r.tags,
-      items: { create: r.items.map((i) => ({ ingredientId: i.ingredientId, grams: i.grams, role: i.role })) },
-    } });
+    }] });
+    await tx.recipeItem.createMany({ skipDuplicates: true, data: r.items.map((i) => ({ recipeId: r.id, ingredientId: i.ingredientId, grams: i.grams, role: i.role })) });
   }
 
   /** Re-sizes the grams of every meal from `from` on, after the calorie target changed. No AI needed (§7b): it reads the stored recipes. */
@@ -474,7 +495,7 @@ export class PlanEngine implements EnginePort {
       phase: phase.phase as PhaseName, goal: p.goal as Goal, kcal: t.kcal, maintenanceKcal: phase.maintenanceKcal, floorKcal: floor,
       lastChangeAt: lastChange.toISOString(), lastKcalDelta: t.validFrom > phase.startedAt ? (t.kcalDelta as -200 | 0 | 200) : 0,
       phaseStartedAt: phase.startedAt.toISOString(), fatigueSignals: fatigue,
-      compositionReached: phase.compositionReached, fatToleranceReached: phase.fatToleranceReached,
+      compositionReached: phase.compositionReached, fatToleranceReached: phase.fatToleranceReached, noDeficit: p.noNumbers,
     }, trend, `${date}T23:00:00Z`);
 
     // A ±200 moves carbs only (protein and fat stay); entering lean bulk starts at maintenance + 5 %.

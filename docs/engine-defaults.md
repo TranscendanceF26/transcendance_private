@@ -108,3 +108,16 @@ The coach's priority for food: **the daily calorie total is the goal; macros are
 | Crew labels | checked: no number with kg, kcal, g or %, and no words about weight or calories; the phase event says "started a new phase of the plan" without naming it | Friends see effort, never body or food data. |
 | "Planned the week's meals" | only when the user or Claude picked the week, not the engine's fallback | The engine's fallback isn't an action of the user. |
 | My data range | the last **30 days** by default, at most **366** | One year of daily rows is the largest chart we draw. |
+
+## Onboarding (`apps/api/src/plan/onboarding.ts`)
+
+| Choice | Default | Why |
+|---|---|---|
+| Eating-disorder "yes" | no calorie, macro or weight numbers anywhere (`showNumbers: false`), and pre-prep is followed by **Step Zero** whatever the goal | product.md §4 and §8: no deficit phase. Lean bulk is left out too: its reset phase is a deficit. |
+| "Prefer not to say" | treated as no | We only change the plan on an explicit answer; the user can redo onboarding. |
+| "Anything to avoid" | allergen names: Gluten, Milk, Eggs, Fish, Crustaceans + Molluscs (shellfish), Nuts, Peanuts; pork → disliked products | The names the catalog and Open Food Facts use. |
+| Thumbs down on a protein | every catalog product of that family becomes a dislike (beef → minced beef and steak; fish → salmon, cod, tuna; lentils & beans → lentils, chickpeas, kidney beans) | The generator filters by product id. |
+| Likes, dinner styles, flavours, pain, "fresh every day" | saved as context notes (`source: onboarding`) | Claude reads them in the meal brief and the coach; the generator doesn't rank by them yet. |
+| Where you train, session length, experience, priorities, household | saved on the profile | My trainings and the basket will use them; the first plan uses the default program and one person's portions. |
+| Time per meal "45 min+" | `maxMinutes` 60 | The prototype's top choice has no upper bound. |
+| The first week | planned at the end of onboarding (this week, from Monday) | The results page shows the real dinners and basket, and today's plan works at once. |

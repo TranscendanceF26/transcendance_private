@@ -17,6 +17,8 @@ export interface PhaseState {
   /** The last kcal change (−200, +200), 0 if the last change was a phase change. */
   lastKcalDelta: -200 | 0 | 200;
   phaseStartedAt: string;
+  /** Eating-disorder answer: no deficit phase, ever. */
+  noDeficit?: boolean;
   /** Fatigue signals ticked this week (performance drop, food obsession, poor sleep…). */
   fatigueSignals: number;
   /** The user says they've reached the body composition they wanted (B → C). */
@@ -42,7 +44,9 @@ const NAME: Record<Phase, string> = {
 };
 
 /** Where a user goes once pre-prep has found their maintenance (§3.4 "Mapping onboarding goals"). */
-export function afterPrePrep(goal: Goal): Phase {
+/** After an eating-disorder answer (noDeficit), the plan stays at maintenance: no deficit, no bulk-and-cut cycle. */
+export function afterPrePrep(goal: Goal, noDeficit = false): Phase {
+  if (noDeficit) return 'step_zero';
   return goal === 'muscle' ? 'lean_bulk' : goal === 'unsure' ? 'step_zero' : 'deficit_down';
 }
 
@@ -72,7 +76,7 @@ export function decide(s: PhaseState, trend: Trend | null, now: string): Decisio
       if (d === 'flat') return change(200, `${why} Looking for your highest maintenance:`);
       if (d === 'up') {
         const m = s.kcal - RULES.kcalStep; // one step back = optimised maintenance
-        const next = afterPrePrep(s.goal);
+        const next = afterPrePrep(s.goal, s.noDeficit);
         const startKcal = next === 'lean_bulk' ? Math.round((m * (1 + RULES.leanBulkSurplus)) / 50) * 50 : m;
         return { kcalDelta: 0, phase: next, maintenanceKcal: m, reason: `${why} Maintenance found at ${m} kcal: ${NAME[next]} starts at ${startKcal} kcal.` };
       }
@@ -112,4 +116,14 @@ export function decide(s: PhaseState, trend: Trend | null, now: string): Decisio
 /** Starting calories when entering a phase (lean bulk starts at +5 % of maintenance). */
 export function entryKcal(phase: Phase, maintenanceKcal: number, currentKcal: number): number {
   return phase === 'lean_bulk' ? Math.round((maintenanceKcal * (1 + RULES.leanBulkSurplus)) / 50) * 50 : currentKcal;
+}
+
+/** The phases ahead for a new plan (the results page of onboarding and My data's journey). Docs: product.md §3. */
+export function plannedJourney(goal: Goal, noDeficit = false): { phase: Phase; title: string; text: string }[] {
+  const pre = { phase: 'pre_prep' as const, title: 'Pre-prep', text: 'Find the most you can eat without gaining' };
+  const zero = { phase: 'step_zero' as const, title: 'Step Zero', text: 'Your new normal: steady habits' };
+  if (noDeficit) return [pre, { ...zero, text: 'Steady habits, no deficit' }];
+  if (goal === 'muscle') return [pre, { phase: 'lean_bulk', title: 'Lean bulk', text: '+5 % above maintenance, build' }, { phase: 'reset', title: 'Reset', text: '4–6 weeks to remove the fat gained' }, { phase: 'lean_bulk', title: 'Repeat', text: 'Build again' }];
+  if (goal === 'unsure') return [pre, zero];
+  return [pre, { phase: 'deficit_down', title: 'Fat loss', text: '−200 kcal at a time' }, { phase: 'reverse', title: 'Reverse diet', text: 'Back up, no regain' }, zero];
 }

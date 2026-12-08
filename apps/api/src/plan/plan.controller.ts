@@ -3,7 +3,7 @@
 import { Body, Controller, Get, Header, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { z } from 'zod';
 import {
-  finishWorkoutInput, fatigueInput, isoDate, logSetInput, logStepsInput, markMealInput, progressQuery, skipWorkoutInput, logWeightInput, onboardingInput, pickWeekInput, rateDishInput, swapDishInput, weekMealPlanInput, type CurrentUser, type ProposedChange,
+  finishWorkoutInput, fatigueInput, isoDate, logSetInput, logStepsInput, markMealInput, progressQuery, skipWorkoutInput, logWeightInput, onboardingInput, pickWeekInput, rateDishInput, swapDishInput, weekMealPlanInput, type CurrentUser, type OnboardingResult, type PlanStatus, type ProposedChange,
 } from '@stepzero/contracts';
 import { CurrentUserParam } from '../auth/current-user.decorator';
 import { today } from './dates';
@@ -26,8 +26,17 @@ export class PlanController {
   constructor(private readonly engine: PlanEngine, private readonly tracking: PlanTracking) {}
 
   @Post('onboarding')
-  onboarding(@CurrentUserParam() u: CurrentUser, @Body() body: unknown) {
-    return this.engine.onboard(u.id, parse(onboardingInput, body));
+  @HttpCode(200)
+  async onboarding(@CurrentUserParam() u: CurrentUser, @Body() body: unknown): Promise<OnboardingResult> {
+    const r = await this.engine.onboard(u.id, parse(onboardingInput, body));
+    return { ...r, trainingWeek: await this.tracking.trainingWeek(u.id, today()) };
+  }
+
+  /** Whether the user has a plan yet (the app sends them to onboarding if not), and whether to show numbers. */
+  @Get('status')
+  async status(@CurrentUserParam() u: CurrentUser): Promise<PlanStatus> {
+    const p = await this.engine.findProfile(u.id);
+    return { onboarded: p !== null, showNumbers: !(p?.noNumbers ?? false) };
   }
 
   @Get('profile')
