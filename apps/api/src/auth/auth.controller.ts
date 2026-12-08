@@ -1,5 +1,5 @@
-import { Body, Controller, HttpCode, Post, Req, Res } from '@nestjs/common';
-import { Throttle } from '@nestjs/throttler';
+import { Body, Controller, HttpCode, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import type { CurrentUser } from '@stepzero/contracts';
 import type { Request, Response } from 'express';
 import { AuthService } from './auth.service';
@@ -12,6 +12,7 @@ import { parseBody } from './zod';
 const cookieOpts = () => ({ httpOnly: true, sameSite: 'lax' as const, secure: process.env.COOKIE_INSECURE !== 'true', path: '/' });
 
 @Controller('auth')
+@UseGuards(ThrottlerGuard) // without it the @Throttle limits below are not enforced
 export class AuthController {
   constructor(private readonly auth: AuthService, private readonly sessions: SessionService) {}
 
