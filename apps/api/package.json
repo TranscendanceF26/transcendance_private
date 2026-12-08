@@ -19,14 +19,16 @@
     "@nestjs/core": "^12.6.3",
     "@nestjs/event-emitter": "^12.0.3",
     "@nestjs/platform-express": "^12.6.3",
+    "@nestjs/throttler": "^6.8.0",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "@stepzero/contracts": "workspace:*",
     "@stepzero/engine": "workspace:*",
+    "argon2": "^0.45.2",
+    "dotenv": "^18.0.10",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
-    "zod": "^4.6.7",
-    "dotenv": "^18.0.10"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@nestjs/cli": "^12.0.15",
