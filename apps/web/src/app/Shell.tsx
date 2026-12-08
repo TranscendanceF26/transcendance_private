@@ -1,5 +1,6 @@
 // Owned by platform. Header (logo, tabs), page, footer. Matches the prototype's frame.
 import { Link, NavLink, Outlet } from 'react-router';
+import { OfflineBanner, useOnline } from '../pwa/OfflineBanner';
 import { Logo } from './Logo';
 import { routes } from './routes';
 import { useCurrentUser } from './session';
@@ -7,7 +8,7 @@ import { useCurrentUser } from './session';
 const tabs = routes.filter((r) => r.tab).sort((a, b) => a.tab!.order - b.tab!.order);
 
 export function Shell() {
-  const me = useCurrentUser();
+  const me = useCurrentUser(), online = useOnline();
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-10 flex items-center gap-6 border-b border-line bg-ground px-4 py-3">
@@ -19,8 +20,9 @@ export function Shell() {
             </NavLink>
           ))}
         </nav>
-        <span className="ml-auto text-sm text-muted">{me.data?.displayName ?? (me.isError ? 'Signed out' : '')}</span>
+        <span className="ml-auto text-sm text-muted">{me.data?.displayName ?? (me.isError && online ? 'Signed out' : '')}</span>
       </header>
+      <OfflineBanner />
       <main className="flex-1 px-4 pb-24 pt-6 md:pb-8"><Outlet /></main>
       <footer className="flex flex-wrap gap-4 border-t border-line px-4 py-4 pb-20 text-xs text-muted md:pb-4">
         <span>Stepzero</span>
