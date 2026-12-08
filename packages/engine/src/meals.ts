@@ -59,9 +59,13 @@ export interface BasketRow { ingredientId: string; name: string; grams: number; 
 export interface Basket { rows: BasketRow[]; totalEur: number }
 
 /** Adds up a week of portions into packs to buy, most expensive first. Pantry items count as one pack. */
-export function basket(portions: Portion[], book: IngredientBook): Basket {
+/** Portions the household eats of each meal: the user, the other adults (same portion), and the children (smaller). */
+export const householdPortions = (adults: number, kids: number) => Math.round((Math.max(1, adults) + RULES.kidPortion * Math.max(0, kids)) * 10) / 10;
+
+/** The week's groceries, for `people` portions of every meal (see householdPortions). */
+export function basket(portions: Portion[], book: IngredientBook, people = 1): Basket {
   const g: Record<string, number> = {};
-  for (const p of portions) for (const i of p.items) g[i.ingredientId] = (g[i.ingredientId] ?? 0) + i.grams;
+  for (const p of portions) for (const i of p.items) g[i.ingredientId] = (g[i.ingredientId] ?? 0) + Math.round(i.grams * people);
   const rows = Object.entries(g).map(([id, grams]) => {
     const x = book[id]!;
     const packs = x.pantry ? 1 : Math.max(1, Math.ceil(grams / x.packG));
