@@ -5,7 +5,7 @@ const validSignup = { email: 'alex@example.com', password: '0123456789', acceptT
 
 /** First issue message of a failed parse, or null when it parsed. */
 function firstError(r: { success: boolean; error?: { issues: { message: string }[] } }) {
-  return r.success ? null : r.error!.issues[0].message;
+  return r.success ? null : r.error!.issues[0]?.message;
 }
 
 describe('signupSchema', () => {
