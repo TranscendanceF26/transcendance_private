@@ -1,12 +1,28 @@
 // Owned by crew (Goal 2). Other pillars may add ONE back-relation line on User, marked with their pillar.
 model User {
-  id          String   @id @default(uuid()) @db.Uuid
-  email       String   @unique
-  displayName String
-  avatarUrl   String?
-  locale      String   @default("en")
-  createdAt   DateTime @default(now())
+  id              String    @id @default(uuid()) @db.Uuid
+  email           String    @unique // stored lowercase
+  passwordHash    String? // null for accounts created through OAuth (stretch)
+  displayName     String    @default("") // set by the onboarding; empty until then
+  avatarUrl       String?
+  locale          String    @default("en")
+  termsAcceptedAt DateTime? // 18+ and Terms / Privacy accepted at signup
+  createdAt       DateTime  @default(now())
+
+  sessions Session[] // social
 
   // back-relations (one line per pillar):
   profile Profile? // plan
+}
+
+model Session {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique // SHA-256 of the cookie token; the raw token is never stored
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
 }
