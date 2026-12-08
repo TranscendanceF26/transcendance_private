@@ -423,6 +423,9 @@ model Workout {
   name       String
   status     WorkoutStatus @default(planned)
   note       String?
+  /// No-excuse: rounds to do, and the user's "felt easy?" answer at the end (+5 s of work next time).
+  rounds     Int?
+  feltEasy   Boolean?
 
   exercises WorkoutExercise[]
   sets      SetLog[]
