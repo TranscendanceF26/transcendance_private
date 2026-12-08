@@ -93,3 +93,18 @@ The coach's priority for food: **the daily calorie total is the goal; macros are
 | Generic values (CIQUAL / USDA) for fresh produce sold loose, cod, the beef steak, and minced beef and honey (their Open Food Facts values failed the check) | Loose produce has no barcode data; these are marked `reference`. |
 | No pork, chicken thigh or gluten-free oats | Not found at this store (only bone-in thighs and chops, whose grams would include the bone). |
 | Black beans → red kidney beans | Black beans aren't sold there. |
+
+## Tracking (set logs, meals, My data, crew events)
+
+| Choice | Default | Why |
+|---|---|---|
+| A set logged twice | the second one **corrects** the first (unique workout + exercise + set number) | Typos happen; the progression reads the last value. |
+| Extra sets | up to **planned + 2** | A back-off set is fine; 12 sets of 3 is a typo. |
+| Logging a future workout | refused | The progression must read what was done, not what was planned. |
+| Past workouts left open | closed every night: sets logged → **done**, nothing → **missed** | Forgetting to press "finish" must not cost the progression; a missed day must still reach the weekly review. |
+| A skipped workout | no progression change; the reason is kept for the weekly review | Missing isn't failing a load. |
+| Calories eaten | the sum of the meals marked eaten | We count meals, not food weighed; the weekly total reads it. |
+| Meals event | sent once, when every meal of the day is marked: "followed all 3 meals" or "followed 1 of 3 meals" | One item per day in the feed, not three. |
+| Crew labels | checked: no number with kg, kcal, g or %, and no words about weight or calories; the phase event says "started a new phase of the plan" without naming it | Friends see effort, never body or food data. |
+| "Planned the week's meals" | only when the user or Claude picked the week, not the engine's fallback | The engine's fallback isn't an action of the user. |
+| My data range | the last **30 days** by default, at most **366** | One year of daily rows is the largest chart we draw. |

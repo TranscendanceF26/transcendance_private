@@ -156,6 +156,49 @@ export const swapDishInput = z.object({ date: isoDate, slot: z.enum(['breakfast'
 export const rateDishInput = z.object({ recipeId: z.string().max(120), stars: z.number().int().min(1).max(5) });
 export const fatigueInput = z.object({ date: isoDate, signals: z.array(z.enum(['food_obsession', 'performance_drop', 'fatigue', 'poor_sleep'])).max(4) });
 
+// ---------- tracking: sets, workouts, meals ----------
+
+/** One set as done. For a no-excuse (timed) exercise, repsDone is the seconds of work. */
+export const logSetInput = z.object({
+  exerciseId: z.string().max(80),
+  setNo: z.number().int().min(1).max(12),
+  repsDone: z.number().int().min(0).max(300),
+  loadKg: z.number().min(0).max(500).nullable(),
+  rir: z.number().int().min(0).max(5).nullable().default(null),
+});
+export type LogSetInput = z.infer<typeof logSetInput>;
+export const finishWorkoutInput = z.object({ note: z.string().max(300).optional(), easy: z.boolean().optional() });
+export const skipWorkoutInput = z.object({ reason: z.string().max(300).optional() });
+export const markMealInput = z.object({ date: isoDate, slot: z.enum(['breakfast', 'lunch', 'dinner']), eaten: z.boolean(), reason: z.string().max(300).optional() });
+
+/** A workout with what was logged so far. */
+export interface WorkoutDetail {
+  id: string; date: ISODate; type: 'gym' | 'no_excuse'; name: string; status: 'planned' | 'done' | 'missed'; note: string | null;
+  exercises: (PlannedExercise & { logged: { setNo: number; repsDone: number | null; loadKg: number | null; rir: number | null }[] })[];
+}
+/** What finishing a workout changes for next time, per exercise (the double progression). */
+export interface WorkoutResult { workoutId: string; status: 'done'; next: { exerciseId: string; name: string; loadKg: number | null; repsTarget: number; change: 'load_up' | 'same_load' | 'more_reps'; reason: string }[] }
+/** The training week: one row per training day. A day's workout is created the first time it is opened (so progression uses the latest results). */
+export interface TrainingWeek { weekStart: ISODate; days: { date: ISODate; name: string; workoutId: string | null; status: 'planned' | 'done' | 'missed' }[] }
+
+// ---------- My data ----------
+
+export const progressQuery = z.object({ from: isoDate.optional(), to: isoDate.optional() });
+export interface Progress {
+  from: ISODate; to: ISODate;
+  kpis: {
+    stepsToday: number; stepsPerRemainingDay: number; weeklyStepTarget: number; stepsThisWeek: number;
+    weightKg: number | null; weightAvg7Kg: number | null; weightTrendKgPerWeek: number | null;
+    targets: { kcal: number; proteinG: number; fatG: number; carbsG: number; fibreG: number };
+  };
+  /** The calorie journey: every phase so far, the open one last. */
+  journey: { phase: string; from: ISODate; to: ISODate | null }[];
+  /** One row per day of the range. kcalEaten: the meals marked eaten (null if none marked). */
+  days: { date: ISODate; weightKg: number | null; weightAvg7Kg: number | null; steps: number | null; stepTarget: number; kcalTarget: number | null; kcalEaten: number | null; workout: 'done' | 'missed' | 'planned' | null }[];
+  /** The engine's decisions, newest first, with their reason. */
+  decisions: { at: string; kind: string; applied: boolean; reason: string }[];
+}
+
 export const logStepsInput = z.object({ date: isoDate, steps: z.number().int().min(0).max(100_000) });
 export const logWeightInput = z.object({ date: isoDate, kg: z.number().min(30).max(300) });
 
@@ -172,6 +215,8 @@ export interface EnginePort {
   logSteps(userId: string, date: ISODate, steps: number): Promise<void>;
   logWeight(userId: string, date: ISODate, kg: number): Promise<void>;
   addContextNote(userId: string, text: string, source: 'chat' | 'mcp'): Promise<void>;
+  /** My data: KPIs, journey, daily series and decision log for a date range. */
+  getProgress(userId: string, from: ISODate, to: ISODate): Promise<Progress>;
 }
 /** NestJS injection token. Plan binds PlanEngine (apps/api/src/plan/plan-engine.ts) to it. */
 export const ENGINE_PORT = 'ENGINE_PORT';

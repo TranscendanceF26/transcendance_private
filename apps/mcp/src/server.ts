@@ -6,11 +6,13 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { registerToday } from './apps/today.js';
 import { registerMeals } from './tools/meals.js';
+import { registerTracking } from './tools/tracking.js';
 
 function buildServer() {
   const server = new McpServer({ name: 'stepzero', version: '0.1.0' });
   registerToday(server);
   registerMeals(server);
+  registerTracking(server);
   return server;
 }
 

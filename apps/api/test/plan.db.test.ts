@@ -1,6 +1,7 @@
 // Owned by plan. The plan API's engine adapter against a real Postgres (migrated and seeded): `pnpm test:db`.
 // Runs as a fresh user, deleted at the end. CI runs it after "Migrations apply on a clean database".
 import { randomUUID } from 'node:crypto';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaService } from '../src/platform/prisma.service';
 import type { WeekMealPlanInput } from '@stepzero/contracts';
@@ -9,6 +10,7 @@ import { PlanEngine } from '../src/plan/plan-engine';
 import { addDays, mondayOf, today } from '../src/plan/dates';
 import type { OpenFoodFacts } from '../src/plan/open-food-facts';
 import { ShopProducts } from '../src/plan/shop-products';
+import { Activity } from '../src/plan/activity';
 
 // Open Food Facts stub: no network in tests. Values as Open Food Facts had them on 2026-12-08.
 const OFF: Record<string, OffFacts> = {
@@ -17,7 +19,7 @@ const OFF: Record<string, OffFacts> = {
 };
 const off = { facts: async (ean: string) => OFF[ean] ?? null } as unknown as OpenFoodFacts;
 const db = new PrismaService();
-const engine = new PlanEngine(db, new ShopProducts(db, off));
+const engine = new PlanEngine(db, new ShopProducts(db, off), new Activity(new EventEmitter2()));
 const userId = randomUUID();
 const day = today(), monday = mondayOf(day), nextMonday = addDays(monday, 7);
 
