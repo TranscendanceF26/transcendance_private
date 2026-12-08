@@ -1,8 +1,8 @@
 // Owned by plan. My data: the KPIs, the calorie journey, the daily series behind the charts (weight with its 7-day
 // average, calories target vs eaten, steps vs target, workouts) and the engine's decision log, for a date range.
 import { BadRequestException } from '@nestjs/common';
-import type { Progress } from '@stepzero/contracts';
-import { stepsPerRemainingDay, weightTrend } from '@stepzero/engine';
+import type { FatigueSignal, Progress } from '@stepzero/contracts';
+import { plannedJourney, RULES, stepsPerRemainingDay, weightTrend, type Goal } from '@stepzero/engine';
 import type { PrismaService } from '../platform/prisma.service';
 import { addDays, iso, mondayOf, toDate, today, weekday } from './dates';
 
@@ -57,16 +57,42 @@ export async function buildProgress(db: PrismaService, userId: string, from: str
   const lastWeek = recent.filter((l) => l.weightKg !== null).map((l) => ({ date: iso(l.date), kg: Number(l.weightKg) })).sort((a, b) => a.date.localeCompare(b.date));
   const latest = lastWeek[lastWeek.length - 1];
   const trend = weightTrend(lastWeek, now);
+  const weightAvg7Kg = lastWeek.length ? round1(lastWeek.reduce((a, x) => a + x.kg, 0) / lastWeek.length) : null;
+
+  // The open phase: its week, and the 7-day average when it started (the weigh-ins of the week before it).
+  const open = [...phases].reverse().find((x) => !x.endedAt) ?? null;
+  let nowPhase: Progress['now'] = null;
+  if (open) {
+    const since = iso(open.startedAt);
+    const before = await db.dailyLog.findMany({ where: { userId, date: { gte: toDate(addDays(since, -6)), lte: toDate(since) }, weightKg: { not: null } }, select: { weightKg: true } });
+    const atStart = before.length ? round1(before.reduce((a, x) => a + Number(x.weightKg), 0) / before.length) : null;
+    const canReachGoal = ['deficit_down', 'deficit_up', 'reset', 'lean_bulk'].includes(open.phase);
+    nowPhase = {
+      phase: open.phase, since, week: Math.floor((toDate(now).getTime() - toDate(since).getTime()) / (7 * 86_400_000)) + 1,
+      maintenanceKcal: open.maintenanceKcal, weightAtStartKg: atStart,
+      weightChangeKg: atStart !== null && weightAvg7Kg !== null ? round1(weightAvg7Kg - atStart) : null,
+      goalReached: open.phase === 'lean_bulk' ? open.fatToleranceReached : open.compositionReached, canReachGoal,
+    };
+  }
+  // The self-check counts distinct signals over the last 7 days, as the nightly decision does.
+  const week7 = recent.filter((l) => iso(l.date) >= addDays(now, -6));
+  const limit = open?.phase === 'deficit_down' ? RULES.strongFatigueSignals : open?.phase === 'lean_bulk' ? RULES.bulkFatigueSignals : null;
   return {
     from, to, showNumbers: !p.noNumbers,
     kpis: {
       stepsToday, stepsPerRemainingDay: stepsPerRemainingDay(p.stepCap, stepsBefore, 7 - weekday(now)), weeklyStepTarget: p.stepCap * 7, stepsThisWeek: stepsBefore + stepsToday,
-      weightKg: latest?.kg ?? null, weightAvg7Kg: lastWeek.length ? round1(lastWeek.reduce((a, x) => a + x.kg, 0) / lastWeek.length) : null, weightTrendKgPerWeek: trend ? round1(trend.slopeKgPerWeek) : null,
+      weightKg: latest?.kg ?? null, weightAvg7Kg, weightTrendKgPerWeek: trend ? round1(trend.slopeKgPerWeek) : null,
       targets: current ? { kcal: current.kcal, proteinG: current.proteinG, fatG: current.fatG, carbsG: current.carbsG, fibreG: current.fibreG } : { kcal: 0, proteinG: 0, fatG: 0, carbsG: 0, fibreG: 0 },
     },
     journey: phases.map((x) => ({ phase: x.phase, from: iso(x.startedAt), to: x.endedAt ? iso(x.endedAt) : null })),
     days,
     decisions: decisions.map((x) => ({ at: x.at.toISOString(), kind: x.kind, applied: x.applied, reason: x.reason })),
+    now: nowPhase,
+    path: plannedJourney(p.goal as Goal, p.noNumbers),
+    fatigue: {
+      today: (week7.find((l) => iso(l.date) === now)?.fatigue ?? []) as FatigueSignal[],
+      week: new Set(week7.flatMap((l) => l.fatigue)).size, limit,
+    },
   };
 }
 
