@@ -41,15 +41,15 @@ Stretch, only if ahead: the custom design system minor (the `ui/` components, at
 
 ## Backlog (in order)
 
-- [ ] **Engine, pure TypeScript with unit tests** (`packages/engine/`), every rule from `docs/product.md`:
-    - [ ] BMR (Mifflin-St Jeor) × activity from steps and job → starting calories; never below BMR.
-    - [ ] Macros: protein 1.6–2.2 g/kg, fat ~1 g/kg, carbs the rest, fibre 15 g per 1,000 kcal; changes are ±200 kcal on carbs only.
-    - [ ] Phase decisions on the 7-day weight trend, 72 h after the last change (§3.4 table, one test per row).
-    - [ ] Grams per ingredient: port `portion()` from the prototype (protein sources hit the meal's protein, carb sources fill the kcal, round to 5 g).
-    - [ ] Steps: weekly target and "steps needed per remaining day".
-    - [ ] Training: weekly volume per muscle by priority, double progression (+2.5 kg upper / +5 kg lower), missed sessions don't progress, no-excuse progression.
-    - [ ] Quick plan: 7 dinners that share ingredients and stay under budget, no same dinner two days running, lunch = yesterday's dinner.
-    - [ ] Validation of proposed changes (`proposeChanges`): calorie floor, injured areas, budget; every refusal has a readable reason.
+- [x] **Engine, pure TypeScript with unit tests** (`packages/engine/`), every rule from `docs/product.md`. Thresholds the program doesn't fix are marked DEFAULT in `packages/engine/src/rules.ts` and justified in `docs/engine-defaults.md`:
+    - [x] BMR (Mifflin-St Jeor) × activity from steps and job → starting calories; never below BMR.
+    - [x] Macros: protein 1.6–2.2 g/kg, fat ~1 g/kg, carbs the rest, fibre 15 g per 1,000 kcal; changes are ±200 kcal on carbs only.
+    - [x] Phase decisions on the 7-day weight trend, 72 h after the last change (§3.4 table, one test per row).
+    - [x] Grams per ingredient: port `portion()` from the prototype. Calories first (the coach): every meal hits its kcal; protein and carb sources are balanced towards the protein target, then scaled together to land the kcal. Round to 5 g.
+    - [x] Steps: weekly target and "steps needed per remaining day". Calories too are a weekly total: `kcalPerRemainingDay` (never under the floor).
+    - [x] Training: weekly volume per muscle by priority, double progression (+2.5 kg upper / +5 kg lower), missed sessions don't progress, no-excuse progression.
+    - [x] Quick plan: 7 dinners that share ingredients and stay under budget, no same dinner two days running, lunch = yesterday's dinner.
+    - [x] Validation of proposed changes (`proposeChanges`): calorie floor, injured areas, budget; every refusal has a readable reason.
 - [ ] **Data**: `plan.prisma` with profiles, daily_logs, phases, nutrition_targets, engine_decisions, exercises, workouts, set_logs, ingredients, recipes, recipe_ingredients, meals, meal_ingredients, context_notes, chat_messages, exercise_videos, recipe_media (`docs/product.md` §10). Seed: the coach's exercises and the prototype's recipes and ingredients.
 - [ ] **API** (`apps/api/src/plan/`): onboarding answers → profile; today's plan; week plan; logs (steps, weight, sets, fatigue); progress; implement `EnginePort`; nightly recompute job; emit `ActivityEvent`s; `UserDataProvider`.
 - [ ] **Onboarding screens**: port `docs/prototype/onboarding.html` (17 questions, results page). An eating-disorder "yes" hides every calorie number and removes the deficit.

@@ -166,6 +166,10 @@ importers:
         version: 6.0.3
 
   packages/engine:
+    dependencies:
+      '@stepzero/contracts':
+        specifier: workspace:*
+        version: link:../contracts
     devDependencies:
       typescript:
         specifier: ~6.0.3
