@@ -214,7 +214,10 @@ export interface OnboardingResult {
 export interface MenuDish { id: string; name: string; subtitle: string; minutes: number; tags: string[]; kcal: number; proteinG: number; costEur: number }
 export const swapDishInput = z.object({ date: isoDate, slot: z.enum(['breakfast', 'lunch', 'dinner']), swap: z.string().max(40), ingredientId: z.string().max(40) });
 export const rateDishInput = z.object({ recipeId: z.string().max(120), stars: z.number().int().min(1).max(5) });
-export const fatigueInput = z.object({ date: isoDate, signals: z.array(z.enum(['food_obsession', 'performance_drop', 'fatigue', 'poor_sleep'])).max(4) });
+/** The weekly self-check of My data: deficit signals the user ticks (2+ in fat loss = climb back to maintenance). */
+export const FATIGUE_SIGNALS = ['food_obsession', 'performance_drop', 'fatigue', 'poor_sleep'] as const;
+export type FatigueSignal = (typeof FATIGUE_SIGNALS)[number];
+export const fatigueInput = z.object({ date: isoDate, signals: z.array(z.enum(FATIGUE_SIGNALS)).max(4) });
 
 // ---------- tracking: sets, workouts, meals ----------
 
@@ -300,7 +303,23 @@ export interface Progress {
   days: { date: ISODate; weightKg: number | null; weightAvg7Kg: number | null; steps: number | null; stepTarget: number; kcalTarget: number | null; kcalEaten: number | null; workout: 'done' | 'missed' | 'planned' | null }[];
   /** The engine's decisions, newest first, with their reason. */
   decisions: { at: string; kind: string; applied: boolean; reason: string }[];
+  /** The open phase, about now whatever the range. null before onboarding made one. */
+  now: {
+    phase: string; since: ISODate; week: number; maintenanceKcal: number | null;
+    /** 7-day average weight when the phase started, and the change since (kg). */
+    weightAtStartKg: number | null; weightChangeKg: number | null;
+    /** The user said the phase's goal is reached (body composition, or fat tolerance in lean bulk): the next night moves on. */
+    goalReached: boolean;
+    /** Whether this phase ends on the user's word (fat loss, reset, lean bulk). */
+    canReachGoal: boolean;
+  } | null;
+  /** The phases planned for the user's goal (onboarding's journey), in order. */
+  path: { phase: string; title: string; text: string }[];
+  /** The fatigue self-check: what was ticked today, distinct signals over the last 7 days, and how many make the engine act (null: not in this phase). */
+  fatigue: { today: FatigueSignal[]; week: number; limit: number | null };
 }
+
+export const phaseGoalInput = z.object({ reached: z.boolean() });
 
 export const logStepsInput = z.object({ date: isoDate, steps: z.number().int().min(0).max(100_000) });
 export const logWeightInput = z.object({ date: isoDate, kg: z.number().min(30).max(300) });

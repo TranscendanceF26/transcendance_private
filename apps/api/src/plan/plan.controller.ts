@@ -3,7 +3,7 @@
 import { Body, Controller, Get, Header, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { z } from 'zod';
 import {
-  finishWorkoutInput, fatigueInput, isoDate, logSetInput, logStepsInput, markMealInput, progressQuery, skipWorkoutInput, logWeightInput, onboardingInput, pickWeekInput, rateDishInput, swapDishInput, weekMealPlanInput, workoutDayQuery, type CurrentUser, type OnboardingResult, type PlanStatus, type ProposedChange,
+  finishWorkoutInput, fatigueInput, isoDate, logSetInput, logStepsInput, markMealInput, phaseGoalInput, progressQuery, skipWorkoutInput, logWeightInput, onboardingInput, pickWeekInput, rateDishInput, swapDishInput, weekMealPlanInput, workoutDayQuery, type CurrentUser, type OnboardingResult, type PlanStatus, type ProposedChange,
 } from '@stepzero/contracts';
 import { CurrentUserParam } from '../auth/current-user.decorator';
 import { today } from './dates';
@@ -72,6 +72,13 @@ export class PlanController {
     const i = parse(fatigueInput, body);
     await this.engine.logFatigue(u.id, i.date, i.signals);
     return { ok: true };
+  }
+
+  /** "I like my body now" (fat loss, reset) or "that's enough fat" (lean bulk): the next night moves to the next phase. */
+  @Post('phase/goal')
+  @HttpCode(200)
+  phaseGoal(@CurrentUserParam() u: CurrentUser, @Body() body: unknown) {
+    return this.engine.setPhaseGoal(u.id, parse(phaseGoalInput, body).reached);
   }
 
   /** Runs tonight's decision now for this user (the nightly job does it for everyone). */
