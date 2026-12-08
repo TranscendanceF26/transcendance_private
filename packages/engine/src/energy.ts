@@ -1,0 +1,44 @@
+// Owned by plan. Calories: BMR, activity, the floor, and ±200 kcal changes (docs/product.md §3.3, §4).
+import { RULES } from './rules';
+import type { Body, Goal, Job } from './types';
+
+/** Mifflin-St Jeor, kcal/day. */
+export function bmr({ sex, age, heightCm, weightKg }: Body): number {
+  return Math.round(10 * weightKg + 6.25 * heightCm - 5 * age + (sex === 'f' ? -161 : 5));
+}
+
+/** Activity factor from usual steps and job (same table as the onboarding prototype). */
+export function activityFactor(steps: number, job: Job): number {
+  const base = steps < 5000 ? 1.3 : steps < 8000 ? 1.4 : steps < 11000 ? 1.5 : 1.6;
+  return base + (job === 'phys' ? 0.1 : job === 'stand' ? 0.05 : 0);
+}
+
+/** Starting calories: BMR × activity, rounded to 50. This is the pre-prep starting point (phase A). */
+export function startingKcal(body: Body, steps: number, job: Job): number {
+  return Math.round((bmr(body) * activityFactor(steps, job)) / 50) * 50;
+}
+
+/** The engine never sets calories under the BMR estimate (§12). */
+export const kcalFloor = (body: Body) => bmr(body);
+
+export interface Macros { kcal: number; proteinG: number; fatG: number; carbsG: number; fibreG: number }
+
+/** Protein by goal (1.8 g/kg, 2 for muscle), fat 1 g/kg, carbs the rest, fibre 15 g / 1,000 kcal. */
+export function macrosFor(weightKg: number, kcal: number, goal: Goal | number = 'lose'): Macros {
+  if (weightKg <= 0 || kcal <= 0) throw new Error('weightKg and kcal must be positive');
+  const perKg = typeof goal === 'number' ? goal : goal === 'muscle' ? RULES.proteinPerKg.muscle : RULES.proteinPerKg.lose;
+  if (perKg < RULES.proteinPerKg.min || perKg > RULES.proteinPerKg.max) throw new Error('protein must be 1.6–2.2 g/kg');
+  const proteinG = Math.round(weightKg * perKg);
+  const fatG = Math.round(weightKg * RULES.fatPerKg);
+  const carbsG = Math.max(0, Math.round((kcal - proteinG * 4 - fatG * 9) / 4));
+  return { kcal, proteinG, fatG, carbsG, fibreG: Math.round((kcal / 1000) * RULES.fibrePer1000Kcal) };
+}
+
+/** A ±200 kcal change moves carbs only (±50 g); protein and fat stay. Refused under the floor. */
+export function applyKcalChange(m: Macros, direction: 1 | -1, floor: number): { macros: Macros; refused?: string } {
+  const kcal = m.kcal + direction * RULES.kcalStep;
+  if (kcal < floor) return { macros: m, refused: `under your safe minimum (${floor.toLocaleString('en-GB')} kcal)` };
+  const carbsG = m.carbsG + direction * RULES.carbsStepG;
+  if (carbsG < 0) return { macros: m, refused: 'no carbs left to remove' };
+  return { macros: { ...m, kcal, carbsG, fibreG: Math.round((kcal / 1000) * RULES.fibrePer1000Kcal) } };
+}

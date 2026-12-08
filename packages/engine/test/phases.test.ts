@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+import { decide, weightTrend, type PhaseState, type WeighIn } from '../src';
+
+const NOW = '2027-01-15T22:00:00Z';
+const series = (start: number, perDay: number, days = 7): WeighIn[] =>
+  Array.from({ length: days }, (_, i) => ({ date: `2027-01-${String(9 + i).padStart(2, '0')}`, kg: start + perDay * i }));
+const down = weightTrend(series(80, -0.08), '2027-01-15')!; // −0.56 kg/week
+const flat = weightTrend(series(80, 0), '2027-01-15')!;
+const up = weightTrend(series(80, 0.06), '2027-01-15')!; // +0.42 kg/week
+const base: PhaseState = {
+  phase: 'pre_prep', goal: 'lose', kcal: 2250, maintenanceKcal: null, floorKcal: 1771,
+  lastChangeAt: '2027-01-10T22:00:00Z', phaseStartedAt: '2027-01-01T00:00:00Z', fatigueSignals: 0, compositionReached: false, fatToleranceReached: false,
+};
+
+describe('weight trend', () => {
+  it('reads direction from the 7-day slope', () => {
+    expect([down.direction, flat.direction, up.direction]).toEqual(['down', 'flat', 'up']);
+    expect(down.slopeKgPerWeek).toBeCloseTo(-0.56);
+  });
+  it('needs 5 weigh-ins in the last 7 days', () => expect(weightTrend(series(80, 0, 4), '2027-01-15')).toBeNull());
+  it('ignores weigh-ins older than 7 days', () => expect(weightTrend(series(80, 0), '2027-01-25')).toBeNull());
+});
+
+describe('waiting rules', () => {
+  it('no decision within 72 h of a change', () => {
+    expect(decide({ ...base, lastChangeAt: '2027-01-14T08:00:00Z' }, flat, NOW)).toMatchObject({ kcalDelta: 0, reason: expect.stringContaining('72 h') });
+  });
+  it('no decision without a trend', () => expect(decide(base, null, NOW).kcalDelta).toBe(0));
+});
+
+describe('A. pre-prep', () => {
+  it('going down: nothing', () => expect(decide(base, down, NOW).kcalDelta).toBe(0));
+  it('stagnating: +200', () => expect(decide(base, flat, NOW).kcalDelta).toBe(200));
+  it('going up: one step back is maintenance, then fat loss', () => {
+    expect(decide(base, up, NOW)).toMatchObject({ kcalDelta: 0, phase: 'deficit_down', maintenanceKcal: 2050 });
+  });
+  it('build muscle goes to lean bulk, "not sure" to Step Zero', () => {
+    expect(decide({ ...base, goal: 'muscle' }, up, NOW).phase).toBe('lean_bulk');
+    expect(decide({ ...base, goal: 'unsure' }, up, NOW).phase).toBe('step_zero');
+  });
+});
+
+describe('B1. deficit, descending', () => {
+  const s = { ...base, phase: 'deficit_down' as const, maintenanceKcal: 2450 };
+  it('going down: nothing', () => expect(decide(s, down, NOW).kcalDelta).toBe(0));
+  it('stagnating: −200', () => expect(decide(s, flat, NOW).kcalDelta).toBe(-200));
+  it('never under the floor', () => {
+    const d = decide({ ...s, kcal: 1900 }, flat, NOW);
+    expect(d.kcalDelta).toBe(0);
+    expect(d.reason).toContain('safe minimum');
+  });
+  it('strong fatigue: climb back (B2)', () => expect(decide({ ...s, fatigueSignals: 2 }, flat, NOW).phase).toBe('deficit_up'));
+  it('body reached: reverse diet', () => expect(decide({ ...s, compositionReached: true }, flat, NOW).phase).toBe('reverse'));
+});
+
+describe('B2. deficit, climbing back', () => {
+  const s = { ...base, phase: 'deficit_up' as const, maintenanceKcal: 2450, kcal: 2050 };
+  it('going down: nothing', () => expect(decide(s, down, NOW).kcalDelta).toBe(0));
+  it('stagnating: +200', () => expect(decide(s, flat, NOW).kcalDelta).toBe(200));
+  it('back at maintenance: restart B1', () => expect(decide({ ...s, kcal: 2450 }, flat, NOW).phase).toBe('deficit_down'));
+});
+
+describe('C. reverse diet', () => {
+  const s = { ...base, phase: 'reverse' as const, maintenanceKcal: 2450, kcal: 2050 };
+  it('going down: +200', () => expect(decide(s, down, NOW).kcalDelta).toBe(200));
+  it('no longer going down: Step Zero, at these calories', () => {
+    expect(decide(s, flat, NOW)).toMatchObject({ kcalDelta: 0, phase: 'step_zero', maintenanceKcal: 2050 });
+  });
+});
+
+describe('D. lean bulk', () => {
+  const s = { ...base, phase: 'lean_bulk' as const, maintenanceKcal: 2450, kcal: 2550 };
+  it('going down: +200', () => expect(decide(s, down, NOW).kcalDelta).toBe(200));
+  it('stagnating: keep', () => expect(decide(s, flat, NOW).kcalDelta).toBe(0));
+  it('deficit fatigue: +200', () => expect(decide({ ...s, fatigueSignals: 3 }, up, NOW).kcalDelta).toBe(200));
+  it('fat tolerance reached: reset', () => expect(decide({ ...s, fatToleranceReached: true }, up, NOW).phase).toBe('reset'));
+});
+
+describe('E. reset', () => {
+  const s = { ...base, phase: 'reset' as const, maintenanceKcal: 2450 };
+  it('works like a deficit: stagnating −200', () => expect(decide(s, flat, NOW).kcalDelta).toBe(-200));
+  it('after 6 weeks: reverse diet', () => expect(decide({ ...s, phaseStartedAt: '2026-12-01T00:00:00Z' }, flat, NOW).phase).toBe('reverse'));
+});
