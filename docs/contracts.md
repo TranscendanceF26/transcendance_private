@@ -105,6 +105,11 @@ export interface EnginePort {
 // My meals: GET /api/plan/meals?week= (MealsWeek: this week is filled on first open, another week stays empty until
 // planned), GET /api/plan/meals/:date/:slot (MealDetail: grams, nutrition, allergens, swaps, stars), POST
 // /api/plan/week/clear { week } (a week not started). ShoppingList.people: portions bought of each meal (household).
+// My data: GET /api/plan/progress?from=&to= (Progress: KPIs, journey, daily series, decisions; plus now = the open
+// phase with its week and weight change, path = the phases planned for the goal, fatigue = today's self-check and the
+// distinct signals of the last 7 days), GET /api/plan/progress/export (CSV), POST /api/plan/fatigue { date, signals }
+// (FATIGUE_SIGNALS), POST /api/plan/phase/goal { reached } (fat loss / reset: "I like my body now"; lean bulk: "that's
+// enough fat"; the next night moves on; 400 in a phase that ends on the scale).
 // Onboarding: onboardingInput (the 17 questions; new fields have defaults, so older callers still work), OnboardingResult
 // (POST /api/plan/onboarding), PlanStatus (GET /api/plan/status). showNumbers: false after an eating-disorder answer,
 // in OnboardingResult, Progress, MealBrief and PlanStatus: never show that user a calorie, macro or weight number.
