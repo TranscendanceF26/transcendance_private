@@ -53,8 +53,27 @@ export interface WeekReview {
 export interface RecipeFilter { maxMinutes?: number; diet?: string; exclude?: string[] }
 export interface RecipeSummary { id: string; name: string; subtitle: string; minutes: number; tags: string[]; costPerPortionEur: number; hasPhoto: boolean }
 
-export interface WeekMealPlanInput { weekStart: ISODate; dinners: string[]; lunchRule: 'yesterday_dinner' | 'same_as_dinner' | 'explicit'; lunches?: string[] }
-export interface WeekMealPlanResult { saved: boolean; dailyKcal: number; dailyProteinG: number; basketEur: number; refused?: string }
+// What the user's Claude needs to plan the week's meals (get_meal_brief).
+export interface MealBrief {
+  weekStart: ISODate; daily: { kcal: number; proteinG: number; fatG: number; carbsG: number; fibreG: number };
+  meals: { slot: 'breakfast' | 'lunch' | 'dinner'; kcal: number; proteinG: number }[];
+  diet: string; allergens: string[]; dislikes: string[]; maxMinutes: number; budgetEur: number; store: string | null;
+  recentDishes: string[]; ratings: { name: string; stars: number }[]; feedback: string[]; howTo: string[];
+}
+// The week Claude planned with Carrefour products (zod: weekMealPlanInput).
+export interface WeekMealPlanInput {
+  weekStart: ISODate;
+  products: { ean: string; name: string; packaging: string; packG?: number; priceEur: number; animal: Animal | null; allergens: string[]; nutrition?: Per100g; pantry: boolean }[];
+  recipes: { key: string; name: string; subtitle: string; minutes: number; steps: string[]; items: { ean: string; grams: number; role: 'protein' | 'carb' | 'fixed' }[] }[];
+  days: { breakfast?: string; lunch?: string; dinner?: string }[]; // 7, Monday first, recipe keys
+}
+export interface WeekMealPlanResult {
+  saved: boolean; dailyKcal: number; dailyProteinG: number; basketEur: number; refused?: string;
+  problems: { ean?: string; recipe?: string; reason: string }[];
+  cart: { ean: string; name: string; packs: number; eur: number }[]; // for Carrefour's add_to_cart
+  meals: { date: ISODate; slot: string; recipe: string; kcal: number; proteinG: number; items: { name: string; grams: number }[] }[];
+}
+// The app's menu picks (POST /api/plan/week/pick, plan only): { weekStart, dinners: string[7], lunchRule }.
 
 export type ProposedChange =
   | { kind: 'swap_exercise'; date: ISODate; from: string; to: string; reason: string }
@@ -63,13 +82,14 @@ export type ProposedChange =
   | { kind: 'kcal_target'; kcal: number; reason: string };
 export interface ChangeResult { change: ProposedChange; applied: boolean; reason: string } // reason explains a refusal, e.g. "under your safe minimum (1,770 kcal)"
 
-export interface ShoppingList { weekStart: ISODate; budgetEur: number; store: string | null; items: { name: string; grams: number; packs: number; packG: number; estEur: number }[]; totalEur: number }
+export interface ShoppingList { weekStart: ISODate; budgetEur: number; store: string | null; totalEur: number; items: { ean: string | null; name: string; packaging: string | null; grams: number; packs: number; packG: number; estEur: number }[] }
 
 export interface EnginePort {
   getTodayPlan(userId: string, date: ISODate): Promise<TodayPlan>;
   getWeekReview(userId: string, weekStart: ISODate): Promise<WeekReview>;
   listRecipes(userId: string, filter: RecipeFilter): Promise<RecipeSummary[]>; // dishes generated for this user, best first
-  setWeekMealPlan(userId: string, input: WeekMealPlanInput): Promise<WeekMealPlanResult>;
+  getMealBrief(userId: string, weekStart: ISODate): Promise<MealBrief>;
+  setWeekMealPlan(userId: string, input: WeekMealPlanInput): Promise<WeekMealPlanResult>; // checked, sized, saved; returns the cart
   proposeChanges(userId: string, changes: ProposedChange[]): Promise<ChangeResult[]>;
   getShoppingList(userId: string, weekStart: ISODate): Promise<ShoppingList>;
   logSteps(userId: string, date: ISODate, steps: number): Promise<void>;

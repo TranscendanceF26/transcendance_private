@@ -178,27 +178,43 @@ model ContextNote {
   @@map("context_notes")
 }
 
-// ---------- Food: catalog, templates, generated recipes ----------
+// ---------- Food: shop products, templates, recipes ----------
 
+/// A product the user buys, per 100 g as sold. The fallback catalog (seeded from packages/engine/src/catalog.ts) has
+/// readable ids ("chicken"); products the user's Claude picked in the Carrefour MCP get "ean:<EAN>", or reuse the row
+/// that already has their EAN. Nutrition: Open Food Facts by EAN, else the pack as read by Claude (checked), else a
+/// generic table (fresh produce in the catalog).
 model Ingredient {
-  id        String   @id
-  name      String
-  label     String
-  noun      String?
+  id              String   @id
+  ean             String?  @unique
+  name            String
+  brand           String?
+  label           String
+  noun            String?
   /// protein | carb | veg | fruit | fat | sauce
-  kind      String
+  kind            String
   /// meat | pork | poultry | fish | shellfish | egg | dairy; null = plant
-  animal    String?
-  allergens String[]
-  kcal      Decimal  @db.Decimal(6, 1)
-  proteinG  Decimal  @db.Decimal(5, 1)
-  fatG      Decimal  @db.Decimal(5, 1)
-  carbsG    Decimal  @db.Decimal(5, 1)
-  packG     Int
-  packEur   Decimal  @db.Decimal(6, 2)
-  pantry    Boolean  @default(false)
-  cook      String?
+  animal          String?
+  allergens       String[]
+  kcal            Decimal  @db.Decimal(6, 1)
+  proteinG        Decimal  @db.Decimal(5, 1)
+  fatG            Decimal  @db.Decimal(5, 1)
+  carbsG          Decimal  @db.Decimal(5, 1)
+  fibreG          Decimal? @db.Decimal(5, 1)
+  /// openfoodfacts | claude | reference
+  nutritionSource String
+  /// catalog | claude: who added the product
+  source          String   @default("catalog")
+  /// The shop's packaging text, e.g. "la barquette de 720g".
+  packaging       String?
+  packG           Int
+  packEur         Decimal  @db.Decimal(6, 2)
+  /// When the price was read in the shop.
+  priceAt         DateTime @default(now())
+  pantry          Boolean  @default(false)
+  cook            String?
 
+  recipeItems     RecipeItem[]
   mealIngredients MealIngredient[]
 
   @@map("ingredients")
@@ -218,38 +234,58 @@ model RecipeTemplate {
   utensils   String[]
   active     Boolean  @default(true)
 
-  recipes GeneratedRecipe[]
+  recipes Recipe[]
   media   RecipeMedia[]
 
   @@map("recipe_templates")
 }
 
-/// A dish the generator made, saved the first time it is planned and shared by every user who gets it.
-/// id = template + choices, e.g. "bowl:chicken+rice+broccoli".
-model GeneratedRecipe {
-  id         String         @id
-  templateId String
-  template   RecipeTemplate @relation(fields: [templateId], references: [id])
+/// A dish, saved the first time it is planned. source = template: made by the generator, id = template + choices
+/// ("bowl:chicken+rice+broccoli"), shared by every user who gets it. source = claude: written by the user's Claude,
+/// id = "c:" + a hash of its content. Its items are one portion as written; the engine re-sizes them for each meal.
+model Recipe {
+  id         String          @id
+  /// template | claude
+  source     String
+  templateId String?
+  template   RecipeTemplate? @relation(fields: [templateId], references: [id])
+  choices    Json?
   name       String
   subtitle   String
-  choices    Json
+  minutes    Int
+  steps      Json
+  utensils   String[]
   tags       String[]
-  createdAt  DateTime       @default(now())
+  createdAt  DateTime        @default(now())
 
+  items   RecipeItem[]
   meals   Meal[]
   ratings RecipeRating[]
 
-  @@map("generated_recipes")
+  @@map("recipes")
+}
+
+model RecipeItem {
+  recipeId     String
+  recipe       Recipe     @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  ingredientId String
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id])
+  grams        Int
+  /// p = protein source, c = carb source (both re-sized to hit the meal's kcal), v = fixed
+  role         String
+
+  @@id([recipeId, ingredientId])
+  @@map("recipe_items")
 }
 
 model RecipeRating {
-  userId   String          @db.Uuid
-  profile  Profile         @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  userId   String   @db.Uuid
+  profile  Profile  @relation(fields: [userId], references: [userId], onDelete: Cascade)
   recipeId String
-  recipe   GeneratedRecipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  recipe   Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
   /// 1–5. 1 = never again.
   stars    Int
-  ratedAt  DateTime        @default(now())
+  ratedAt  DateTime @default(now())
 
   @@id([userId, recipeId])
   @@map("recipe_ratings")
@@ -272,19 +308,19 @@ model RecipeMedia {
 
 /// A meal on the user's plan, with the grams the engine sized for their targets that day.
 model Meal {
-  id            String          @id @default(uuid()) @db.Uuid
-  userId        String          @db.Uuid
-  profile       Profile         @relation(fields: [userId], references: [userId], onDelete: Cascade)
-  date          DateTime        @db.Date
+  id            String   @id @default(uuid()) @db.Uuid
+  userId        String   @db.Uuid
+  profile       Profile  @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  date          DateTime @db.Date
   slot          MealSlot
   recipeId      String
-  recipe        GeneratedRecipe @relation(fields: [recipeId], references: [id])
+  recipe        Recipe   @relation(fields: [recipeId], references: [id])
   kcalTarget    Int
   proteinTarget Int
   kcal          Int
   proteinG      Int
   /// engine | claude | user: who picked the dish
-  pickedBy      String          @default("engine")
+  pickedBy      String   @default("engine")
   eaten         Boolean?
   note          String?
 

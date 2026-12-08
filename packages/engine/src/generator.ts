@@ -47,21 +47,26 @@ export function compose(t: RecipeTemplate, book: IngredientBook, choices: Record
     ...t.slots.map((s) => ({ ingredientId: choices[s.key]!, grams: s.grams, role: s.role })),
     ...t.fixed,
   ];
+  return {
+    id: recipeId(t, choices), templateId: t.id, meal: t.meal, difficulty: t.difficulty, minutes: t.minutes,
+    name: cap(fill(t.name, choices, book, 'label')), subtitle: fill(t.subtitle, choices, book),
+    items, choices, steps: t.steps.map((s) => sentences(fill(s, choices, book))), utensils: t.utensils, tags: recipeTags(items, book, t.minutes),
+  };
+}
+
+/** Meal-kit labels for any dish, from what's in it: quick, vegan, veggie, pescatarian, high protein. */
+export function recipeTags(items: { ingredientId: string; grams: number }[], book: IngredientBook, minutes: number): RecipeTag[] {
   const all = items.map((i) => ing(book, i.ingredientId));
   const animals = new Set(all.map((i) => i.animal));
   const has = (...a: Animal[]) => a.some((x) => animals.has(x));
   const base = items.reduce((m, i) => { const x = ing(book, i.ingredientId); return { kcal: m.kcal + (x.kcal * i.grams) / 100, p: m.p + (x.proteinG * i.grams) / 100 }; }, { kcal: 0, p: 0 });
   const tags: RecipeTag[] = [];
-  if (t.minutes <= 20) tags.push('quick');
+  if (minutes <= 20) tags.push('quick');
   if (all.every((i) => !i.animal)) tags.push('vegan');
   if (!has('meat', 'poultry', 'pork', 'fish', 'shellfish')) tags.push('veggie');
   else if (!has('meat', 'poultry', 'pork')) tags.push('pescatarian');
-  if ((base.p * 4) / base.kcal >= 0.3) tags.push('high_protein'); // DEFAULT: 30 %+ of kcal from protein
-  return {
-    id: recipeId(t, choices), templateId: t.id, meal: t.meal, difficulty: t.difficulty, minutes: t.minutes,
-    name: cap(fill(t.name, choices, book, 'label')), subtitle: fill(t.subtitle, choices, book),
-    items, choices, steps: t.steps.map((s) => sentences(fill(s, choices, book))), utensils: t.utensils, tags,
-  };
+  if (base.kcal > 0 && (base.p * 4) / base.kcal >= 0.3) tags.push('high_protein'); // DEFAULT: 30 %+ of kcal from protein
+  return tags;
 }
 
 /** Every dish the user can eat: each template × each allowed choice per slot, within their cooking time. */

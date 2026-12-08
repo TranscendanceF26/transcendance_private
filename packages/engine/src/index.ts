@@ -10,3 +10,4 @@ export * from './training';
 export * from './generator';
 export * from './catalog';
 export * from './validate';
+export * from './products';

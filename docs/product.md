@@ -130,10 +130,19 @@ Every night (or on each log):
 
 ## 6. Meals and the weekly basket
 
-**Recipes are generated, not a fixed list** (`packages/engine/src/generator.ts`, catalog in `catalog.ts`). Like a meal kit's weekly menu, but each user gets dishes made for them:
+**With Claude (the main flow): real recipes with real Carrefour products.** The user asks their Claude to plan the week:
+1. Claude calls our `get_meal_brief`: the calories and protein of every meal (the engine's), diet, allergies, dislikes, cooking time, budget, store, recent dishes, ratings, feedback.
+2. Claude writes the recipes and finds every ingredient with the Carrefour connector's `search_products` (EAN, label, packaging text, price).
+3. Claude calls our `set_week_meal_plan` with the products, the recipes (one portion each, every item marked protein, carb or fixed) and which recipe goes where.
+4. The engine checks it: nutrition per 100 g from **Open Food Facts by EAN** (Carrefour shows none), or from the pack as read by Claude when Open Food Facts has nothing (only if the kcal matches the macros); diet, allergies (Claude's and Open Food Facts'), dislikes, cooking time, pack size from the packaging text. Then it **sizes every meal to its calories** (`portion()`), checks the **budget**, saves the week and answers with the grams and the **cart: EAN × packs**. A problem comes back with what to fix.
+5. Claude shows the plan and, once the user agrees, adds the cart with Carrefour's `add_to_cart`.
+
+Products are cached in the `ingredients` table (keyed by EAN), so Open Food Facts is asked once per product. Recipes are stored with their items, so the nightly re-sizing needs no Claude.
+
+**Without Claude (fallback): recipes are generated** (`packages/engine/src/generator.ts`, catalog in `catalog.ts`) from a catalog of 47 real Carrefour products (Market Paris Saint-Marcel, EAN, price and packaging as the shop shows them, nutrition from Open Food Facts or a generic table for fresh produce). Like a meal kit's weekly menu, but each user gets dishes made for them:
 - The team writes **recipe templates** (a dish shape with slots: bowl, pasta, curry, stir-fry, traybake, fajitas, chili, shakshuka, warm salad, pesto pasta; 3 breakfasts). Each slot lists the ingredients that fit it; names and steps are written with the slots ("Add the {protein}: {protein.cook}").
-- **Ingredients carry tags**: kind (protein, carb, veg…), animal (meat, pork, poultry, fish, shellfish, egg, dairy, or plant), allergens, pack size and price, how to cook it.
-- The generator fills every template with every ingredient the user can eat (diet, allergies, dislikes, cooking time): ~400 dishes for an omnivore from 13 templates and 50 ingredients. A dish's id is its template and choices (`bowl:chicken+rice+broccoli`), so the same dish is stored once and shared.
+- **Products carry tags**: kind (protein, carb, veg…), animal (meat, pork, poultry, fish, shellfish, egg, dairy, or plant), allergens, EAN, pack size and price, how to cook it.
+- The generator fills every template with every product the user can eat (diet, allergies, dislikes, cooking time): ~380 dishes for an omnivore from 13 templates. A dish's id is its template and choices (`bowl:chicken+rice+broccoli`), so the same dish is stored once and shared.
 - **Ranking for the user**: protein close to the meal's target, cost against their budget, bigger plates for the same calories when losing fat, their ratings (1 star = never again), and a weekly rotation so the menu changes every week.
 - **The weekly menu** (24 dishes, at most 3 per template and 3 per protein) is what the user browses; **swap** changes the protein or side of any dish (like HelloCustom); **rate** a dish after cooking it.
 - **The week the engine picks** when the user doesn't (the box is filled for you): 7 dinners, greedy on the ranking + fewest new ingredients, never the same template two days running, a template or a protein at most twice a week; lunch = yesterday's dinner; 3 meals a day adds two alternating breakfasts. Over budget: re-planned with cost weighing more, or refused with a reason.
@@ -145,10 +154,10 @@ Every night (or on each log):
 - Protein sources aim at the meal's protein, carb sources fill the remaining kcal; then both are scaled together until the meal is within 3 % of its kcal. Round to 5 g (1 g under 30 g). A low-protein dish still hits its calories and shows its protein gap.
 
 **Weeks are planned on demand.** Only the current week exists by default. Next week stays empty ("Not planned yet") until the user plans it, so an unplanned week costs no tokens. The user can:
-- ask their Claude ("Plan my Stepzero meals for next week"): Claude reads `get_week_review`, picks recipes with `list_recipes`, saves with `set_week_meal_plan`;
-- or press **Quick plan**: the engine picks the week (above), no LLM, free.
+- ask their Claude ("Plan my Stepzero meals for next week"): the flow above;
+- or pick dinners from the generated menu in the app, or press **Quick plan**: the engine picks the week (above), no LLM, free.
 
-Either way the plan only uses dishes the generator can make from the templates and the ingredient catalog; Claude picks among them (`list_recipes`), it doesn't invent ingredients, so every number stays the engine's and no new photo is needed. The engine sets the grams and recalculates them every night until the meal is cooked. In the meals page, arrows move between this week and next week (past weeks are out of the prototype; plans open one week ahead).
+Either way the engine sets the grams and recalculates them every night until the meal is cooked: Claude writes the recipe, never the numbers. In the meals page, arrows move between this week and next week (past weeks are out of the prototype; plans open one week ahead).
 
 ## 7. Claude integration (MCP server)
 
@@ -160,18 +169,19 @@ Our backend exposes a remote **MCP server** (`https://<domain>/mcp`, streamable 
 | `get_workout(date, type: gym\|no_excuse)` | full session (exercises, sets, reps, load, rest) |
 | `get_meal(date, slot)` | recipe with gram-calculated ingredients |
 | `get_week_meal_plan(week)` | 7-day plan |
-| `get_shopping_list(week)` | aggregated ingredients, pack sizes, estimated cost, **user's weekly budget**, store preference, household size, pantry staples |
+| `get_meal_brief(week)` | what Claude needs to plan the meals: kcal and protein per meal, diet, allergies, dislikes, time, budget, store, recent dishes, ratings, feedback, how to fill `set_week_meal_plan` |
+| `get_shopping_list(week)` | the week's products with EAN, packaging, packs to buy and price, against the **user's weekly budget** and store |
 | `log_steps(date, steps)` / `log_weight(date, kg)` / `log_workout(...)` | daily logs |
 | `get_progress(range)` | weight trend, adherence, phase, recent engine decisions |
 | `add_context_note(text)` | same effect as the in-app AI chat |
 | `get_week_review(week)` | what happened: workouts done/missed, pain and notes, skipped meals and why, hunger notes, weight trend, steps, money spent |
 | `list_recipes(filters)` | the recipe library (max time, diet, exclusions), with cost per portion |
-| `set_week_meal_plan(week, dinners, lunch_rule)` | save a week; the engine computes grams and the basket and returns them |
+| `set_week_meal_plan(week, products, recipes, days)` | save the week Claude planned with Carrefour products; the engine checks the products (Open Food Facts), sizes the grams, checks the budget, and returns the meals and the cart (EAN × packs) or the problems to fix |
 | `propose_changes(from, changes[])` | exercise swaps, set/rep changes, calorie or portion changes; the engine validates each one and returns applied / refused + reason |
 
 **MCP Apps**: the tools that show something return a Stepzero card rendered inside Claude (Today, Workout, Meal box, Week plan, Progress, Weekly review, Crew), so day-to-day use happens in Claude. Plan, rules and what's built: `docs/mcp-apps.md`.
 
-**Carrefour**: we do **not** integrate Carrefour ourselves. The user's Claude has the Carrefour connector. Claude calls our `get_shopping_list` (which carries the budget), then Carrefour's tools (`search_multiple_products`, `add_to_cart`, `get_substitutions`), and gives the user the cart link: the user only pays. Our job is to give Claude enough context (budget, quantities, acceptable substitutions, store brand OK) to make good choices.
+**Carrefour**: we do **not** integrate Carrefour ourselves (our server can't call it; only the user's Claude can). The user's Claude has the Carrefour connector: it finds products with `search_products` (EAN, label, packaging, price; **no nutrition**, which is why the engine reads Open Food Facts), sends them to our `set_week_meal_plan`, then adds the cart we return with `add_to_cart` and gives the user the cart link: the user only pays. Avoid `search_multiple_products` for browsing: its widget mirrors the list into the cart.
 
 ### 7b. Cost model: the user's Claude does the thinking
 

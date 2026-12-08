@@ -120,7 +120,9 @@ CREATE TABLE "context_notes" (
 -- CreateTable
 CREATE TABLE "ingredients" (
     "id" TEXT NOT NULL,
+    "ean" TEXT,
     "name" TEXT NOT NULL,
+    "brand" TEXT,
     "label" TEXT NOT NULL,
     "noun" TEXT,
     "kind" TEXT NOT NULL,
@@ -130,8 +132,13 @@ CREATE TABLE "ingredients" (
     "proteinG" DECIMAL(5,1) NOT NULL,
     "fatG" DECIMAL(5,1) NOT NULL,
     "carbsG" DECIMAL(5,1) NOT NULL,
+    "fibreG" DECIMAL(5,1),
+    "nutritionSource" TEXT NOT NULL,
+    "source" TEXT NOT NULL DEFAULT 'catalog',
+    "packaging" TEXT,
     "packG" INTEGER NOT NULL,
     "packEur" DECIMAL(6,2) NOT NULL,
+    "priceAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "pantry" BOOLEAN NOT NULL DEFAULT false,
     "cook" TEXT,
 
@@ -156,16 +163,30 @@ CREATE TABLE "recipe_templates" (
 );
 
 -- CreateTable
-CREATE TABLE "generated_recipes" (
+CREATE TABLE "recipes" (
     "id" TEXT NOT NULL,
-    "templateId" TEXT NOT NULL,
+    "source" TEXT NOT NULL,
+    "templateId" TEXT,
+    "choices" JSONB,
     "name" TEXT NOT NULL,
     "subtitle" TEXT NOT NULL,
-    "choices" JSONB NOT NULL,
+    "minutes" INTEGER NOT NULL,
+    "steps" JSONB NOT NULL,
+    "utensils" TEXT[],
     "tags" TEXT[],
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT "generated_recipes_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "recipes_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "recipe_items" (
+    "recipeId" TEXT NOT NULL,
+    "ingredientId" TEXT NOT NULL,
+    "grams" INTEGER NOT NULL,
+    "role" TEXT NOT NULL,
+
+    CONSTRAINT "recipe_items_pkey" PRIMARY KEY ("recipeId","ingredientId")
 );
 
 -- CreateTable
@@ -344,6 +365,9 @@ CREATE INDEX "engine_decisions_userId_at_idx" ON "engine_decisions"("userId", "a
 CREATE INDEX "context_notes_userId_active_idx" ON "context_notes"("userId", "active");
 
 -- CreateIndex
+CREATE UNIQUE INDEX "ingredients_ean_key" ON "ingredients"("ean");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "recipe_media_templateId_proteinId_key" ON "recipe_media"("templateId", "proteinId");
 
 -- CreateIndex
@@ -377,13 +401,19 @@ ALTER TABLE "engine_decisions" ADD CONSTRAINT "engine_decisions_userId_fkey" FOR
 ALTER TABLE "context_notes" ADD CONSTRAINT "context_notes_userId_fkey" FOREIGN KEY ("userId") REFERENCES "profiles"("userId") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "generated_recipes" ADD CONSTRAINT "generated_recipes_templateId_fkey" FOREIGN KEY ("templateId") REFERENCES "recipe_templates"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "recipes" ADD CONSTRAINT "recipes_templateId_fkey" FOREIGN KEY ("templateId") REFERENCES "recipe_templates"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "recipe_items" ADD CONSTRAINT "recipe_items_recipeId_fkey" FOREIGN KEY ("recipeId") REFERENCES "recipes"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "recipe_items" ADD CONSTRAINT "recipe_items_ingredientId_fkey" FOREIGN KEY ("ingredientId") REFERENCES "ingredients"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "recipe_ratings" ADD CONSTRAINT "recipe_ratings_userId_fkey" FOREIGN KEY ("userId") REFERENCES "profiles"("userId") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "recipe_ratings" ADD CONSTRAINT "recipe_ratings_recipeId_fkey" FOREIGN KEY ("recipeId") REFERENCES "generated_recipes"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "recipe_ratings" ADD CONSTRAINT "recipe_ratings_recipeId_fkey" FOREIGN KEY ("recipeId") REFERENCES "recipes"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "recipe_media" ADD CONSTRAINT "recipe_media_templateId_fkey" FOREIGN KEY ("templateId") REFERENCES "recipe_templates"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -392,7 +422,7 @@ ALTER TABLE "recipe_media" ADD CONSTRAINT "recipe_media_templateId_fkey" FOREIGN
 ALTER TABLE "meals" ADD CONSTRAINT "meals_userId_fkey" FOREIGN KEY ("userId") REFERENCES "profiles"("userId") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "meals" ADD CONSTRAINT "meals_recipeId_fkey" FOREIGN KEY ("recipeId") REFERENCES "generated_recipes"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "meals" ADD CONSTRAINT "meals_recipeId_fkey" FOREIGN KEY ("recipeId") REFERENCES "recipes"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "meal_ingredients" ADD CONSTRAINT "meal_ingredients_mealId_fkey" FOREIGN KEY ("mealId") REFERENCES "meals"("id") ON DELETE CASCADE ON UPDATE CASCADE;

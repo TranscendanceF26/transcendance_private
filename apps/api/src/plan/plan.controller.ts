@@ -1,9 +1,9 @@
-// Owned by plan. The plan API: onboarding, today, logs, the weekly menu and meals, groceries, review, changes.
+// Owned by plan. The plan API: onboarding, today, logs, meals (planned by Claude, or by the generator), groceries, review, changes.
 // Every route goes through PlanEngine (the real EnginePort), so the web app, the coach chat and the MCP server agree.
 import { Body, Controller, Get, HttpCode, Post, Query } from '@nestjs/common';
 import { z } from 'zod';
 import {
-  fatigueInput, isoDate, logStepsInput, logWeightInput, onboardingInput, rateDishInput, swapDishInput, weekMealPlanInput, type CurrentUser, type ProposedChange,
+  fatigueInput, isoDate, logStepsInput, logWeightInput, onboardingInput, pickWeekInput, rateDishInput, swapDishInput, weekMealPlanInput, type CurrentUser, type ProposedChange,
 } from '@stepzero/contracts';
 import { CurrentUserParam } from '../auth/current-user.decorator';
 import { today } from './dates';
@@ -86,10 +86,24 @@ export class PlanController {
     return this.engine.generateWeek(u.id, parse(week, body ?? {}).week ?? today());
   }
 
+  /** What the user's Claude needs to plan the week's meals (the MCP's get_meal_brief). */
+  @Get('meal-brief')
+  mealBrief(@CurrentUserParam() u: CurrentUser, @Query() q: unknown) {
+    return this.engine.getMealBrief(u.id, parse(week, q).week ?? today());
+  }
+
+  /** The week Claude planned with Carrefour products: checked, sized, saved; answers with the cart. */
   @Post('week')
   @HttpCode(200)
   setWeek(@CurrentUserParam() u: CurrentUser, @Body() body: unknown) {
     return this.engine.setWeekMealPlan(u.id, parse(weekMealPlanInput, body));
+  }
+
+  /** Dinners the user picked from the menu in the app. */
+  @Post('week/pick')
+  @HttpCode(200)
+  pickWeek(@CurrentUserParam() u: CurrentUser, @Body() body: unknown) {
+    return this.engine.pickWeek(u.id, parse(pickWeekInput, body));
   }
 
   @Post('meals/swap')

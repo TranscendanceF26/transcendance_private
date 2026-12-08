@@ -3,12 +3,14 @@
 import { Module } from '@nestjs/common';
 import { ENGINE_PORT } from '@stepzero/contracts';
 import { Nightly } from './nightly';
+import { OpenFoodFacts } from './open-food-facts';
 import { PlanController } from './plan.controller';
 import { PlanEngine } from './plan-engine';
+import { ShopProducts } from './shop-products';
 
 @Module({
   controllers: [PlanController],
-  providers: [PlanEngine, { provide: ENGINE_PORT, useExisting: PlanEngine }, Nightly],
+  providers: [PlanEngine, ShopProducts, OpenFoodFacts, { provide: ENGINE_PORT, useExisting: PlanEngine }, Nightly],
   exports: [ENGINE_PORT],
 })
 export class PlanModule {}

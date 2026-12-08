@@ -67,8 +67,29 @@ The coach's priority for food: **the daily calorie total is the goal; macros are
 | Over budget | re-planned with cost weighing 3× then 8× more; then the plan says how much it's over | Budget is a hard limit for the user; a week picked by the user or Claude over budget is refused with a reason. |
 | Breakfasts (3 meals a day) | **two breakfasts alternating**; a savoury main dish if no breakfast template fits | Breakfast is a habit; a narrow diet still gets a breakfast. |
 
-## Quick plan (free weekly plan, no AI)
+| Lunch (engine's week) | yesterday's dinner | Batch cooking: one cooking session a day. |
+
+## Meals with Claude and real products (`products.ts`, `apps/api/src/plan/shop-products.ts`)
 
 | Choice | Value | Why |
 |---|---|---|
-| Lunch | yesterday's dinner | Batch cooking: one cooking session a day. |
+| Who writes recipes | **the user's Claude**; the template generator is the fallback | Claude can write any dish with the exact products the user's store sells; the generator keeps the app useful without Claude. The engine still sets every gram. |
+| Nutrition source, in order | **Open Food Facts by EAN** → the pack as read by Claude → refused | Carrefour's connector shows no nutrition. Open Food Facts is open data keyed by the same EAN; it had usable values for 34 of the 47 products of the fallback catalog (most of the others are fresh produce sold loose; 2 failed the check below). Claude's values are a fallback, never preferred over the product's own label. |
+| Plausibility check | kcal within **15 % or 15 kcal** of 4 × protein + 4 × carbs + 9 × fat + 2 × fibre; macros ≤ 100 g | Labels round, so exact matches are rare; 15 % still catches what we met: a minced beef at 0 kcal, a feta with another product's kcal, per-portion values. |
+| Products are a cache | a product checked once is kept (by EAN); only its price and packaging are updated | One Open Food Facts call per product, ever; the nightly re-sizing reads stored values. |
+| Diet check | Claude's `animal` (null = plant) **and** Open Food Facts' "not vegan" / "not vegetarian" tags; allergens = Claude's ∪ Open Food Facts' | Two sources: a sauce with hidden meat or a pesto with egg is caught even if Claude missed it. |
+| Dislikes | a disliked word anywhere in the product name ("tofu") | Users type words, not ids. |
+| Pack weight | parsed from the packaging text: total of a multipack, **drained weight** for tins, the last weight when there are two ("de 4 - 400g") | What goes in the recipe is the drained food; the shop's text is the only size we get. |
+| An egg | **60 g** | French "moyen" eggs are 53–63 g. |
+| Liquids | **1 ml = 1 g**, unless `packG` is sent (olive oil: 915 g per litre in the catalog) | Close enough for sauces, milks and stocks; oil is the one exception that matters. |
+| Recipe id | `c:` + a hash of its name, steps and items | The same recipe sent twice is stored once; ratings follow it. |
+| Missing slot, unknown product, too long a recipe | refused with what to fix | Claude fixes and resends; the user never gets a half plan. |
+
+### The fallback catalog (Carrefour Market Paris Saint-Marcel, 2026-12-08)
+
+| Choice | Why |
+|---|---|
+| The cheapest product with Open Food Facts values, when several fit | Real nutrition beats an estimate; the price keeps the generated weeks under budget. |
+| Generic values (CIQUAL / USDA) for fresh produce sold loose, cod, the beef steak, and minced beef and honey (their Open Food Facts values failed the check) | Loose produce has no barcode data; these are marked `reference`. |
+| No pork, chicken thigh or gluten-free oats | Not found at this store (only bone-in thighs and chops, whose grams would include the bone). |
+| Black beans → red kidney beans | Black beans aren't sold there. |

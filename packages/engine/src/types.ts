@@ -10,10 +10,16 @@ export type Diet = 'omnivore' | 'pescatarian' | 'vegetarian' | 'vegan' | 'halal'
 export type Animal = 'meat' | 'pork' | 'poultry' | 'fish' | 'shellfish' | 'egg' | 'dairy';
 export type IngredientKind = 'protein' | 'carb' | 'veg' | 'fruit' | 'fat' | 'sauce';
 
-/** Per 100 g (raw or dry), plus how it is sold. `pantry` items (oil, sauces) count as one pack a week. */
+/**
+ * A product the user buys, per 100 g as sold (raw, dry or drained), plus how it is sold. `pantry` items (oil, sauces)
+ * count as one pack a week. A shop product has its EAN, the shop's packaging text, and where its nutrition comes from.
+ */
 export interface Ingredient {
   id: string; name: string; kcal: number; proteinG: number; fatG: number; carbsG: number; packG: number; packEur: number;
-  pantry?: boolean; allergens?: string[];
+  pantry?: boolean; allergens?: string[]; fibreG?: number;
+  ean?: string; brand?: string; packaging?: string;
+  /** openfoodfacts = the product's own label; claude = read from the pack by the user's Claude; reference = generic table (fresh produce). */
+  nutritionSource?: 'openfoodfacts' | 'claude' | 'reference';
   kind?: IngredientKind; animal?: Animal;
   /** Short name used in recipe names, e.g. "chicken", "lentil" ("Lentil curry"). */
   label?: string;

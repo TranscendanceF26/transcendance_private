@@ -1,4 +1,4 @@
-// Seeds what every pillar needs locally: the dev user (DEV_USER_ID in .env), plan's food catalog and recipe templates
+// Seeds what every pillar needs locally: the dev user (DEV_USER_ID in .env), plan's fallback food catalog (real Carrefour products) and recipe templates
 // (from packages/engine/src/catalog.ts), the exercises and workout programs (from the prototype), and a dev profile.
 // Safe to run again: everything is an upsert.
 import { config } from 'dotenv';
@@ -29,9 +29,10 @@ async function main() {
 
   for (const i of INGREDIENTS) {
     const data = {
-      name: i.name, label: i.label ?? i.name.toLowerCase(), noun: i.noun ?? null, kind: i.kind ?? 'veg', animal: i.animal ?? null,
-      allergens: i.allergens ?? [], kcal: i.kcal, proteinG: i.proteinG, fatG: i.fatG, carbsG: i.carbsG,
-      packG: i.packG, packEur: i.packEur, pantry: i.pantry ?? false, cook: i.cook ?? null,
+      ean: i.ean ?? null, name: i.name, brand: i.brand ?? null, label: i.label ?? i.name.toLowerCase(), noun: i.noun ?? null, kind: i.kind ?? 'veg',
+      animal: i.animal ?? null, allergens: i.allergens ?? [], kcal: i.kcal, proteinG: i.proteinG, fatG: i.fatG, carbsG: i.carbsG, fibreG: i.fibreG ?? null,
+      nutritionSource: i.nutritionSource ?? 'reference', source: 'catalog', packaging: i.packaging ?? null, packG: i.packG, packEur: i.packEur,
+      priceAt: new Date('2026-12-08'), pantry: i.pantry ?? false, cook: i.cook ?? null,
     };
     await prisma.ingredient.upsert({ where: { id: i.id }, update: data, create: { id: i.id, ...data } });
   }

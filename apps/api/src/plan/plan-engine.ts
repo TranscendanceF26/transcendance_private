@@ -2,37 +2,50 @@
 // Every number comes from the engine; this file only loads, maps and saves.
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type {
-  ChangeResult, EnginePort, MenuDish, OnboardingInput, PlannedExercise, PlannedMeal, ProposedChange, RecipeFilter, RecipeSummary,
-  ShoppingList, TodayPlan, WeekMealPlanInput, WeekMealPlanResult, WeekReview,
+  CartLine, ChangeResult, EnginePort, MealBrief, MenuDish, OnboardingInput, PickWeekInput, PlannedExercise, PlannedMeal, ProposedChange, RecipeFilter,
+  RecipeSummary, ShoppingList, TodayPlan, WeekMealPlanInput, WeekMealPlanResult, WeekReview,
 } from '@stepzero/contracts';
 import {
   RULES, allowed, applyKcalChange, basket, decide, entryKcal, fromId, kcalFloor, macrosFor, mealTargets, nextSession, planWeek, portion,
-  rankDishes, stepsPerRemainingDay, swap, validateChange, weekMenu, weightTrend,
-  type FoodPrefs, type GeneratedRecipe, type Goal, type IngredientBook, type MenuInput, type Phase as PhaseName, type Portion, type RecipeTemplate, type Role,
+  rankDishes, recipeTags, stepsPerRemainingDay, swap, validateChange, weekMenu, weightTrend,
+  type FoodPrefs, type GeneratedRecipe, type Goal, type Ingredient, type IngredientBook, type MealTarget, type MenuInput, type Phase as PhaseName,
+  type Portion, type Recipe, type RecipeTag, type RecipeTemplate, type Role,
 } from '@stepzero/engine';
 import { PrismaService } from '../platform/prisma.service';
 import type { Prisma } from '../generated/prisma/client';
 import { addDays, iso, mondayOf, toDate, today, weekDays, weekday } from './dates';
 import { bodyOf, onboardingRecords } from './onboarding';
+import { ShopProducts, toIngredient, type Problem } from './shop-products';
 
 const SLOTS = { 1: ['dinner'], 2: ['lunch', 'dinner'], 3: ['breakfast', 'lunch', 'dinner'] } as const;
+type Slot = 'breakfast' | 'lunch' | 'dinner';
+type Week = { dinners: string[]; lunches: string[]; breakfasts: string[] };
+/** A dish as stored: a generated one (source template) or one written by the user's Claude. */
+type StoredRecipe = Recipe & { source: 'template' | 'claude'; templateId?: string; choices?: Record<string, string>; subtitle: string; steps: string[]; utensils: string[]; tags: RecipeTag[] };
+const ROLE = { protein: 'p', carb: 'c', fixed: 'v' } as const;
+/** Same text, same id: a recipe Claude sends twice is stored once. */
+function hash(text: string) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(36);
+}
+const slotTargets = (day: MealTarget, mealsPerDay: 1 | 2 | 3): Record<Slot, MealTarget> => {
+  const t = mealTargets(day, mealsPerDay);
+  return { breakfast: t[0]!, lunch: t[t.length - 2] ?? t[0]!, dinner: t[t.length - 1]! };
+};
 const GYM_ORDER = ['gym-u1', 'gym-l1', 'gym-u2', 'gym-l2', 'gym-fb'];
 const n = (x: unknown) => (x === null || x === undefined ? null : Number(x));
 
 @Injectable()
 export class PlanEngine implements EnginePort {
-  constructor(private readonly db: PrismaService) {}
+  constructor(private readonly db: PrismaService, private readonly shop: ShopProducts) {}
 
   // ---------- loading ----------
 
-  /** Ingredients and active templates, as engine inputs. */
+  /** The fallback catalog (products the templates use) and active templates, as engine inputs. */
   async catalog(): Promise<{ book: IngredientBook; templates: RecipeTemplate[] }> {
-    const [ings, tpls] = await Promise.all([this.db.ingredient.findMany(), this.db.recipeTemplate.findMany({ where: { active: true } })]);
-    const book: IngredientBook = Object.fromEntries(ings.map((i) => [i.id, {
-      id: i.id, name: i.name, label: i.label, noun: i.noun ?? undefined, kind: i.kind as never, animal: (i.animal ?? undefined) as never,
-      allergens: i.allergens, kcal: Number(i.kcal), proteinG: Number(i.proteinG), fatG: Number(i.fatG), carbsG: Number(i.carbsG),
-      packG: i.packG, packEur: Number(i.packEur), pantry: i.pantry, cook: i.cook ?? undefined,
-    }]));
+    const [ings, tpls] = await Promise.all([this.db.ingredient.findMany({ where: { source: 'catalog' } }), this.db.recipeTemplate.findMany({ where: { active: true } })]);
+    const book: IngredientBook = Object.fromEntries(ings.map((i) => [i.id, toIngredient(i)]));
     const templates = tpls.map((t) => ({
       id: t.id, meal: t.meal as 'main' | 'breakfast', name: t.name, subtitle: t.subtitle, minutes: t.minutes, difficulty: t.difficulty as 'Easy' | 'Medium',
       slots: t.slots as never, fixed: t.fixed as { ingredientId: string; grams: number; role: Role }[], steps: t.steps as string[], utensils: t.utensils,
@@ -112,12 +125,103 @@ export class PlanEngine implements EnginePort {
     const meals = await this.db.meal.findMany({ where: { userId, date: toDate(date) }, include: { recipe: true, ingredients: { include: { ingredient: true } } } });
     const order = { breakfast: 0, lunch: 1, dinner: 2 };
     return meals.sort((a, b) => order[a.slot] - order[b.slot]).map((m) => ({
-      slot: m.slot, recipeId: m.recipeId, name: m.recipe.name, kcal: m.kcal, proteinG: m.proteinG,
+      slot: m.slot, recipeId: m.recipeId, name: m.recipe.name, steps: m.recipe.steps as string[], kcal: m.kcal, proteinG: m.proteinG,
       ingredients: m.ingredients.map((i) => ({ ingredientId: i.ingredientId, name: i.ingredient.name, grams: i.grams })),
     }));
   }
 
-  // ---------- meals ----------
+  // ---------- meals: with Claude ----------
+
+  /** What the user's Claude needs to write their week of meals. The numbers are the engine's. */
+  async getMealBrief(userId: string, weekStart: string): Promise<MealBrief> {
+    const monday = mondayOf(weekStart);
+    const [p, t, recent, ratings, notes] = await Promise.all([
+      this.profile(userId), this.target(userId),
+      this.db.meal.findMany({ where: { userId, date: { gte: toDate(addDays(monday, -14)), lt: toDate(monday) } }, include: { recipe: { select: { name: true } } }, distinct: ['recipeId'] }),
+      this.db.recipeRating.findMany({ where: { userId }, include: { recipe: { select: { name: true } } }, orderBy: { ratedAt: 'desc' }, take: 30 }),
+      this.db.contextNote.findMany({ where: { userId, active: true, type: { in: ['meal_feedback', 'free_text'] } }, orderBy: { createdAt: 'desc' }, take: 20 }),
+    ]);
+    const mpd = p.mealsPerDay as 1 | 2 | 3, st = slotTargets({ kcal: t.kcal, proteinG: t.proteinG }, mpd);
+    return {
+      weekStart: monday,
+      daily: { kcal: t.kcal, proteinG: t.proteinG, fatG: t.fatG, carbsG: t.carbsG, fibreG: t.fibreG },
+      meals: SLOTS[mpd].map((slot) => ({ slot, kcal: Math.round(st[slot].kcal), proteinG: Math.round(st[slot].proteinG) })),
+      diet: p.diet, allergens: p.allergens, dislikes: p.dislikes, maxMinutes: p.maxMinutes, budgetEur: Number(p.weeklyBudgetEur), store: p.store,
+      recentDishes: recent.map((m) => m.recipe.name),
+      ratings: ratings.map((r) => ({ name: r.recipe.name, stars: r.stars })),
+      feedback: notes.map((n) => n.text),
+      howTo: [
+        `Write ${mpd === 1 ? 'dinners' : 'recipes'} for 7 days (${SLOTS[mpd].join(', ')}), each under ${p.maxMinutes} minutes, for one portion. Batch cooking is welcome: the same recipe can be yesterday's dinner and today's lunch.`,
+        'Find every ingredient with the Carrefour search_products tool (one search per ingredient, no linking words). Send its gtin as ean, its label as name, its packaging text and its price as priceEur.',
+        "Carrefour shows no nutrition: the engine reads it from Open Food Facts by EAN. If a product comes back with \"not on Open Food Facts\", send its nutrition per 100 g as shown on the product page, or pick another product.",
+        "Give every product's animal (null for plant-based) and allergens. Mark in each recipe the main protein source(s) as protein, the starch as carb, everything else as fixed.",
+        `The engine re-sizes the protein and carb grams so each meal hits its calories (${SLOTS[mpd].map((s) => `${s} ${Math.round(st[s].kcal)} kcal`).join(', ')}), and refuses a plan over the €${Number(p.weeklyBudgetEur)} budget.`,
+        'Then add the returned cart to Carrefour with add_to_cart (EAN × packs), after the user agrees.',
+      ],
+    };
+  }
+
+  /**
+   * Claude's week: checks the products (nutrition from Open Food Facts, diet, allergies), sizes every meal to its
+   * calories, checks the budget, saves the week and returns the cart to add in Carrefour. "Claude proposes, the engine decides."
+   */
+  async setWeekMealPlan(userId: string, input: WeekMealPlanInput): Promise<WeekMealPlanResult> {
+    const monday = mondayOf(input.weekStart);
+    const [p, t] = await Promise.all([this.profile(userId), this.target(userId)]);
+    const mpd = p.mealsPerDay as 1 | 2 | 3, day = { kcal: t.kcal, proteinG: t.proteinG }, budget = Number(p.weeklyBudgetEur);
+    const out = (x: Partial<WeekMealPlanResult>): WeekMealPlanResult => ({ saved: false, dailyKcal: t.kcal, dailyProteinG: t.proteinG, basketEur: 0, problems: [], cart: [], meals: [], ...x });
+    const problems: Problem[] = [];
+
+    // 1. Shape: every recipe item is a product sent, every meal the user eats has a recipe.
+    const sent = new Set(input.products.map((x) => x.ean)), keys = new Set(input.recipes.map((r) => r.key));
+    for (const r of input.recipes) {
+      for (const i of r.items) if (!sent.has(i.ean)) problems.push({ recipe: r.key, reason: `${r.name} uses EAN ${i.ean}, which isn't in products.` });
+      if (!r.items.some((i) => i.role !== 'fixed')) problems.push({ recipe: r.key, reason: `${r.name} has no protein or carb item, so the engine can't size it: mark the main ingredients.` });
+      if (r.minutes > p.maxMinutes) problems.push({ recipe: r.key, reason: `${r.name} takes ${r.minutes} minutes; the user has ${p.maxMinutes}.` });
+    }
+    input.days.forEach((d, n) => {
+      for (const slot of SLOTS[mpd]) {
+        const key = d[slot];
+        if (!key) problems.push({ reason: `${weekDays(monday)[n]} has no ${slot}: the user eats ${SLOTS[mpd].join(', ')}.` });
+        else if (!keys.has(key)) problems.push({ reason: `${weekDays(monday)[n]} ${slot}: no recipe with key "${key}".` });
+      }
+    });
+
+    // 2. Products: nutrition, diet, allergies, dislikes.
+    const kinds: Record<string, Ingredient['kind']> = {};
+    for (const r of input.recipes) for (const i of r.items) kinds[i.ean] ??= i.role === 'protein' ? 'protein' : i.role === 'carb' ? 'carb' : 'veg';
+    const prefs: FoodPrefs = { diet: p.diet, allergens: p.allergens, dislikes: p.dislikes, maxMinutes: p.maxMinutes };
+    const resolved = await this.shop.resolve(input.products, prefs, kinds);
+    problems.push(...resolved.problems);
+    if (problems.length) return out({ refused: `${problems.length} problem${problems.length > 1 ? 's' : ''} to fix, then send the plan again.`, problems });
+
+    // 3. Recipes as the engine sees them, then every meal sized for this user.
+    const book: IngredientBook = Object.fromEntries(Object.values(resolved.byEan).map((i) => [i.id, i]));
+    const recipes: Record<string, StoredRecipe> = {}, idOf: Record<string, string> = {};
+    for (const r of input.recipes) {
+      const items = r.items.map((i) => ({ ingredientId: resolved.byEan[i.ean]!.id, grams: Math.round(i.grams), role: ROLE[i.role] as Role }));
+      const id = `c:${hash(JSON.stringify([r.name, r.steps, items]))}`;
+      idOf[r.key] = id;
+      recipes[id] = { id, source: 'claude', name: r.name, subtitle: r.subtitle ?? '', minutes: r.minutes, steps: r.steps, utensils: [], items, tags: recipeTags(items, book, r.minutes) };
+    }
+    const pick = (slot: Slot) => input.days.map((d) => (mpd === 1 && slot !== 'dinner') || (mpd === 2 && slot === 'breakfast') ? '' : idOf[d[slot]!] ?? '');
+    const week: Week = { dinners: pick('dinner'), lunches: pick('lunch'), breakfasts: pick('breakfast') };
+    const meals = this.sizeWeek(monday, day, mpd, week, recipes, book);
+    const b = basket(meals.map((m) => m.portion), book);
+    const cart: CartLine[] = b.rows.map((r) => ({ ean: book[r.ingredientId]!.ean!, name: r.name, packs: r.packs, eur: r.eur }));
+    const shown = meals.map((m) => ({
+      date: m.date, slot: m.slot, recipe: recipes[m.recipeId]!.name, kcal: m.portion.kcal, proteinG: m.portion.proteinG,
+      items: m.portion.items.filter((i) => i.grams > 0).map((i) => ({ name: book[i.ingredientId]!.name, grams: i.grams })),
+    }));
+    if (b.totalEur > budget)
+      return out({ basketEur: b.totalEur, cart, meals: shown, refused: `€${b.totalEur.toFixed(2)} of groceries: over the €${budget} budget. Use cheaper products or fewer different ones.` });
+
+    await this.saveWeek(userId, monday, meals, recipes, 'claude');
+    await this.db.engineDecision.create({ data: { userId, kind: 'week_plan', after: { weekStart: monday, by: 'claude', dinners: week.dinners.map((id) => recipes[id]?.name ?? null) }, reason: `Week planned by Claude: €${b.totalEur.toFixed(2)} of groceries.` } });
+    return out({ saved: true, basketEur: b.totalEur, cart, meals: shown });
+  }
+
+  // ---------- meals: without Claude (the generator) ----------
 
   /** The ranked menu to browse this week (like HelloFresh's weekly menu). */
   async getMenu(userId: string, weekStart: string): Promise<MenuDish[]> {
@@ -140,63 +244,64 @@ export class PlanEngine implements EnginePort {
     }));
   }
 
+  private stored(r: GeneratedRecipe): StoredRecipe {
+    return { ...r, source: 'template' };
+  }
+
   /** The engine picks the week (dinners, lunch = yesterday's dinner, breakfasts) and saves it with grams. */
   async generateWeek(userId: string, weekStart: string) {
     const monday = mondayOf(weekStart);
     const input = await this.menuInput(userId, monday);
     const prev = await this.db.meal.findFirst({ where: { userId, date: toDate(addDays(monday, -1)), slot: 'dinner' } });
     const plan = planWeek({ ...input, previousDinner: prev?.recipeId ?? null });
-    await this.saveWeek(userId, monday, input, { dinners: plan.dinners, lunches: plan.lunches, breakfasts: plan.breakfasts }, plan.recipes, 'engine');
+    const recipes = Object.fromEntries(Object.entries(plan.recipes).map(([id, r]) => [id, this.stored(r)]));
+    await this.saveWeek(userId, monday, this.sizeWeek(monday, input.day, input.mealsPerDay, plan, recipes, input.book), recipes, 'engine');
     await this.db.engineDecision.create({ data: { userId, kind: 'week_plan', after: { weekStart: monday, dinners: plan.dinners }, reason: plan.reason } });
     return { weekStart: monday, dinners: plan.dinners.map((id) => plan.recipes[id]!.name), basketEur: plan.basketEur, underBudget: plan.underBudget, reason: plan.reason };
   }
 
-  /** Dinners picked by the user or their Claude; the engine checks each dish fits and sizes it. */
-  async setWeekMealPlan(userId: string, input: WeekMealPlanInput): Promise<WeekMealPlanResult> {
+  /** Dinners the user picked from the menu in the app; the engine checks each dish fits, fills lunches and breakfasts, sizes it. */
+  async pickWeek(userId: string, input: PickWeekInput) {
     const monday = mondayOf(input.weekStart);
     const mi = await this.menuInput(userId, monday);
-    const recipes: Record<string, GeneratedRecipe> = {};
-    const ids = [...input.dinners, ...(input.lunches ?? [])];
-    for (const id of ids) {
+    const refuse = (refused: string, basketEur = 0) => ({ saved: false, basketEur, refused });
+    const recipes: Record<string, StoredRecipe> = {};
+    for (const id of input.dinners) {
       const r = fromId(id, mi.templates, mi.book);
-      if (!r) return { saved: false, dailyKcal: mi.day.kcal, dailyProteinG: mi.day.proteinG, basketEur: 0, refused: `${id} isn't a dish from the menu.` };
+      if (!r) return refuse(`${id} isn't a dish from the menu.`);
       const bad = r.items.find((x) => !allowed(mi.book[x.ingredientId]!, mi.prefs));
-      if (bad) return { saved: false, dailyKcal: mi.day.kcal, dailyProteinG: mi.day.proteinG, basketEur: 0, refused: `${r.name} has ${mi.book[bad.ingredientId]!.name}, which doesn't fit your diet, allergies or dislikes.` };
-      recipes[id] = r;
+      if (bad) return refuse(`${r.name} has ${mi.book[bad.ingredientId]!.name}, which doesn't fit your diet, allergies or dislikes.`);
+      recipes[id] = this.stored(r);
     }
     const prev = await this.db.meal.findFirst({ where: { userId, date: toDate(addDays(monday, -1)), slot: 'dinner' } });
-    if (prev) recipes[prev.recipeId] ??= fromId(prev.recipeId, mi.templates, mi.book) ?? undefined!;
-    const lunches = mi.mealsPerDay < 2 ? [] : input.lunchRule === 'explicit' && input.lunches ? input.lunches
-      : input.lunchRule === 'same_as_dinner' ? input.dinners : [prev?.recipeId && recipes[prev.recipeId] ? prev.recipeId : input.dinners[0]!, ...input.dinners.slice(0, 6)];
-    const old = await this.db.meal.findMany({ where: { userId, date: { gte: toDate(monday), lte: toDate(addDays(monday, 6)) }, slot: 'breakfast' } });
-    const breakfasts = mi.mealsPerDay === 3 ? weekDays(monday).map((d) => old.find((m) => iso(m.date) === d)?.recipeId ?? planWeek(mi).breakfasts[0]!) : [];
-    for (const b of breakfasts) recipes[b] ??= fromId(b, mi.templates, mi.book)!;
-    const weekPlan = { dinners: input.dinners, lunches, breakfasts };
-    const eur = basket(this.sizeWeek(mi, weekPlan, recipes).map((m) => m.portion), mi.book).totalEur;
-    if (eur > mi.budgetEur)
-      return { saved: false, dailyKcal: mi.day.kcal, dailyProteinG: mi.day.proteinG, basketEur: eur, refused: `€${eur.toFixed(2)} of groceries: over your €${mi.budgetEur} budget. Swap a dish for a cheaper one.` };
-    await this.saveWeek(userId, monday, mi, weekPlan, recipes, 'claude');
-    await this.db.engineDecision.create({ data: { userId, kind: 'week_plan', after: { weekStart: monday, dinners: input.dinners, by: 'claude' }, reason: `Week planned: €${eur.toFixed(2)} of groceries.` } });
-    return { saved: true, dailyKcal: mi.day.kcal, dailyProteinG: mi.day.proteinG, basketEur: eur };
+    const prevRecipe = prev ? fromId(prev.recipeId, mi.templates, mi.book) : null;
+    if (prevRecipe) recipes[prevRecipe.id] = this.stored(prevRecipe);
+    const lunches = mi.mealsPerDay < 2 ? [] : input.lunchRule === 'same_as_dinner' ? input.dinners : [prevRecipe?.id ?? input.dinners[0]!, ...input.dinners.slice(0, 6)];
+    const breakfasts = mi.mealsPerDay === 3 ? planWeek(mi).breakfasts : [];
+    for (const b of breakfasts) recipes[b] ??= this.stored(fromId(b, mi.templates, mi.book)!);
+    const meals = this.sizeWeek(monday, mi.day, mi.mealsPerDay, { dinners: input.dinners, lunches, breakfasts }, recipes, mi.book);
+    const eur = basket(meals.map((m) => m.portion), mi.book).totalEur;
+    if (eur > mi.budgetEur) return refuse(`€${eur.toFixed(2)} of groceries: over your €${mi.budgetEur} budget. Swap a dish for a cheaper one.`, eur);
+    await this.saveWeek(userId, monday, meals, recipes, 'user');
+    await this.db.engineDecision.create({ data: { userId, kind: 'week_plan', after: { weekStart: monday, dinners: input.dinners, by: 'user' }, reason: `Week picked: €${eur.toFixed(2)} of groceries.` } });
+    return { saved: true, basketEur: eur };
   }
 
   /** Sizes every meal of a week for the user's targets: what saveWeek stores and what the basket counts. */
-  private sizeWeek(mi: MenuInput, week: { dinners: string[]; lunches: string[]; breakfasts: string[] }, recipes: Record<string, GeneratedRecipe>) {
-    const t = mealTargets(mi.day, mi.mealsPerDay);
-    const slotTarget = { breakfast: t[0]!, lunch: t[t.length - 2] ?? t[0]!, dinner: t[t.length - 1]! };
-    const out: { date: string; slot: 'breakfast' | 'lunch' | 'dinner'; recipeId: string; target: { kcal: number; proteinG: number }; portion: Portion }[] = [];
-    for (const [d, date] of weekDays(mondayOf(mi.weekStart)).entries())
-      for (const slot of SLOTS[mi.mealsPerDay]) {
+  private sizeWeek(monday: string, day: MealTarget, mealsPerDay: 1 | 2 | 3, week: Week, recipes: Record<string, Recipe>, book: IngredientBook) {
+    const st = slotTargets(day, mealsPerDay);
+    const out: { date: string; slot: Slot; recipeId: string; target: MealTarget; portion: Portion }[] = [];
+    for (const [d, date] of weekDays(monday).entries())
+      for (const slot of SLOTS[mealsPerDay]) {
         const id = slot === 'dinner' ? week.dinners[d] : slot === 'lunch' ? week.lunches[d] : week.breakfasts[d];
-        if (id) out.push({ date, slot, recipeId: id, target: slotTarget[slot], portion: portion(recipes[id]!, mi.book, slotTarget[slot]) });
+        if (id) out.push({ date, slot, recipeId: id, target: st[slot], portion: portion(recipes[id]!, book, st[slot]) });
       }
     return out;
   }
 
-  private async saveWeek(userId: string, monday: string, mi: MenuInput, week: { dinners: string[]; lunches: string[]; breakfasts: string[] }, recipes: Record<string, GeneratedRecipe>, pickedBy: string) {
-    const meals = this.sizeWeek(mi, week, recipes);
+  private async saveWeek(userId: string, monday: string, meals: ReturnType<PlanEngine['sizeWeek']>, recipes: Record<string, StoredRecipe>, pickedBy: string) {
     await this.db.$transaction(async (tx) => {
-      for (const r of Object.values(recipes)) await this.saveRecipe(tx, r);
+      for (const id of new Set(meals.map((m) => m.recipeId))) await this.saveRecipe(tx, recipes[id]!);
       await tx.meal.deleteMany({ where: { userId, date: { gte: toDate(monday), lte: toDate(addDays(monday, 6)) } } });
       for (const m of meals)
         await tx.meal.create({ data: {
@@ -207,46 +312,49 @@ export class PlanEngine implements EnginePort {
     });
   }
 
-  private saveRecipe(tx: Prisma.TransactionClient, r: GeneratedRecipe) {
-    const data = { templateId: r.templateId, name: r.name, subtitle: r.subtitle, choices: r.choices, tags: r.tags };
-    return tx.generatedRecipe.upsert({ where: { id: r.id }, update: data, create: { id: r.id, ...data } });
+  /** Stores a dish and its items (one portion as written): resizing later reads them back. */
+  private async saveRecipe(tx: Prisma.TransactionClient, r: StoredRecipe) {
+    if (await tx.recipe.findUnique({ where: { id: r.id }, select: { id: true } })) return; // same id = same content
+    await tx.recipe.create({ data: {
+      id: r.id, source: r.source, templateId: r.templateId ?? null, choices: r.choices ?? undefined, name: r.name, subtitle: r.subtitle,
+      minutes: r.minutes, steps: r.steps, utensils: r.utensils, tags: r.tags,
+      items: { create: r.items.map((i) => ({ ingredientId: i.ingredientId, grams: i.grams, role: i.role })) },
+    } });
   }
 
-  /** Re-sizes the grams of every meal from `from` on, after the calorie target changed. No AI needed (§7b). */
+  /** Re-sizes the grams of every meal from `from` on, after the calorie target changed. No AI needed (§7b): it reads the stored recipes. */
   async resizeMeals(userId: string, from: string) {
-    const mi = await this.menuInput(userId, mondayOf(from));
-    const t = mealTargets(mi.day, mi.mealsPerDay);
-    const slotTarget = { breakfast: t[0]!, lunch: t[t.length - 2] ?? t[0]!, dinner: t[t.length - 1]! };
-    const meals = await this.db.meal.findMany({ where: { userId, date: { gte: toDate(from) } } });
+    const [p, t] = await Promise.all([this.profile(userId), this.target(userId)]);
+    const st = slotTargets({ kcal: t.kcal, proteinG: t.proteinG }, p.mealsPerDay as 1 | 2 | 3);
+    const meals = await this.db.meal.findMany({ where: { userId, date: { gte: toDate(from) } }, include: { recipe: { include: { items: { include: { ingredient: true } } } } } });
     for (const m of meals) {
-      const r = fromId(m.recipeId, mi.templates, mi.book);
-      if (!r) continue;
-      const p = portion(r, mi.book, slotTarget[m.slot]);
+      const items = m.recipe.items;
+      const book: IngredientBook = Object.fromEntries(items.map((i) => [i.ingredientId, toIngredient(i.ingredient)]));
+      const pr = portion({ id: m.recipeId, name: m.recipe.name, minutes: m.recipe.minutes, items: items.map((i) => ({ ingredientId: i.ingredientId, grams: i.grams, role: i.role as Role })) }, book, st[m.slot]);
       await this.db.$transaction([
         this.db.mealIngredient.deleteMany({ where: { mealId: m.id } }),
         this.db.meal.update({ where: { id: m.id }, data: {
-          kcalTarget: Math.round(slotTarget[m.slot].kcal), proteinTarget: Math.round(slotTarget[m.slot].proteinG), kcal: p.kcal, proteinG: p.proteinG,
-          ingredients: { create: p.items.filter((i) => i.grams > 0).map((i) => ({ ingredientId: i.ingredientId, grams: i.grams })) },
+          kcalTarget: Math.round(st[m.slot].kcal), proteinTarget: Math.round(st[m.slot].proteinG), kcal: pr.kcal, proteinG: pr.proteinG,
+          ingredients: { create: pr.items.filter((i) => i.grams > 0).map((i) => ({ ingredientId: i.ingredientId, grams: i.grams })) },
         } }),
       ]);
     }
     return meals.length;
   }
 
-  /** HelloFresh-style swap on one meal: change its protein (or another slot). The grams are re-sized. */
-  async swapDish(userId: string, date: string, slot: 'breakfast' | 'lunch' | 'dinner', key: string, ingredientId: string) {
-    const meal = await this.db.meal.findUnique({ where: { userId_date_slot: { userId, date: toDate(date), slot } } });
+  /** HelloFresh-style swap on one meal: change its protein (or another slot). The grams are re-sized. Generated dishes only. */
+  async swapDish(userId: string, date: string, slot: Slot, key: string, ingredientId: string) {
+    const meal = await this.db.meal.findUnique({ where: { userId_date_slot: { userId, date: toDate(date), slot } }, include: { recipe: { select: { source: true } } } });
     if (!meal) throw new NotFoundException(`No ${slot} planned on ${date}.`);
+    if (meal.recipe.source === 'claude') return { applied: false, reason: 'Claude wrote this recipe: ask Claude to change it.' };
     const mi = await this.menuInput(userId, mondayOf(date));
     const r = fromId(meal.recipeId, mi.templates, mi.book);
     if (!r) throw new NotFoundException('This dish is no longer in the catalog.');
     const s = swap(r, key, ingredientId, mi.templates, mi.book, mi.prefs);
     if ('refused' in s) return { applied: false, reason: s.refused };
-    const t = mealTargets(mi.day, mi.mealsPerDay);
-    const target = slot === 'breakfast' ? t[0]! : slot === 'lunch' ? t[t.length - 2]! : t[t.length - 1]!;
-    const p = portion(s.recipe, mi.book, target);
+    const p = portion(s.recipe, mi.book, slotTargets(mi.day, mi.mealsPerDay)[slot]);
     await this.db.$transaction(async (tx) => {
-      await this.saveRecipe(tx, s.recipe);
+      await this.saveRecipe(tx, this.stored(s.recipe));
       await tx.mealIngredient.deleteMany({ where: { mealId: meal.id } });
       await tx.meal.update({ where: { id: meal.id }, data: { recipeId: s.recipe.id, kcal: p.kcal, proteinG: p.proteinG, pickedBy: 'user', ingredients: { create: p.items.filter((i) => i.grams > 0).map((i) => ({ ingredientId: i.ingredientId, grams: i.grams })) } } });
     });
@@ -254,19 +362,24 @@ export class PlanEngine implements EnginePort {
   }
 
   async rateDish(userId: string, recipeId: string, stars: number) {
-    if (!(await this.db.generatedRecipe.findUnique({ where: { id: recipeId } }))) throw new NotFoundException('Unknown dish.');
+    if (!(await this.db.recipe.findUnique({ where: { id: recipeId } }))) throw new NotFoundException('Unknown dish.');
     await this.db.recipeRating.upsert({ where: { userId_recipeId: { userId, recipeId } }, update: { stars, ratedAt: new Date() }, create: { userId, recipeId, stars } });
     return { ok: true };
   }
 
+  /** The week's groceries: real products with their EAN, packs to buy and price. */
   async getShoppingList(userId: string, weekStart: string): Promise<ShoppingList> {
     const monday = mondayOf(weekStart);
-    const [p, { book }, meals] = await Promise.all([
-      this.profile(userId), this.catalog(),
-      this.db.meal.findMany({ where: { userId, date: { gte: toDate(monday), lte: toDate(addDays(monday, 6)) } }, include: { ingredients: true } }),
+    const [p, meals] = await Promise.all([
+      this.profile(userId),
+      this.db.meal.findMany({ where: { userId, date: { gte: toDate(monday), lte: toDate(addDays(monday, 6)) } }, include: { ingredients: { include: { ingredient: true } } } }),
     ]);
+    const book: IngredientBook = Object.fromEntries(meals.flatMap((m) => m.ingredients.map((i) => [i.ingredientId, toIngredient(i.ingredient)])));
     const b = basket(meals.map((m) => ({ items: m.ingredients.map((i) => ({ ingredientId: i.ingredientId, grams: i.grams })), kcal: 0, proteinG: 0, fatG: 0, carbsG: 0, gap: { kcal: 0, proteinG: 0 } })), book);
-    return { weekStart: monday, budgetEur: Number(p.weeklyBudgetEur), store: p.store, items: b.rows.map((r) => ({ name: r.name, grams: r.grams, packs: r.packs, packG: r.packG, estEur: r.eur })), totalEur: b.totalEur };
+    return {
+      weekStart: monday, budgetEur: Number(p.weeklyBudgetEur), store: p.store, totalEur: b.totalEur,
+      items: b.rows.map((r) => ({ ean: book[r.ingredientId]!.ean ?? null, name: r.name, packaging: book[r.ingredientId]!.packaging ?? null, grams: r.grams, packs: r.packs, packG: r.packG, estEur: r.eur })),
+    };
   }
 
   // ---------- training ----------

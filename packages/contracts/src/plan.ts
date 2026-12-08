@@ -5,7 +5,7 @@ export type ISODate = string; // 'YYYY-MM-DD'
 export const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use the YYYY-MM-DD format');
 
 export interface PlannedExercise { exerciseId: string; name: string; sets: number; repsMin: number; repsMax: number; loadKg: number | null; restS: number; rir: number }
-export interface PlannedMeal { slot: 'breakfast' | 'lunch' | 'dinner'; recipeId: string; name: string; kcal: number; proteinG: number; ingredients: { ingredientId: string; name: string; grams: number }[] }
+export interface PlannedMeal { slot: 'breakfast' | 'lunch' | 'dinner'; recipeId: string; name: string; steps: string[]; kcal: number; proteinG: number; ingredients: { ingredientId: string; name: string; grams: number }[] }
 
 export interface TodayPlan {
   date: ISODate;
@@ -27,14 +27,95 @@ export interface WeekReview {
 export interface RecipeFilter { maxMinutes?: number; diet?: string; exclude?: string[] }
 export interface RecipeSummary { id: string; name: string; subtitle: string; minutes: number; tags: string[]; costPerPortionEur: number; hasPhoto: boolean }
 
+/**
+ * What the user's Claude needs to plan their week of meals (get_meal_brief): the calories and protein of every meal,
+ * what they eat, their budget and store, and what they thought of recent dishes. Claude writes the recipes; the
+ * engine keeps the numbers.
+ */
+export interface MealBrief {
+  weekStart: ISODate;
+  daily: { kcal: number; proteinG: number; fatG: number; carbsG: number; fibreG: number };
+  /** One entry per meal of the day. Lunch and dinner are the same size every day. */
+  meals: { slot: MealSlotName; kcal: number; proteinG: number }[];
+  diet: 'omnivore' | 'pescatarian' | 'vegetarian' | 'vegan' | 'halal';
+  allergens: string[];
+  dislikes: string[];
+  maxMinutes: number;
+  budgetEur: number;
+  store: string | null;
+  /** Dishes of the last two weeks, to avoid repeating them. */
+  recentDishes: string[];
+  ratings: { name: string; stars: number }[];
+  /** What the user said about meals ("too much rice", "loved the curry"). */
+  feedback: string[];
+  /** How to fill set_week_meal_plan. */
+  howTo: string[];
+}
+export type MealSlotName = 'breakfast' | 'lunch' | 'dinner';
+
+const ean = z.string().regex(/^\d{8,14}$/, 'An EAN is 8 to 14 digits (the gtin from the Carrefour search)');
+const per100g = z.object({
+  kcal: z.number().min(0).max(950), proteinG: z.number().min(0).max(100), fatG: z.number().min(0).max(100),
+  carbsG: z.number().min(0).max(100), fibreG: z.number().min(0).max(100).optional(),
+});
+/** A product Claude found in the Carrefour MCP (search_products), as the shop shows it. */
+export const shopProduct = z.object({
+  ean,
+  name: z.string().min(2).max(120),
+  /** The shop's packaging text, e.g. "la barquette de 720g". */
+  packaging: z.string().max(120),
+  /** Grams in one pack, only when the packaging text has no weight ("la pièce"). */
+  packG: z.number().int().min(1).max(20_000).optional(),
+  priceEur: z.number().min(0).max(200),
+  /** null = plant-based. */
+  animal: z.enum(['meat', 'pork', 'poultry', 'fish', 'shellfish', 'egg', 'dairy']).nullable(),
+  allergens: z.array(z.string().max(40)).max(14).default([]),
+  /** Per 100 g as sold, from the pack. Only used when Open Food Facts has no values for the EAN; checked for plausibility. */
+  nutrition: per100g.optional(),
+  /** Oil, spices, sauces: bought once, lasts weeks. */
+  pantry: z.boolean().default(false),
+});
+/** One portion as written by Claude. The engine re-sizes `protein` and `carb` items so every meal hits its calories. */
+export const claudeRecipe = z.object({
+  key: z.string().min(1).max(40),
+  name: z.string().min(2).max(100),
+  subtitle: z.string().max(140).default(''),
+  minutes: z.number().int().min(1).max(240),
+  steps: z.array(z.string().min(2).max(400)).min(1).max(12),
+  items: z.array(z.object({ ean, grams: z.number().min(1).max(1500), role: z.enum(['protein', 'carb', 'fixed']) })).min(1).max(20),
+});
+/** The week Claude planned: products from the shop, recipes made of them, and which recipe goes where. */
 export const weekMealPlanInput = z.object({
   weekStart: isoDate,
-  dinners: z.array(z.string()).length(7),
-  lunchRule: z.enum(['yesterday_dinner', 'same_as_dinner', 'explicit']),
-  lunches: z.array(z.string()).length(7).optional(),
+  products: z.array(shopProduct).min(1).max(80),
+  recipes: z.array(claudeRecipe).min(1).max(21),
+  /** Monday first. A recipe key per meal the user eats (see the brief's meals). */
+  days: z.array(z.object({ breakfast: z.string().max(40).optional(), lunch: z.string().max(40).optional(), dinner: z.string().max(40).optional() })).length(7),
 });
 export type WeekMealPlanInput = z.infer<typeof weekMealPlanInput>;
-export interface WeekMealPlanResult { saved: boolean; dailyKcal: number; dailyProteinG: number; basketEur: number; refused?: string }
+export interface CartLine { ean: string; name: string; packs: number; eur: number }
+export interface WeekMealPlanResult {
+  saved: boolean;
+  dailyKcal: number;
+  dailyProteinG: number;
+  basketEur: number;
+  /** Why the plan was refused, in one sentence. */
+  refused?: string;
+  /** Each product or recipe the engine refused, with why and what to do. */
+  problems: { ean?: string; recipe?: string; reason: string }[];
+  /** What to add to the Carrefour cart (add_to_cart): EAN × packs. Pantry items the user may already have are included. */
+  cart: CartLine[];
+  /** The meals as saved, with the grams the engine sized for this user. */
+  meals: { date: ISODate; slot: MealSlotName; recipe: string; kcal: number; proteinG: number; items: { name: string; grams: number }[] }[];
+}
+
+/** The user (in the app) picks dinners from the generated menu; the engine fills lunches and breakfasts. */
+export const pickWeekInput = z.object({
+  weekStart: isoDate,
+  dinners: z.array(z.string().max(120)).length(7),
+  lunchRule: z.enum(['yesterday_dinner', 'same_as_dinner']),
+});
+export type PickWeekInput = z.infer<typeof pickWeekInput>;
 
 export type ProposedChange =
   | { kind: 'swap_exercise'; date: ISODate; from: string; to: string; reason: string }
@@ -44,7 +125,10 @@ export type ProposedChange =
 /** `reason` explains a refusal, e.g. "under your safe minimum (1,770 kcal)". */
 export interface ChangeResult { change: ProposedChange; applied: boolean; reason: string }
 
-export interface ShoppingList { weekStart: ISODate; budgetEur: number; store: string | null; items: { name: string; grams: number; packs: number; packG: number; estEur: number }[]; totalEur: number }
+export interface ShoppingList {
+  weekStart: ISODate; budgetEur: number; store: string | null; totalEur: number;
+  items: { ean: string | null; name: string; packaging: string | null; grams: number; packs: number; packG: number; estEur: number }[];
+}
 
 /** Onboarding answers (the 6 steps of the onboarding screens). */
 export const onboardingInput = z.object({
@@ -80,6 +164,8 @@ export interface EnginePort {
   getWeekReview(userId: string, weekStart: ISODate): Promise<WeekReview>;
   /** Dishes generated for this user (diet, allergies, dislikes, cooking time), best first. */
   listRecipes(userId: string, filter: RecipeFilter): Promise<RecipeSummary[]>;
+  getMealBrief(userId: string, weekStart: ISODate): Promise<MealBrief>;
+  /** Claude's week: products checked (nutrition from Open Food Facts), grams sized to the calories, a cart to buy. */
   setWeekMealPlan(userId: string, input: WeekMealPlanInput): Promise<WeekMealPlanResult>;
   proposeChanges(userId: string, changes: ProposedChange[]): Promise<ChangeResult[]>;
   getShoppingList(userId: string, weekStart: ISODate): Promise<ShoppingList>;

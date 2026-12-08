@@ -24,6 +24,7 @@ jobs:
       DEV_AUTH: "true"
       DEV_USER_ID: 00000000-0000-4000-8000-000000000001
       NIGHTLY: "off"
+      OFF_OFFLINE: "true"
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
