@@ -121,3 +121,20 @@ The coach's priority for food: **the daily calorie total is the goal; macros are
 | Where you train, session length, experience, priorities, household | saved on the profile | My trainings and the basket will use them; the first plan uses the default program and one person's portions. |
 | Time per meal "45 min+" | `maxMinutes` 60 | The prototype's top choice has no upper bound. |
 | The first week | planned at the end of onboarding (this week, from Monday) | The results page shows the real dinners and basket, and today's plan works at once. |
+
+## Trainings (`packages/engine/src/training.ts` adaptSession, `apps/api/src/plan/plan-engine.ts` workoutFor)
+
+| Choice | Default | Why |
+|---|---|---|
+| Session length estimate | 40 s per set + its rest, + 5 min warm-up; no-excuse: rounds × (work + rest) + 90 s between rounds | Matches the templates' own minutes |
+| Too long for the time chosen | Drop the last isolation exercise that isn't a priority (keep at least 3), then a set off the biggest exercise (min 2); no-excuse: a round less (min 2) | Compounds and priorities carry the results |
+| Priority muscle | +1 set on its exercises, never above 5 | Volume is what grows a muscle; recovery caps it |
+| Pain | Swap for a same-muscle exercise that doesn't load the area (same place: gym or home), else remove it. back → lower_back | Train around pain, never through it |
+| Body areas | By exercise name in the seed (knee, lower_back, shoulder, elbow, wrist, hip) | To be reviewed by the team |
+| Home version of a gym day | Upper → home-u, Lower → home-l, Full body / rest day → home-f | Same split away from the gym |
+| Default session | No-excuse when the user trains at home, gym otherwise | The onboarding "where" answer |
+| No-excuse progression | +5 s of work after "felt easy"; at 60 s, harder variant 15 s shorter | §3.6 |
+| Future days | A preview, not saved: loads are fixed on the day | So they use the latest results |
+| Night | Sets logged → done; else missed once per training day; an option not taken, or an optional rest-day session, is deleted. Only last night's miss reaches the crew feed | No fake misses |
+| Demo clips | One clip per movement, shared by its variants (push-ups, Bulgarian split squat) | The two AI clips we have |
+

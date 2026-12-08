@@ -53,7 +53,7 @@ export function BuildingPlan({ name, ready, error, onShown, onRetry, onBack }: {
 export function Results({ r, a, name, onEdit }: { r: OnboardingResult; a: Answers; name: string | null; onEdit: (question: number) => void }) {
   const navigate = useNavigate();
   const people = a.adults + a.kids;
-  const training = new Map(r.trainingWeek.days.map((d) => [new Date(`${d.date}T00:00:00Z`).getUTCDay(), d.name]));
+  const training = new Map(r.trainingWeek.days.filter((d) => !d.rest).map((d) => [new Date(`${d.date}T00:00:00Z`).getUTCDay(), d.name]));
   const dinnersByDay = new Map(r.dinners.map((d) => [(new Date(`${d.date}T00:00:00Z`).getUTCDay() + 6) % 7, d.name]));
   const finish = () => {
     for (const k of ['a', 'i']) localStorage.removeItem(`szob-${k}`);

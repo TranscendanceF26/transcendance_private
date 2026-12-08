@@ -3,7 +3,7 @@
 import { Body, Controller, Get, Header, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { z } from 'zod';
 import {
-  finishWorkoutInput, fatigueInput, isoDate, logSetInput, logStepsInput, markMealInput, progressQuery, skipWorkoutInput, logWeightInput, onboardingInput, pickWeekInput, rateDishInput, swapDishInput, weekMealPlanInput, type CurrentUser, type OnboardingResult, type PlanStatus, type ProposedChange,
+  finishWorkoutInput, fatigueInput, isoDate, logSetInput, logStepsInput, markMealInput, progressQuery, skipWorkoutInput, logWeightInput, onboardingInput, pickWeekInput, rateDishInput, swapDishInput, weekMealPlanInput, workoutDayQuery, type CurrentUser, type OnboardingResult, type PlanStatus, type ProposedChange,
 } from '@stepzero/contracts';
 import { CurrentUserParam } from '../auth/current-user.decorator';
 import { today } from './dates';
@@ -87,10 +87,10 @@ export class PlanController {
     return this.tracking.trainingWeek(u.id, parse(week, q).week ?? today());
   }
 
-  /** The workout of a day (created with its progression the first time); null on a rest day. */
+  /** The workout of a day (created with its progression the first time); ?type=no_excuse for the home session. null on a rest day. */
   @Get('workouts/day/:date')
-  workoutOn(@CurrentUserParam() u: CurrentUser, @Param('date') date: string) {
-    return this.tracking.workoutOn(u.id, parse(isoDate, date));
+  workoutOn(@CurrentUserParam() u: CurrentUser, @Param('date') date: string, @Query() q: unknown) {
+    return this.tracking.workoutOn(u.id, parse(isoDate, date), parse(workoutDayQuery, q).type);
   }
 
   @Get('workouts/:id')
