@@ -41,7 +41,7 @@ Stretch, only if ahead: the custom design system minor (the `ui/` components, at
 
 ## Backlog (in order)
 
-- [x] **Engine, pure TypeScript with unit tests** (`packages/engine/`), every rule from `docs/product.md`. Thresholds the program doesn't fix are marked DEFAULT in `packages/engine/src/rules.ts`:
+- [x] **Engine, pure TypeScript with unit tests** (`packages/engine/`), every rule from `docs/product.md`. Thresholds the program doesn't fix are marked DEFAULT in `packages/engine/src/rules.ts` and justified in `docs/engine-defaults.md`:
     - [x] BMR (Mifflin-St Jeor) × activity from steps and job → starting calories; never below BMR.
     - [x] Macros: protein 1.6–2.2 g/kg, fat ~1 g/kg, carbs the rest, fibre 15 g per 1,000 kcal; changes are ±200 kcal on carbs only.
     - [x] Phase decisions on the 7-day weight trend, 72 h after the last change (§3.4 table, one test per row).

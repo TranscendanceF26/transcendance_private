@@ -1,5 +1,5 @@
 // Owned by plan. Every threshold the engine uses, in one place. Source: the coach's guide ("Système fluide") via docs/product.md §3–§6.
-// Values marked DEFAULT are our choice where the guide gives no number: change them here only.
+// Values marked DEFAULT are our choice where the guide gives no number; each is justified in docs/engine-defaults.md. Change them here only.
 // The coach's priority for food: the daily (weekly) calorie total is king; macros are an optimisation on top.
 export const RULES = {
   kcalStep: 200, // §3.3: every change is ±200 kcal…

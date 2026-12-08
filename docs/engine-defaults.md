@@ -1,0 +1,58 @@
+# Engine defaults: our choices where the coach's guide gives no number
+
+The engine (`packages/engine`) follows the coach's guide ("Rentrer dans le système fluide") and `docs/product.md` §3. Where the guide gives a rule but no number, we picked one. Each choice is listed here with why, and is marked `DEFAULT` in `packages/engine/src/rules.ts` (or in the file named). To change one, change it in `rules.ts` and update this file.
+
+The coach's priority for food: **the daily calorie total is the goal; macros are an optimisation.** Every choice below respects that.
+
+**Status:** to confirm with the coach. Owner: plan (Hugo).
+
+## Weight trend and phases
+
+| Choice | Value | What the guide says | Why this value |
+|---|---|---|---|
+| Weigh-ins needed to judge a trend | **5 in the last 7 days** | Weigh every morning, same conditions; judge the trend, never one value. | Daily weigh-ins are the rule, but people miss days. 5 of 7 still gives a reliable slope; fewer and one salty dinner can flip the verdict. Under 5, the engine waits instead of guessing. |
+| How a trend is read | **least-squares slope over 7 days, × 7 = kg/week** | "Tendance de la courbe de poids". | A slope uses every weigh-in and is less noisy than first-vs-last. 7 days covers a full week of habits (weekends included). |
+| "Stagnating" | **slope between −0.2 and +0.2 kg/week** | "Stagnation (~72 h)", no threshold. | Day-to-day water swings are 0.5–1 kg, so a weekly slope under 0.2 kg is within noise. A useful fat-loss rate is ~0.5 % of body weight a week (0.4 kg at 80 kg), clearly above it. |
+| Wait after a change | **72 h** | 72 h (reverse diet), "~72 h" (stagnation), 3–5 days (pre-prep observation). | We take the shared low end so the plan never feels stuck; the 5-weigh-in rule already stops decisions on too little data. |
+| Fatigue "too strong" in fat loss | **2 or more signals ticked this week** | Signals: food obsession, performance drop, fatigue, stall. Exit when they are "trop importants". | One signal alone is normal in a deficit (some hunger is expected). Two at once means the deficit is costing too much. A stall right after a −200 is handled on its own (it ends the descent without any ticked signal). |
+| Fatigue in lean bulk | **1 signal → +200** | "Apparition de signaux de déficit → +200". | Not our choice: the guide says any signal. Listed so the two thresholds aren't confused. |
+| Lean bulk start | **+5 % of maintenance** | +5–10 %. | The low end limits fat gain; if the weight goes down or fatigue appears, the engine adds +200 anyway, so starting low costs nothing. |
+| Reset, deficit part | **at most 4 weeks** (or until the user says their body is back) | Reset = deficit + reverse diet in about 4–6 weeks. | Leaves about 2 weeks for the reverse diet so the whole reset fits in 6 weeks. |
+| Reverse diet → Step Zero | **only after at least one +200 in the phase** | Stable weight: change nothing. No downward trend any more: maintenance reached. | On entry the weight is usually still dropping; a flat reading before any increase isn't "the increase stopped the drop", so we don't conclude yet. |
+
+## Calories and meals
+
+| Choice | Value | Why |
+|---|---|---|
+| Calorie accuracy per meal | **within 3 % of the meal's kcal** | Calories are king (the coach). 3 % is about what 5 g rounding on a kitchen scale allows; in practice meals land within 10 kcal. |
+| How a meal reaches its kcal | Protein and carb sources are balanced towards the protein target (protein scale 0.6–1.6×, carbs 0.3–2.4× the recipe), **then scaled together until the kcal is hit**, whatever those scales say. Vegetables and oil stay as written. | The macro balance is the optimisation, the kcal is the rule. Scaling both sources keeps the dish looking like the dish. |
+| Protein shortfall | **reported as `gap.proteinG`, never refused** | Dal, shakshuka and salmon can't reach a high protein target. The library should add a protein side or change quantities; the user still eats the right calories. |
+| Meal split | 1 meal 100 %; 2 meals 45 / 55 %; 3 meals 25 / 35 / 40 % | From the prototype: a lighter first meal, the biggest at dinner. Protein split evenly. |
+| Rounding | **5 g, or 1 g under 30 g** | Readable on a kitchen scale; small items (oil, spices) need precision. |
+| Weekly calories | over or under one day is **spread over the days left**, never under the safe minimum (BMR) | The guide's FAQ: calories are a weekly total. The floor keeps it safe after a big day. |
+| Activity factor | under 5k steps 1.3, under 8k 1.4, under 11k 1.5, else 1.6; +0.1 physical job, +0.05 standing job | The guide says to use a TDEE calculator; these are the usual calculator multipliers mapped to steps, so the starting point is close and pre-prep corrects it. |
+| Starting calories | rounded to **50 kcal** | Easy to read; pre-prep adjusts by 200 anyway. |
+
+## Steps
+
+| Choice | Value | Why |
+|---|---|---|
+| Onboarding step cap | **usual steps + 2,000**, rounded to 500, kept between **8,000** and **20,000** | The guide: start from what the schedule allows and increase progressively; 12–20k recommended, too much loses the benefit. +2k is a reachable first step; the 8k floor keeps it meaningful; 20k is the guide's top. |
+
+## Training
+
+| Choice | Value | Why |
+|---|---|---|
+| Priority volume cap | **20 sets a week** | The guide says "12+". Above ~20 hard sets per muscle a week, recovery is the limit for most people. |
+| Priority muscles | **at most 3** | The guide: putting every muscle on priority is unrealistic (recovery). 3 lets a user target e.g. chest, back and shoulders. |
+| Volume progression | start at the low end, **+1 set a week** up to the top of the range (`training.ts`) | The guide: start at the low end. +1 a week is the smallest step. |
+| Load increase | **+2.5 kg upper body, +5 kg lower body** when every set reaches the top of the rep range at ≤ 2 RIR | Usual double progression; the smallest common plate jumps. |
+| Sets per exercise | **1 to 6** (`validate.ts`, for changes Claude proposes) | Beyond 6 sets of one exercise, adding another exercise is better; 0 isn't a set. |
+| No-excuse progression | **+5 s of work** when it felt easy, up to 60 s; then the harder variant **restarts 15 s shorter** (min 20 s) (`training.ts`) | Small steps keep the form; the harder variant needs a lower start. |
+
+## Quick plan (free weekly plan, no AI)
+
+| Choice | Value | Why |
+|---|---|---|
+| Repeats | never the same dinner two days running, **at most twice a week** | Shared ingredients keep the basket cheap, but eating the same dish 3+ times a week hurts adherence. |
+| Lunch | yesterday's dinner | Batch cooking: one cooking session a day. |
