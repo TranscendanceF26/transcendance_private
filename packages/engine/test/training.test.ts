@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkPriorities, initialStepCap, nextInterval, nextSession, stepsPerRemainingDay, validateChange, weeklySets, type Prescription } from '../src';
+import { checkPriorities, restSeconds, initialStepCap, nextInterval, nextSession, stepsPerRemainingDay, validateChange, weeklySets, type Prescription } from '../src';
 
 describe('steps', () => {
   it('cap = usual + 2,000, rounded to 500, within 8k–20k', () => {
@@ -59,5 +59,12 @@ describe('validating what Claude proposes', () => {
   it('keeps reps within 5–15', () => {
     expect(validateChange({ kind: 'set_reps', exerciseId: 'x', sets: 3, repsMin: 3, repsMax: 5, loadKg: null }, ctx).applied).toBe(false);
     expect(validateChange({ kind: 'set_reps', exerciseId: 'x', sets: 3, repsMin: 8, repsMax: 12, loadKg: 40 }, ctx).applied).toBe(true);
+  });
+});
+
+describe('rest (guide)', () => {
+  it('isolation 1:30–2:00, compound 3–5 min', () => {
+    expect(restSeconds('isolation')).toEqual([90, 120]);
+    expect(restSeconds('compound')).toEqual([180, 300]);
   });
 });

@@ -9,7 +9,7 @@ const flat = weightTrend(series(80, 0), '2027-01-15')!;
 const up = weightTrend(series(80, 0.06), '2027-01-15')!; // +0.42 kg/week
 const base: PhaseState = {
   phase: 'pre_prep', goal: 'lose', kcal: 2250, maintenanceKcal: null, floorKcal: 1771,
-  lastChangeAt: '2027-01-10T22:00:00Z', phaseStartedAt: '2027-01-01T00:00:00Z', fatigueSignals: 0, compositionReached: false, fatToleranceReached: false,
+  lastChangeAt: '2027-01-10T22:00:00Z', lastKcalDelta: 0, phaseStartedAt: '2027-01-01T00:00:00Z', fatigueSignals: 0, compositionReached: false, fatToleranceReached: false,
 };
 
 describe('weight trend', () => {
@@ -50,6 +50,11 @@ describe('B1. deficit, descending', () => {
     expect(d.reason).toContain('safe minimum');
   });
   it('strong fatigue: climb back (B2)', () => expect(decide({ ...s, fatigueSignals: 2 }, flat, NOW).phase).toBe('deficit_up'));
+  it('one fatigue signal alone: keep descending', () => expect(decide({ ...s, fatigueSignals: 1 }, flat, NOW).kcalDelta).toBe(-200));
+  it('still flat after the last −200: climb back (B2)', () => {
+    expect(decide({ ...s, lastKcalDelta: -200 }, flat, NOW)).toMatchObject({ kcalDelta: 0, phase: 'deficit_up' });
+  });
+  it('going down again after a −200, then flat later: cut again', () => expect(decide({ ...s, lastKcalDelta: 0 }, flat, NOW).kcalDelta).toBe(-200));
   it('body reached: reverse diet', () => expect(decide({ ...s, compositionReached: true }, flat, NOW).phase).toBe('reverse'));
 });
 
@@ -57,14 +62,20 @@ describe('B2. deficit, climbing back', () => {
   const s = { ...base, phase: 'deficit_up' as const, maintenanceKcal: 2450, kcal: 2050 };
   it('going down: nothing', () => expect(decide(s, down, NOW).kcalDelta).toBe(0));
   it('stagnating: +200', () => expect(decide(s, flat, NOW).kcalDelta).toBe(200));
-  it('back at maintenance: restart B1', () => expect(decide({ ...s, kcal: 2450 }, flat, NOW).phase).toBe('deficit_down'));
+  it('back at maintenance: restart B1 at maintenance − 200', () => {
+    expect(decide({ ...s, kcal: 2450 }, flat, NOW)).toMatchObject({ phase: 'deficit_down', kcalDelta: -200 });
+  });
+  it('going up before the old maintenance: new maintenance one step back, restart B1', () => {
+    expect(decide(s, up, NOW)).toMatchObject({ phase: 'deficit_down', kcalDelta: -200, maintenanceKcal: 1850 });
+  });
 });
 
 describe('C. reverse diet', () => {
   const s = { ...base, phase: 'reverse' as const, maintenanceKcal: 2450, kcal: 2050 };
   it('going down: +200', () => expect(decide(s, down, NOW).kcalDelta).toBe(200));
-  it('no longer going down: Step Zero, at these calories', () => {
-    expect(decide(s, flat, NOW)).toMatchObject({ kcalDelta: 0, phase: 'step_zero', maintenanceKcal: 2050 });
+  it('stable right after entering: nothing to change', () => expect(decide(s, flat, NOW)).toMatchObject({ kcalDelta: 0, phase: 'reverse' }));
+  it('no longer going down after a +200: Step Zero, at these calories', () => {
+    expect(decide({ ...s, lastKcalDelta: 200 }, flat, NOW)).toMatchObject({ kcalDelta: 0, phase: 'step_zero', maintenanceKcal: 2050 });
   });
 });
 
@@ -72,12 +83,16 @@ describe('D. lean bulk', () => {
   const s = { ...base, phase: 'lean_bulk' as const, maintenanceKcal: 2450, kcal: 2550 };
   it('going down: +200', () => expect(decide(s, down, NOW).kcalDelta).toBe(200));
   it('stagnating: keep', () => expect(decide(s, flat, NOW).kcalDelta).toBe(0));
-  it('deficit fatigue: +200', () => expect(decide({ ...s, fatigueSignals: 3 }, up, NOW).kcalDelta).toBe(200));
+  it('any deficit fatigue signal: +200', () => expect(decide({ ...s, fatigueSignals: 1 }, up, NOW).kcalDelta).toBe(200));
   it('fat tolerance reached: reset', () => expect(decide({ ...s, fatToleranceReached: true }, up, NOW).phase).toBe('reset'));
 });
 
 describe('E. reset', () => {
   const s = { ...base, phase: 'reset' as const, maintenanceKcal: 2450 };
   it('works like a deficit: stagnating −200', () => expect(decide(s, flat, NOW).kcalDelta).toBe(-200));
-  it('after 6 weeks: reverse diet', () => expect(decide({ ...s, phaseStartedAt: '2026-12-01T00:00:00Z' }, flat, NOW).phase).toBe('reverse'));
+  it('after 4 weeks of deficit: reverse diet (4–6 weeks in total)', () => {
+    expect(decide({ ...s, phaseStartedAt: '2026-12-17T00:00:00Z' }, flat, NOW).phase).toBe('reverse');
+    expect(decide({ ...s, phaseStartedAt: '2026-12-20T00:00:00Z' }, flat, NOW).phase).toBe('reset');
+  });
+  it('body back before that: reverse diet', () => expect(decide({ ...s, compositionReached: true }, flat, NOW).phase).toBe('reverse'));
 });

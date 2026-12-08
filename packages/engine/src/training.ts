@@ -43,3 +43,8 @@ export function nextInterval(workS: number, easy: boolean, maxWorkS = 60): { wor
   if (workS + RULES.noExcuseStepS > maxWorkS) return { workS: Math.max(20, workS - 15), harderVariant: true }; // DEFAULT: harder variant restarts 15 s shorter
   return { workS: workS + RULES.noExcuseStepS, harderVariant: false };
 }
+
+/** Rest between sets (guide): isolation 1:30–2:00, compound 3–5 min. Returns [min, max] seconds. */
+export function restSeconds(kind: 'isolation' | 'compound'): readonly [number, number] {
+  return RULES.restS[kind];
+}

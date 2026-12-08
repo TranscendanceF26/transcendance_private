@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activityFactor, applyKcalChange, bmr, kcalFloor, macrosFor, startingKcal } from '../src';
+import { activityFactor, kcalPerRemainingDay, applyKcalChange, bmr, kcalFloor, macrosFor, startingKcal } from '../src';
 
 const alex = { sex: 'm' as const, age: 27, heightCm: 178, weightKg: 78.4 };
 
@@ -41,4 +41,10 @@ describe('±200 kcal changes', () => {
     expect(r.macros.kcal).toBe(1900);
     expect(r.refused).toContain('1,771 kcal');
   });
+});
+
+describe('weekly calories (guide FAQ)', () => {
+  it('an over day is made up over the days left', () => expect(kcalPerRemainingDay(2250, 3 * 2250 + 600, 4, 1767)).toBe(2100));
+  it('an under day can be eaten back', () => expect(kcalPerRemainingDay(2250, 3 * 2250 - 400, 4, 1767)).toBe(2350));
+  it('never under the floor', () => expect(kcalPerRemainingDay(2250, 6 * 2250 + 1500, 1, 1767)).toBe(1767));
 });

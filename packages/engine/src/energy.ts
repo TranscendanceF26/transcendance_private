@@ -42,3 +42,13 @@ export function applyKcalChange(m: Macros, direction: 1 | -1, floor: number): { 
   if (carbsG < 0) return { macros: m, refused: 'no carbs left to remove' };
   return { macros: { ...m, kcal, carbsG, fibreG: Math.round((kcal / 1000) * RULES.fibrePer1000Kcal) } };
 }
+
+/**
+ * Calories are a weekly total (guide FAQ): eating over one day is made up over the days left, and the other way round.
+ * kcal for each remaining day (including today) to land on dailyKcal × 7. `eatenThisWeek` excludes today.
+ * Never under the safe floor: whatever doesn't fit stays as an overshoot for the week.
+ */
+export function kcalPerRemainingDay(dailyKcal: number, eatenThisWeek: number, remainingDays: number, floorKcal: number): number {
+  if (remainingDays <= 0) return 0;
+  return Math.max(floorKcal, Math.round((dailyKcal * 7 - eatenThisWeek) / remainingDays / 10) * 10);
+}

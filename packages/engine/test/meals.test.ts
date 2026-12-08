@@ -22,13 +22,17 @@ describe('portion', () => {
   it('counts the protein in carb sources (the prototype landed 12 g over on the bolognese)', () => {
     expect(grams(portion(R.bolo!, BOOK, lunch!))).toEqual({ beef: 265, pasta: 155, tomato: 200, onion: 60, oil: 8 });
   });
-  it('calories first: when carbs hit their cap, the protein source fills the meal', () => {
-    const p = portion(R.bowl!, BOOK, dinner!);
-    expect(Math.abs(p.gap.kcal)).toBeLessThanOrEqual(15);
-    expect(p.gap.proteinG).toBeGreaterThan(0);
+  it('calories first: every recipe hits the meal kcal (±3 %) at every size, whatever the protein', () => {
+    for (const d of [{ kcal: 1500, proteinG: 110 }, day, { kcal: 3200, proteinG: 170 }])
+      for (const t of mealTargets(d, 2)) for (const r of RECIPES) {
+        const p = portion(r, BOOK, t);
+        expect(Math.abs(p.gap.kcal), `${r.id} ${Math.round(t.kcal)}`).toBeLessThanOrEqual(t.kcal * 0.03);
+      }
   });
-  it("reports the gap when a recipe can't fit (dal can't reach 78 g of protein)", () => {
-    expect(portion(R.dal!, BOOK, lunch!).gap.proteinG).toBeLessThan(-20);
+  it('protein is the optimisation: a low-protein recipe still hits kcal and reports its protein gap', () => {
+    const p = portion(R.dal!, BOOK, lunch!);
+    expect(Math.abs(p.gap.kcal)).toBeLessThanOrEqual(15);
+    expect(p.gap.proteinG).toBeLessThan(-20);
   });
   it('rounds to 5 g, and to 1 g under 30 g', () => {
     for (const r of RECIPES) for (const i of portion(r, BOOK, dinner!).items) expect(i.grams < 30 || i.grams % 5 === 0, `${r.id} ${i.ingredientId}`).toBe(true);
@@ -38,9 +42,10 @@ describe('portion', () => {
 
 describe('basket', () => {
   it('rounds up to whole packs, pantry items count once', () => {
-    const b = basket([portion(R.bolo!, BOOK, dinner!), portion(R.bolo!, BOOK, dinner!)], BOOK);
-    const beef = b.rows.find((r) => r.ingredientId === 'beef')!;
-    expect(beef).toMatchObject({ grams: 540, packs: 2, eur: 13.6 });
+    const one = portion(R.bolo!, BOOK, dinner!);
+    const b = basket([one, one, one], BOOK);
+    const g = 3 * one.items.find((i) => i.ingredientId === 'beef')!.grams; // 3 × 240 g = 720 g of beef, packs of 500 g
+    expect(b.rows.find((r) => r.ingredientId === 'beef')).toMatchObject({ grams: g, packs: Math.ceil(g / 500), eur: Math.ceil(g / 500) * 6.8 });
     expect(b.rows.find((r) => r.ingredientId === 'oil')!.packs).toBe(1);
     expect(b.rows[0]!.eur).toBeGreaterThanOrEqual(b.rows[1]!.eur);
   });

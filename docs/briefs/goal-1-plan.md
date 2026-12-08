@@ -45,8 +45,8 @@ Stretch, only if ahead: the custom design system minor (the `ui/` components, at
     - [x] BMR (Mifflin-St Jeor) × activity from steps and job → starting calories; never below BMR.
     - [x] Macros: protein 1.6–2.2 g/kg, fat ~1 g/kg, carbs the rest, fibre 15 g per 1,000 kcal; changes are ±200 kcal on carbs only.
     - [x] Phase decisions on the 7-day weight trend, 72 h after the last change (§3.4 table, one test per row).
-    - [x] Grams per ingredient: port `portion()` from the prototype (protein sources hit the meal's protein, carb sources fill the kcal, round to 5 g).
-    - [x] Steps: weekly target and "steps needed per remaining day".
+    - [x] Grams per ingredient: port `portion()` from the prototype. Calories first (the coach): every meal hits its kcal; protein and carb sources are balanced towards the protein target, then scaled together to land the kcal. Round to 5 g.
+    - [x] Steps: weekly target and "steps needed per remaining day". Calories too are a weekly total: `kcalPerRemainingDay` (never under the floor).
     - [x] Training: weekly volume per muscle by priority, double progression (+2.5 kg upper / +5 kg lower), missed sessions don't progress, no-excuse progression.
     - [x] Quick plan: 7 dinners that share ingredients and stay under budget, no same dinner two days running, lunch = yesterday's dinner.
     - [x] Validation of proposed changes (`proposeChanges`): calorie floor, injured areas, budget; every refusal has a readable reason.
