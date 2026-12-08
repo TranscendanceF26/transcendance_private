@@ -25,6 +25,7 @@
     "@prisma/client": "7.10.1",
     "@stepzero/contracts": "workspace:*",
     "@stepzero/engine": "workspace:*",
+    "argon2": "^0.45.2",
     "dotenv": "^18.0.10",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
