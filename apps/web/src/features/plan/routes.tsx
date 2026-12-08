@@ -7,7 +7,6 @@ import { OnboardingPage } from './onboarding/OnboardingPage';
 import { RequirePlan } from './RequirePlan';
 import { TrainingsPage } from './TrainingsPage';
 import { SessionPage } from './trainings/SessionPage';
-import { MealPage } from './meals/MealPage';
 
 const needsPlan = (Page: ComponentType): ComponentType => () => <RequirePlan><Page /></RequirePlan>;
 

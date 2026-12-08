@@ -138,12 +138,3 @@ The coach's priority for food: **the daily calorie total is the goal; macros are
 | Night | Sets logged → done; else missed once per training day; an option not taken, or an optional rest-day session, is deleted. Only last night's miss reaches the crew feed | No fake misses |
 | Demo clips | One clip per movement, shared by its variants (push-ups, Bulgarian split squat) | The two AI clips we have |
 
-## Meals for a household (`packages/engine/src/meals.ts`, `generator.ts`)
-
-| Choice | Default | Why |
-|---|---|---|
-| Household portions | adults + 0.6 × children (at least 1), rounded to 0.1 | A child eats about 60% of an adult portion |
-| What scales | The groceries and the budget check; the grams on the recipe page stay the user's own portion | The plan is sized for the user's targets |
-| "Fresh every day" (batch cooking off) | 14 different dishes: 7 dinners, 7 lunches, never yesterday's dinner | The onboarding answer |
-| Next week | Empty until the user plans it (Claude or the quick plan); this week is filled on first open | Nothing is made, or paid for, before it's asked |
-

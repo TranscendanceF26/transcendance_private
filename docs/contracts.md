@@ -102,23 +102,6 @@ export interface EnginePort {
 // My trainings: TrainingWeek has all 7 days (rest: true on a rest day, type gym | no_excuse | null). GET
 // /api/plan/workouts/day/:date?type=gym|no_excuse (workoutDayQuery): id null = a future day's preview (not saved yet);
 // WorkoutDetail adds rounds, feltEasy, and per exercise workS, cue, videoUrl, lastTime. TodayPlan.workout.id can be null.
-// My meals: GET /api/plan/meals?week= (MealsWeek: this week is filled on first open, another week stays empty until
-// planned), GET /api/plan/meals/:date/:slot (MealDetail: grams, nutrition, allergens, swaps, stars), POST
-// /api/plan/week/clear { week } (a week not started). ShoppingList.people: portions bought of each meal (household).
-// My data: GET /api/plan/progress?from=&to= (Progress: KPIs, journey, daily series, decisions; plus now = the open
-// phase with its week and weight change, path = the phases planned for the goal, fatigue = today's self-check and the
-// distinct signals of the last 7 days), GET /api/plan/progress/export (CSV), POST /api/plan/fatigue { date, signals }
-// (FATIGUE_SIGNALS), POST /api/plan/phase/goal { reached } (fat loss / reset: "I like my body now"; lean bulk: "that's
-// enough fat"; the next night moves on; 400 in a phase that ends on the scale).
-// Ask the coach (Claude API, server side only; `CoachLlm` in apps/api/src/plan/coach-llm.ts is the only file that calls it):
-// GET /api/plan/coach?thread=workout|meal&ref= (CoachHistory: the saved conversation, messages left today, available =
-// a Claude key is set) and POST /api/plan/coach (coachAsk { thread, refId, message }) answering as Server-Sent Events,
-// one `data: <CoachEvent JSON>` per event: text, note (what it saved for the plan), changes (the engine's answer to a
-// proposal, applied or refused with the reason), done { left }, error { code: unavailable | busy | failed }. refId is
-// "YYYY-MM-DD:gym" or ":no_excuse" for a workout, "YYYY-MM-DD:breakfast|lunch|dinner" for a meal. Errors before the stream
-// opens are plain HTTP: 404 (no such workout or meal), 429 (daily limit: COACH_DAILY_LIMIT, default 30), 409 (an answer is
-// still running). The chat may only save notes (COACH_NOTE_TYPES; an injury with an area also fits the next workouts) and
-// propose swap_exercise / set_reps through the engine; calories and portions are never changed by chat.
 // Onboarding: onboardingInput (the 17 questions; new fields have defaults, so older callers still work), OnboardingResult
 // (POST /api/plan/onboarding), PlanStatus (GET /api/plan/status). showNumbers: false after an eating-disorder answer,
 // in OnboardingResult, Progress, MealBrief and PlanStatus: never show that user a calorie, macro or weight number.

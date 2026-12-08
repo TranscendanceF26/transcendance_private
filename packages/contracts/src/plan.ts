@@ -261,30 +261,6 @@ export interface TrainingWeek {
   days: { date: ISODate; rest: boolean; type: 'gym' | 'no_excuse' | null; name: string; workoutId: string | null; status: 'planned' | 'done' | 'missed' }[];
 }
 
-// ---------- My meals ----------
-
-export type MealSlot = 'breakfast' | 'lunch' | 'dinner';
-/** One week of meals for My meals. planned false: nothing yet (next week before the user asks), days are empty. */
-export interface MealsWeek {
-  weekStart: ISODate; planned: boolean; by: 'engine' | 'user' | 'claude' | null; showNumbers: boolean; batchCook: boolean;
-  /** Today's targets, for "x kcal · y g protein" (hidden when showNumbers is false). */
-  daily: { kcal: number; proteinG: number };
-  days: { date: ISODate; meals: { slot: MealSlot; recipeId: string; name: string; subtitle: string; minutes: number; kcal: number; proteinG: number; eaten: boolean | null }[] }[];
-  basket: { totalEur: number; budgetEur: number; people: number; meals: number; recipes: number; ingredients: number } | null;
-}
-/** One meal with its recipe, grams and what can be swapped. */
-export interface MealDetail {
-  date: ISODate; slot: MealSlot; recipeId: string; name: string; subtitle: string; minutes: number; steps: string[]; utensils: string[];
-  source: 'template' | 'claude'; showNumbers: boolean;
-  /** Share of the day's calories this meal is sized for (0–1). */
-  share: number;
-  nutrition: { kcal: number; proteinG: number; carbsG: number; fatG: number };
-  ingredients: { ingredientId: string; name: string; grams: number; allergens: string[] }[];
-  eaten: boolean | null; note: string | null; stars: number | null;
-  /** HelloFresh-style swaps: each slot of the dish and the ingredients that fit the user. Empty for Claude's recipes. */
-  swaps: { key: string; current: string; options: { ingredientId: string; name: string }[] }[];
-}
-
 // ---------- My data ----------
 
 export const progressQuery = z.object({ from: isoDate.optional(), to: isoDate.optional() });

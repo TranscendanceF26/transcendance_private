@@ -4,7 +4,7 @@ import { Body, Controller, Get, Header, HttpCode, Param, ParseUUIDPipe, Post, Qu
 import type { Response } from 'express';
 import { z } from 'zod';
 import {
-  coachAsk, coachThread, finishWorkoutInput, fatigueInput, isoDate, logSetInput, logStepsInput, markMealInput, phaseGoalInput, progressQuery, skipWorkoutInput, logWeightInput, onboardingInput, pickWeekInput, rateDishInput, swapDishInput, weekMealPlanInput, workoutDayQuery, type CoachEvent, type CurrentUser, type OnboardingResult, type PlanStatus, type ProposedChange,
+  finishWorkoutInput, fatigueInput, isoDate, logSetInput, logStepsInput, markMealInput, progressQuery, skipWorkoutInput, logWeightInput, onboardingInput, pickWeekInput, rateDishInput, swapDishInput, weekMealPlanInput, workoutDayQuery, type CurrentUser, type OnboardingResult, type PlanStatus, type ProposedChange,
 } from '@stepzero/contracts';
 import { CurrentUserParam } from '../auth/current-user.decorator';
 import { Coach } from './coach';
