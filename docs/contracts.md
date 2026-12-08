@@ -102,6 +102,9 @@ export interface EnginePort {
 // My trainings: TrainingWeek has all 7 days (rest: true on a rest day, type gym | no_excuse | null). GET
 // /api/plan/workouts/day/:date?type=gym|no_excuse (workoutDayQuery): id null = a future day's preview (not saved yet);
 // WorkoutDetail adds rounds, feltEasy, and per exercise workS, cue, videoUrl, lastTime. TodayPlan.workout.id can be null.
+// My meals: GET /api/plan/meals?week= (MealsWeek: this week is filled on first open, another week stays empty until
+// planned), GET /api/plan/meals/:date/:slot (MealDetail: grams, nutrition, allergens, swaps, stars), POST
+// /api/plan/week/clear { week } (a week not started). ShoppingList.people: portions bought of each meal (household).
 // Onboarding: onboardingInput (the 17 questions; new fields have defaults, so older callers still work), OnboardingResult
 // (POST /api/plan/onboarding), PlanStatus (GET /api/plan/status). showNumbers: false after an eating-disorder answer,
 // in OnboardingResult, Progress, MealBrief and PlanStatus: never show that user a calorie, macro or weight number.

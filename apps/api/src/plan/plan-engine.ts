@@ -5,7 +5,7 @@ import type {
   CartLine, ChangeResult, EnginePort, MealBrief, MealDetail, MealsWeek, MenuDish, OnboardingInput, OnboardingResult, PickWeekInput, PlannedExercise, PlannedMeal, ProposedChange, RecipeFilter,
   RecipeSummary, ShoppingList, TodayPlan, WeekMealPlanInput, WeekMealPlanResult, WeekReview } from '@stepzero/contracts';
 import {
-  RULES, adaptSession, allowed, applyKcalChange, basket, decide, entryKcal, fromId, kcalFloor, macrosFor, mealTargets, nextInterval, nextSession, plannedJourney, planWeek, portion,
+  RULES, adaptSession, allowed, applyKcalChange, basket, householdPortions, decide, entryKcal, fromId, kcalFloor, macrosFor, mealTargets, nextInterval, nextSession, plannedJourney, planWeek, portion,
   rankDishes, recipeTags, stepsPerRemainingDay, swap, validateChange, weekMenu, weightTrend,
   type FoodPrefs, type GeneratedRecipe, type Goal, type Ingredient, type IngredientBook, type MealTarget, type MenuInput, type Phase as PhaseName,
   type Portion, type Recipe, type RecipeTag, type RecipeTemplate, type Role } from '@stepzero/engine';
@@ -452,63 +452,61 @@ export class PlanEngine implements EnginePort {
     return { b, book, people, meals };
   }
 
-  /**
-   * The workout of a day, of the type asked (by default the program's: gym, or no-excuse for a user training at home).
-   * Built from the program, fitted to the user (pain, priority muscles, session length) with progression from last time.
-   * Saved the first time it is opened on or before its day; a future day is a preview (id null), so its loads aren't
-   * fixed before the sessions in between are done. null on a rest day, unless a no-excuse session is asked for.
-   */
-  async workoutFor(userId: string, date: string, p: DayProgram, type?: WorkoutType): Promise<WorkoutDraft | null> {
-    const day = await this.db.workout.findMany({ where: { userId, date: toDate(date) }, include: WORKOUT_INCLUDE });
-    const t = type ?? day.find((w) => w.status === 'done')?.type ?? defaultType(p, date);
-    if (!t) return null;
-    const saved = day.find((w) => w.type === t);
-    if (saved) return toDraft(saved);
-    const tplId = templateFor(p, date, t);
-    if (!tplId) return null;
-    const [tpl, catalog] = await Promise.all([
-      this.db.workoutTemplate.findUnique({ where: { id: tplId }, include: { exercises: { orderBy: { order: 'asc' } } } }),
-      this.db.exercise.findMany({ include: { videos: true } }),
-    ]);
-    if (!tpl) return null;
-    const byId = new Map(catalog.map((e) => [e.id, e]));
-    const { session } = adaptSession(
-      { type: tpl.type, rounds: tpl.rounds, items: tpl.exercises.map((x) => ({ exercise: byId.get(x.exerciseId)!, sets: x.sets, restS: x.restS, workS: x.workS, key: x.order })) },
-      catalog.filter((e) => e.home === (tpl.type === 'no_excuse')), { pain: p.pain, priorities: p.priorities, sessionMin: p.sessionMin },
-    );
-    const rows = [];
-    for (const [order, item] of session.items.entries()) {
-      const x = tpl.exercises.find((r) => r.order === item.key)!, exerciseId = item.exercise.id;
-      const last = await this.db.workoutExercise.findFirst({
-        where: { exerciseId, workout: { userId, date: { lt: toDate(date) }, ...(t === 'no_excuse' ? { status: 'done' as const } : {}) } },
-        orderBy: { workout: { date: 'desc' } }, include: { workout: { include: { sets: true } } },
-      });
-      const sets = item.sets ?? 1, repsMax0 = x.repsMax ?? 12;
-      let load = n(x.loadKg), repsMin = x.repsMin ?? 8, workS = item.workS;
-      if (last && t === 'no_excuse') workS = nextInterval(last.workS ?? workS ?? 30, last.workout.feltEasy ?? false).workS;
-      if (last && t === 'gym') {
-        const done = last.workout.sets.filter((s) => s.exerciseId === exerciseId).map((s) => ({ reps: s.repsDone ?? 0, loadKg: n(s.loadDone) ?? 0, rir: s.rir, done: s.done }));
-        const next = nextSession({ exerciseId, body: isLower(item.exercise.muscle) ? 'lower' : 'upper', sets, loadKg: n(last.loadKg) ?? 0, repsMin: last.repsMin, repsMax: last.repsMax }, done.length ? done : null);
-        load = n(last.loadKg) === null ? null : next.loadKg;
-        repsMin = next.repsTarget;
-      }
-      rows.push({ order, exerciseId, sets, repsMin, repsMax: Math.max(repsMin, repsMax0), loadKg: load, restS: item.restS, rir: x.rir ?? RULES.topRir, workS });
+  // ---------- My meals ----------
+
+  /** A week of meals for My meals. This week is filled on first open (like a meal kit); another week stays empty until planned. */
+  async getMealsWeek(userId: string, weekStart: string): Promise<MealsWeek> {
+    const monday = mondayOf(weekStart);
+    const [p, t] = await Promise.all([this.profile(userId), this.target(userId)]);
+    const load = () => this.db.meal.findMany({ where: { userId, date: { gte: toDate(monday), lte: toDate(addDays(monday, 6)) } }, include: { recipe: true } });
+    let meals = await load();
+    if (!meals.length && monday === mondayOf(today())) { await this.generateWeek(userId, monday); meals = await load(); }
+    const order = { breakfast: 0, lunch: 1, dinner: 2 };
+    const { b } = meals.length ? await this.weekBasket(userId, monday, p) : { b: null };
+    return {
+      weekStart: monday, planned: meals.length > 0, showNumbers: !p.noNumbers, batchCook: p.batchCook,
+      by: !meals.length ? null : meals.some((m) => m.pickedBy === 'claude') ? 'claude' : meals.every((m) => m.pickedBy === 'engine') ? 'engine' : 'user',
+      daily: { kcal: t.kcal, proteinG: t.proteinG },
+      days: weekDays(monday).map((date) => ({
+        date,
+        meals: meals.filter((m) => iso(m.date) === date).sort((x, y) => order[x.slot] - order[y.slot]).map((m) => ({
+          slot: m.slot, recipeId: m.recipeId, name: m.recipe.name, subtitle: m.recipe.subtitle, minutes: m.recipe.minutes, kcal: m.kcal, proteinG: m.proteinG, eaten: m.eaten,
+        })),
+      })),
+      basket: b && {
+        totalEur: b.totalEur, budgetEur: Number(p.weeklyBudgetEur), people: householdPortions(p.adults, p.kids),
+        meals: meals.length, recipes: new Set(meals.map((m) => m.recipeId)).size, ingredients: b.rows.length,
+      },
+    };
+  }
+
+  /** One meal: the recipe with its grams, nutrition, allergens, the user's stars and the swaps that fit them. */
+  async getMealDetail(userId: string, date: string, slot: Slot): Promise<MealDetail> {
+    const [p, t] = await Promise.all([this.profile(userId), this.target(userId)]);
+    const m = await this.db.meal.findUnique({
+      where: { userId_date_slot: { userId, date: toDate(date), slot } },
+      include: { recipe: true, ingredients: { include: { ingredient: true } } },
+    });
+    if (!m) throw new NotFoundException(`No ${slot} planned on ${date}.`);
+    const rating = await this.db.recipeRating.findUnique({ where: { userId_recipeId: { userId, recipeId: m.recipeId } } });
+    const sum = (k: 'carbsG' | 'fatG') => Math.round(m.ingredients.reduce((s, i) => s + (Number(i.ingredient[k]) * i.grams) / 100, 0));
+    let swaps: MealDetail['swaps'] = [];
+    if (m.recipe.source === 'template') {
+      const mi = await this.menuInput(userId, mondayOf(date));
+      const r = fromId(m.recipeId, mi.templates, mi.book), tpl = r && mi.templates.find((x) => x.id === r.templateId);
+      if (r && tpl)
+        swaps = tpl.slots
+          .map((s) => ({ key: s.key, current: r.choices[s.key]!, options: s.options.filter((id) => mi.book[id] && allowed(mi.book[id]!, mi.prefs)).map((id) => ({ ingredientId: id, name: mi.book[id]!.name })) }))
+          .filter((s) => s.options.length > 1);
     }
-    const data = { userId, date: toDate(date), type: t, templateId: tpl.id, name: tpl.name, rounds: session.rounds };
-    if (date > today()) {
-      return {
-        id: null, date, type: t, name: tpl.name, status: 'planned', note: null, rounds: session.rounds, feltEasy: null, sets: [],
-        exercises: rows.map((r) => ({ ...r, exercise: exerciseView(byId.get(r.exerciseId)!) })),
-      };
-    }
-    try {
-      return toDraft(await this.db.workout.create({ data: { ...data, exercises: { create: rows } }, include: WORKOUT_INCLUDE }));
-    } catch (e) {
-      // Opened twice at once: the other request saved it.
-      const w = await this.db.workout.findUnique({ where: { userId_date_type: { userId, date: toDate(date), type: t } }, include: WORKOUT_INCLUDE });
-      if (!w) throw e;
-      return toDraft(w);
-    }
+    return {
+      date, slot, recipeId: m.recipeId, name: m.recipe.name, subtitle: m.recipe.subtitle, minutes: m.recipe.minutes,
+      steps: m.recipe.steps as string[], utensils: m.recipe.utensils, source: m.recipe.source as 'template' | 'claude',
+      showNumbers: !p.noNumbers, share: Math.round((m.kcalTarget / t.kcal) * 100) / 100,
+      nutrition: { kcal: m.kcal, proteinG: m.proteinG, carbsG: sum('carbsG'), fatG: sum('fatG') },
+      ingredients: m.ingredients.sort((a, b) => b.grams - a.grams).map((i) => ({ ingredientId: i.ingredientId, name: i.ingredient.name, grams: i.grams, allergens: i.ingredient.allergens })),
+      eaten: m.eaten, note: m.note, stars: rating?.stars ?? null, swaps,
+    };
   }
 
   /** Clears a week that hasn't started, so it can be planned another way (Claude, or the quick plan). */

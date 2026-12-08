@@ -4,8 +4,6 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import type { MealDetail, MealSlot } from '@stepzero/contracts';
 import { Button } from '../../../ui/controls';
-import { CoachButton } from '../coach/CoachDrawer';
-import { mealRef } from '../coach/format';
 import { errorText } from '../api';
 import { addDays, dayLabel, isoDay } from '../trainings/format';
 import { useMarkMeal, useMeal, useRate, useSwap } from './api';
@@ -44,7 +42,6 @@ function Recipe({ m }: { m: MealDetail }) {
           <Tag k="Time" v={`${m.minutes} min`} />
           {m.showNumbers && <><Tag k="kcal" v={kcal(m.nutrition.kcal)} /><Tag k="protein" v={`${m.nutrition.proteinG} g`} /></>}
         </dl>
-        <div className="relative mt-4"><CoachButton thread="meal" refId={mealRef(m.date, m.slot)} about={`${m.name} · ${SLOT_LABEL[m.slot]}, ${dayLabel(m.date)}`} /></div>
       </div>
 
       <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
