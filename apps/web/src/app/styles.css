@@ -10,6 +10,7 @@
   --color-muted: #9a9a96;
   --color-paper: #ecebe8;
   --color-line: rgb(243 243 241 / 0.14);
+  --color-warn: #ff6b5b; /* errors, a thumbs-down, a miss */
   --font-sans: 'Inter', system-ui, sans-serif;
   --font-display: 'Archivo', 'Arial Black', sans-serif;
   --radius-*: initial; /* square corners everywhere */

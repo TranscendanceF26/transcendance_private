@@ -15,7 +15,7 @@ export function registerMeals(server: McpServer) {
     {
       title: 'Meal brief',
       description:
-        "Everything needed to plan the user's meals for a week: calories and protein for each meal (set by the Stepzero engine), diet, allergies, dislikes, cooking time, grocery budget, store, recent dishes, ratings and feedback, and how to fill set_week_meal_plan. Call it first when the user asks to plan their meals or groceries.",
+        "Everything needed to plan the user's meals for a week: calories and protein for each meal (set by the Stepzero engine), diet, allergies, dislikes, cooking time, grocery budget, store, recent dishes, ratings and feedback, and how to fill set_week_meal_plan. Call it first when the user asks to plan their meals or groceries. If showNumbers is false (eating-disorder answer at onboarding), plan with the numbers but never tell the user a calorie or macro number.",
       inputSchema: week,
     },
     async ({ weekStart }) => json(await api<MealBrief>(`/plan/meal-brief${q(weekStart)}`)),

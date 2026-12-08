@@ -99,6 +99,9 @@ export interface EnginePort {
 }
 // Tracking (plan's own routes, zod in packages/contracts/src/plan.ts): logSetInput, finishWorkoutInput, skipWorkoutInput,
 // markMealInput, progressQuery; WorkoutDetail, WorkoutResult (what changes next time), TrainingWeek, Progress.
+// Onboarding: onboardingInput (the 17 questions; new fields have defaults, so older callers still work), OnboardingResult
+// (POST /api/plan/onboarding), PlanStatus (GET /api/plan/status). showNumbers: false after an eating-disorder answer,
+// in OnboardingResult, Progress, MealBrief and PlanStatus: never show that user a calorie, macro or weight number.
 // NestJS injection token: ENGINE_PORT. Plan binds PlanEngine to it in PlanModule.
 
 // ---------- plan → crew: activity events ----------
@@ -125,7 +128,7 @@ export interface UserDataProvider {
 // ---------- web: pluggable pieces (in apps/web/src/app/registry.ts, they need React) ----------
 export interface SettingsSection { id: string; title: string; order: number; element: React.ComponentType }
 // plan: "Your plan" (weight, meals per day, budget, what the coach remembers); platform: "Your data" (export, delete).
-export interface FeatureRoute { path: string; element: React.ComponentType; tab?: { label: string; order: number }; public?: boolean }
+export interface FeatureRoute { path: string; element: React.ComponentType; tab?: { label: string; order: number }; public?: boolean; bare?: boolean /* full screen, no header/tabs/footer */ }
 export type FeatureRoutes = FeatureRoute[];
 // Each pillar exports its list from apps/web/src/features/<pillar>/routes.tsx; apps/web/src/app/routes.tsx joins them.
 ```

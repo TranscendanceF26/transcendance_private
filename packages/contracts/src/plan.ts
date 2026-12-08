@@ -34,6 +34,8 @@ export interface RecipeSummary { id: string; name: string; subtitle: string; min
  */
 export interface MealBrief {
   weekStart: ISODate;
+  /** false after an eating-disorder answer: plan with the numbers, but never tell them to the user. */
+  showNumbers: boolean;
   daily: { kcal: number; proteinG: number; fatG: number; carbsG: number; fibreG: number };
   /** One entry per meal of the day. Lunch and dinner are the same size every day. */
   meals: { slot: MealSlotName; kcal: number; proteinG: number }[];
@@ -130,25 +132,82 @@ export interface ShoppingList {
   items: { ean: string | null; name: string; packaging: string | null; grams: number; packs: number; packG: number; estEur: number }[];
 }
 
-/** Onboarding answers (the 6 steps of the onboarding screens). */
+/** Onboarding answers (docs/prototype/onboarding.html: 17 questions in 4 stages). */
+export const PROTEINS = ['beef', 'chicken', 'fish', 'eggs', 'tofu', 'lentils'] as const;
+export const AVOID = ['gluten', 'milk', 'eggs', 'fish', 'shellfish', 'nuts', 'peanuts', 'pork'] as const;
+export const DINNER_STYLES = ['pasta', 'bowl', 'skillet', 'tray', 'curry', 'stew', 'eggs', 'salad'] as const;
+export const FLAVOURS = ['herbs', 'spicy', 'cheesy', 'smoky', 'sweet'] as const;
+export const MUSCLES = ['chest', 'back', 'shoulders', 'arms', 'glutes', 'quads', 'hams', 'calves', 'abs'] as const;
+export const PAINS = ['knee', 'back', 'shoulder', 'wrist', 'neck', 'hip'] as const;
+const thumbs = <T extends readonly [string, ...string[]]>(keys: T) => z.partialRecord(z.enum(keys), z.union([z.literal(1), z.literal(-1)])).default({});
+
 export const onboardingInput = z.object({
+  // About you
+  goal: z.enum(['lose', 'muscle', 'fit', 'unsure']),
   sex: z.enum(['m', 'f']),
   birthYear: z.number().int().min(1920).max(2012),
   heightCm: z.number().int().min(120).max(230),
   weightKg: z.number().min(30).max(300),
-  job: z.enum(['desk', 'stand', 'phys']),
-  goal: z.enum(['lose', 'muscle', 'fit', 'unsure']),
   usualSteps: z.number().int().min(0).max(50_000),
-  diet: z.enum(['omnivore', 'pescatarian', 'vegetarian', 'vegan', 'halal']),
-  allergens: z.array(z.string().max(40)).max(20).default([]),
-  dislikes: z.array(z.string().max(40)).max(50).default([]),
-  maxMinutes: z.number().int().min(10).max(120),
-  mealsPerDay: z.union([z.literal(1), z.literal(2), z.literal(3)]),
-  weeklyBudgetEur: z.number().min(10).max(1000),
-  store: z.string().max(80).nullable().default(null),
+  job: z.enum(['desk', 'stand', 'phys']),
+  sleepH: z.number().min(3).max(12).nullable().default(null),
+  // Training
+  experience: z.number().int().min(0).max(3).default(1), // 0 never · 1 < 1 year · 2 1–3 years · 3 > 3 years
+  place: z.enum(['full', 'basic', 'home']).default('full'),
   trainingDays: z.array(z.number().int().min(0).max(6)).max(7),
+  sessionMin: z.union([z.literal(30), z.literal(45), z.literal(60), z.literal(75)]).default(60),
+  priorities: z.array(z.enum(MUSCLES)).max(3).default([]),
+  pain: z.array(z.enum(PAINS)).max(6).default([]),
+  // Food
+  mealsPerDay: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  diet: z.enum(['omnivore', 'pescatarian', 'vegetarian', 'vegan', 'halal']),
+  /** The app's "anything to avoid" tiles; the API turns them into allergens and dislikes. */
+  avoid: z.array(z.enum(AVOID)).max(AVOID.length).default([]),
+  /** Allergen names as the catalog writes them ("Gluten", "Milk"…), for callers that send them directly. */
+  allergens: z.array(z.string().max(40)).max(20).default([]),
+  /** Ingredient ids. */
+  dislikes: z.array(z.string().max(40)).max(50).default([]),
+  proteins: thumbs(PROTEINS),
+  dinners: thumbs(DINNER_STYLES),
+  flavours: thumbs(FLAVOURS),
+  maxMinutes: z.number().int().min(10).max(120),
+  batchCook: z.boolean().default(true),
+  adults: z.number().int().min(1).max(6).default(1),
+  kids: z.number().int().min(0).max(6).default(0),
+  weeklyBudgetEur: z.number().min(10).max(1000),
+  shop: z.enum(['drive', 'delivery', 'self']).default('drive'),
+  store: z.string().max(80).nullable().default(null),
+  // Health check and consent (GDPR art. 9)
+  health: z.object({
+    adult: z.literal(true, { error: 'Stepzero is for adults.' }),
+    medicalCondition: z.boolean(),
+    /** "yes" → no calorie numbers, no deficit phase. "skip" counts as no. */
+    eatingDisorder: z.enum(['no', 'yes', 'skip']),
+    consent: z.literal(true, { error: 'We need your consent to use your health data.' }),
+    terms: z.literal(true, { error: 'Accept the Terms and the Privacy Policy.' }),
+  }).default({ adult: true, medicalCondition: false, eatingDisorder: 'no', consent: true, terms: true }),
 });
 export type OnboardingInput = z.infer<typeof onboardingInput>;
+export type OnboardingAnswers = z.input<typeof onboardingInput>;
+
+/** GET /api/plan/status: the app sends users without a plan to onboarding. */
+export interface PlanStatus { onboarded: boolean; showNumbers: boolean }
+
+/** What the results page shows, computed by the engine (not estimated in the browser). */
+export interface OnboardingResult {
+  /** false after an eating-disorder "yes": the app shows no calorie or macro numbers. */
+  showNumbers: boolean;
+  targets: { kcal: number; proteinG: number; fatG: number; carbsG: number; fibreG: number };
+  stepCap: number;
+  /** The phases ahead, the first one is now. */
+  journey: { phase: string; title: string; text: string }[];
+  reason: string;
+  trainingWeek: TrainingWeek;
+  /** The first week's dinners, already sized for the targets. */
+  dinners: { date: ISODate; name: string; recipeId: string }[];
+  basketEur: number;
+  budgetEur: number;
+}
 
 /** A dish on the weekly menu (the generator's output, sized for the user). */
 export interface MenuDish { id: string; name: string; subtitle: string; minutes: number; tags: string[]; kcal: number; proteinG: number; costEur: number }
@@ -186,6 +245,8 @@ export interface TrainingWeek { weekStart: ISODate; days: { date: ISODate; name:
 export const progressQuery = z.object({ from: isoDate.optional(), to: isoDate.optional() });
 export interface Progress {
   from: ISODate; to: ISODate;
+  /** false after an eating-disorder answer: the app hides calorie and macro numbers. */
+  showNumbers: boolean;
   kpis: {
     stepsToday: number; stepsPerRemainingDay: number; weeklyStepTarget: number; stepsThisWeek: number;
     weightKg: number | null; weightAvg7Kg: number | null; weightTrendKgPerWeek: number | null;

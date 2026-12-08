@@ -3,6 +3,7 @@
 // Safe to run again: everything is an upsert.
 import { config } from 'dotenv';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { onboardingInput } from '@stepzero/contracts';
 import { INGREDIENTS, TEMPLATES } from '@stepzero/engine';
 import { PrismaClient } from '../src/generated/prisma/client';
 import { onboardingRecords } from '../src/plan/onboarding';
@@ -60,10 +61,10 @@ async function main() {
   // The dev user is onboarded like the prototype's Alex, so every pillar sees a real plan.
   if (!(await prisma.profile.findUnique({ where: { userId: id } }))) {
     const today = new Date().toISOString().slice(0, 10);
-    const r = onboardingRecords(id, {
+    const r = onboardingRecords(id, onboardingInput.parse({
       sex: 'm', birthYear: 1998, heightCm: 180, weightKg: 82, job: 'desk', goal: 'lose', usualSteps: 7000, diet: 'omnivore',
       allergens: [], dislikes: [], maxMinutes: 35, mealsPerDay: 2, weeklyBudgetEur: 100, store: 'Carrefour drive', trainingDays: [0, 1, 3, 4],
-    }, today);
+    }), today);
     await prisma.$transaction([
       prisma.profile.create({ data: r.profile }),
       prisma.dailyLog.create({ data: r.weighIn }),

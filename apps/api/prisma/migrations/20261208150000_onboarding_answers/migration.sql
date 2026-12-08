@@ -1,0 +1,15 @@
+-- AlterTable
+ALTER TABLE "profiles" ADD COLUMN     "adults" INTEGER NOT NULL DEFAULT 1,
+ADD COLUMN     "batchCook" BOOLEAN NOT NULL DEFAULT true,
+ADD COLUMN     "experience" INTEGER NOT NULL DEFAULT 1,
+ADD COLUMN     "healthConsentAt" TIMESTAMP(3),
+ADD COLUMN     "kids" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN     "medicalCondition" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN     "noNumbers" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN     "pain" TEXT[],
+ADD COLUMN     "place" TEXT NOT NULL DEFAULT 'full',
+ADD COLUMN     "priorities" TEXT[],
+ADD COLUMN     "sessionMin" INTEGER NOT NULL DEFAULT 60,
+ADD COLUMN     "shop" TEXT NOT NULL DEFAULT 'drive',
+ADD COLUMN     "sleepH" DECIMAL(3,1);
+

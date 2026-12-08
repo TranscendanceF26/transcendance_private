@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaService } from '../src/platform/prisma.service';
-import type { WeekMealPlanInput } from '@stepzero/contracts';
+import { onboardingInput, type WeekMealPlanInput } from '@stepzero/contracts';
 import type { OffFacts } from '@stepzero/engine';
 import { PlanEngine } from '../src/plan/plan-engine';
 import { addDays, mondayOf, today } from '../src/plan/dates';
@@ -38,12 +38,12 @@ afterAll(async () => {
 
 describe('plan engine on the database', () => {
   it('onboarding creates the profile, the first target and pre-prep', async () => {
-    const r = await engine.onboard(userId, {
+    const r = await engine.onboard(userId, onboardingInput.parse({
       sex: 'f', birthYear: 1995, heightCm: 168, weightKg: 70, job: 'stand', goal: 'lose', usualSteps: 6000, diet: 'vegetarian',
       allergens: ['Gluten'], dislikes: ['tofu'], maxMinutes: 30, mealsPerDay: 3, weeklyBudgetEur: 90, store: null, trainingDays: [0, 2, 4],
-    });
-    expect(r.phase).toBe('pre_prep');
-    expect(r.kcal).toBeGreaterThan(1500);
+    }));
+    expect(r.journey[0]!.phase).toBe('pre_prep');
+    expect(r.targets.kcal).toBeGreaterThan(1500);
     expect(r.stepCap).toBe(8000);
   });
 

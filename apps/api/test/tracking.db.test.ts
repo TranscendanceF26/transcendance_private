@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ACTIVITY_CREATED, type ActivityEvent } from '@stepzero/contracts';
+import { ACTIVITY_CREATED, onboardingInput, type ActivityEvent } from '@stepzero/contracts';
 import { PrismaService } from '../src/platform/prisma.service';
 import { Activity } from '../src/plan/activity';
 import { addDays, today } from '../src/plan/dates';
@@ -27,10 +27,10 @@ const last = (kind: string) => [...events].reverse().find((e) => e.userId === us
 
 beforeAll(async () => {
   await db.user.create({ data: { id: userId, email: `test-${userId}@stepzero.local`, displayName: 'Test' } });
-  await engine.onboard(userId, {
+  await engine.onboard(userId, onboardingInput.parse({
     sex: 'm', birthYear: 1994, heightCm: 178, weightKg: 80, job: 'desk', goal: 'muscle', usualSteps: 9000, diet: 'omnivore',
     allergens: [], dislikes: [], maxMinutes: 45, mealsPerDay: 2, weeklyBudgetEur: 120, store: null, trainingDays: [0, 1, 2, 3, 4, 5, 6],
-  });
+  }));
 });
 afterAll(async () => {
   await db.user.deleteMany({ where: { id: userId } });
