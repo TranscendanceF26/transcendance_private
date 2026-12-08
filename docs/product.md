@@ -130,23 +130,25 @@ Every night (or on each log):
 
 ## 6. Meals and the weekly basket
 
-**Grams per ingredient** (implemented in the prototype):
-- Each recipe ingredient has a role: protein source, carb source, fat, vegetables (fixed).
-- Meal targets = day target × meal share (1 meal: 100 %; 2 meals: 45/55 %; 3 meals: 25/35/40 %). Protein split evenly.
-- Scale protein sources to hit the meal's protein, then scale carb sources to fill the remaining kcal. Round to 5 g.
+**Recipes are generated, not a fixed list** (`packages/engine/src/generator.ts`, catalog in `catalog.ts`). Like a meal kit's weekly menu, but each user gets dishes made for them:
+- The team writes **recipe templates** (a dish shape with slots: bowl, pasta, curry, stir-fry, traybake, fajitas, chili, shakshuka, warm salad, pesto pasta; 3 breakfasts). Each slot lists the ingredients that fit it; names and steps are written with the slots ("Add the {protein}: {protein.cook}").
+- **Ingredients carry tags**: kind (protein, carb, veg…), animal (meat, pork, poultry, fish, shellfish, egg, dairy, or plant), allergens, pack size and price, how to cook it.
+- The generator fills every template with every ingredient the user can eat (diet, allergies, dislikes, cooking time): ~400 dishes for an omnivore from 13 templates and 50 ingredients. A dish's id is its template and choices (`bowl:chicken+rice+broccoli`), so the same dish is stored once and shared.
+- **Ranking for the user**: protein close to the meal's target, cost against their budget, bigger plates for the same calories when losing fat, their ratings (1 star = never again), and a weekly rotation so the menu changes every week.
+- **The weekly menu** (24 dishes, at most 3 per template and 3 per protein) is what the user browses; **swap** changes the protein or side of any dish (like HelloCustom); **rate** a dish after cooking it.
+- **The week the engine picks** when the user doesn't (the box is filled for you): 7 dinners, greedy on the ranking + fewest new ingredients, never the same template two days running, a template or a protein at most twice a week; lunch = yesterday's dinner; 3 meals a day adds two alternating breakfasts. Over budget: re-planned with cost weighing more, or refused with a reason.
+- Photos: one per template and main protein ("bowl with chicken"), generated once and reviewed (`recipe_media`), not one per combination.
 
-**Weekly plan optimiser** (to build): choose 7 recipes for the week that
-- respect preferences, allergies, cooking time,
-- **maximise ingredient overlap** (one pack of chicken, rice, peppers… used 3–4 times; lunch = yesterday's dinner batch),
-- keep total estimated cost ≤ weekly budget (pack sizes and prices per store),
-- avoid repeating the same dinner two days in a row.
-Start greedy (pick recipes that add the fewest new ingredients), later an ILP if needed.
+**Grams per ingredient** (`portion()`): calories first (the coach), macros second.
+- Each ingredient of a dish has a role: protein source, carb source, or fixed (vegetables, oil, sauce).
+- Meal targets = day target × meal share (1 meal: 100 %; 2 meals: 45/55 %; 3 meals: 25/35/40 %). Protein split evenly.
+- Protein sources aim at the meal's protein, carb sources fill the remaining kcal; then both are scaled together until the meal is within 3 % of its kcal. Round to 5 g (1 g under 30 g). A low-protein dish still hits its calories and shows its protein gap.
 
 **Weeks are planned on demand.** Only the current week exists by default. Next week stays empty ("Not planned yet") until the user plans it, so an unplanned week costs no tokens. The user can:
 - ask their Claude ("Plan my Stepzero meals for next week"): Claude reads `get_week_review`, picks recipes with `list_recipes`, saves with `set_week_meal_plan`;
-- or press **Quick plan**: the optimiser above, no LLM, free.
+- or press **Quick plan**: the engine picks the week (above), no LLM, free.
 
-Either way the plan only uses recipes already in the library, so no new photos are generated (a recipe gets its photo once, when it joins the library). The engine sets the grams and recalculates them every night until the meal is cooked. In the meals page, arrows move between this week and next week (past weeks are out of the prototype; plans open one week ahead).
+Either way the plan only uses dishes the generator can make from the templates and the ingredient catalog; Claude picks among them (`list_recipes`), it doesn't invent ingredients, so every number stays the engine's and no new photo is needed. The engine sets the grams and recalculates them every night until the meal is cooked. In the meals page, arrows move between this week and next week (past weeks are out of the prototype; plans open one week ahead).
 
 ## 7. Claude integration (MCP server)
 

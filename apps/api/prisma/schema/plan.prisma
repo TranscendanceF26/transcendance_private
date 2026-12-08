@@ -1,1 +1,444 @@
-// Owned by plan (Goal 1): profiles, targets, workouts, meals, recipes, logs. See docs/product.md §10.
+// Owned by plan (Goal 1): profile, logs, phases and targets, the food catalog and generated recipes, meals, training,
+// coach chat and media. See docs/product.md §10. Numbers come from packages/engine; these tables only store them.
+// Every per-user table hangs off Profile (one back-relation line on crew's User), so deleting a user deletes it all.
+
+enum Sex {
+  m
+  f
+}
+
+enum Job {
+  desk
+  stand
+  phys
+}
+
+enum Goal {
+  lose
+  muscle
+  fit
+  unsure
+}
+
+enum Diet {
+  omnivore
+  pescatarian
+  vegetarian
+  vegan
+  halal
+}
+
+enum PhaseName {
+  pre_prep
+  deficit_down
+  deficit_up
+  reverse
+  step_zero
+  lean_bulk
+  reset
+}
+
+enum MealSlot {
+  breakfast
+  lunch
+  dinner
+}
+
+enum WorkoutType {
+  gym
+  no_excuse
+}
+
+enum WorkoutStatus {
+  planned
+  done
+  missed
+}
+
+/// Onboarding answers. One row per user; created by onboarding.
+model Profile {
+  userId          String   @id @db.Uuid
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sex             Sex
+  birthYear       Int
+  heightCm        Int
+  job             Job
+  goal            Goal
+  usualSteps      Int
+  stepCap         Int
+  diet            Diet     @default(omnivore)
+  allergens       String[]
+  /// Ingredient ids the user doesn't want.
+  dislikes        String[]
+  maxMinutes      Int      @default(30)
+  mealsPerDay     Int      @default(2)
+  weeklyBudgetEur Decimal  @db.Decimal(6, 2)
+  store           String?
+  /// Gym days, 0 = Monday.
+  trainingDays    Int[]
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  dailyLogs    DailyLog[]
+  phases       Phase[]
+  targets      NutritionTarget[]
+  decisions    EngineDecision[]
+  notes        ContextNote[]
+  ratings      RecipeRating[]
+  meals        Meal[]
+  workouts     Workout[]
+  chatMessages ChatMessage[]
+
+  @@map("profiles")
+}
+
+/// One row per user per day: morning weight, steps, calories eaten (all optional).
+model DailyLog {
+  userId   String   @db.Uuid
+  profile  Profile  @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  date     DateTime @db.Date
+  weightKg Decimal? @db.Decimal(5, 2)
+  steps    Int?
+  kcal     Int?
+  /// Fatigue signals ticked that day (food obsession, performance drop, fatigue…).
+  fatigue  String[]
+
+  @@id([userId, date])
+  @@map("daily_logs")
+}
+
+/// The calorie journey: one row per phase the user went through. The open one (endedAt null) is the current phase.
+model Phase {
+  id                  String    @id @default(uuid()) @db.Uuid
+  userId              String    @db.Uuid
+  profile             Profile   @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  phase               PhaseName
+  startedAt           DateTime  @default(now())
+  endedAt             DateTime?
+  maintenanceKcal     Int?
+  compositionReached  Boolean   @default(false)
+  fatToleranceReached Boolean   @default(false)
+
+  @@index([userId, startedAt])
+  @@map("phases")
+}
+
+/// Calorie and macro targets. The latest validFrom applies.
+model NutritionTarget {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  profile   Profile  @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  validFrom DateTime @default(now())
+  kcal      Int
+  proteinG  Int
+  fatG      Int
+  carbsG    Int
+  fibreG    Int
+  floorKcal Int
+  /// The change this row made in kcal (−200, 0, +200): the engine's "stalled after a cut" rule reads it.
+  kcalDelta Int      @default(0)
+  reason    String
+
+  @@index([userId, validFrom])
+  @@map("nutrition_targets")
+}
+
+/// Every decision the engine took or refused, with its reason: what My data shows and what Claude reads.
+model EngineDecision {
+  id      String   @id @default(uuid()) @db.Uuid
+  userId  String   @db.Uuid
+  profile Profile  @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  at      DateTime @default(now())
+  /// daily_decision | proposed_change | week_plan | onboarding
+  kind    String
+  before  Json?
+  after   Json?
+  applied Boolean  @default(true)
+  reason  String
+
+  @@index([userId, at])
+  @@map("engine_decisions")
+}
+
+/// What the user told the coach chat, Claude or onboarding (an injury, "too much rice"…). The engine reads active notes.
+model ContextNote {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  profile   Profile  @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  /// onboarding | chat | mcp
+  source    String
+  /// injury | meal_feedback | schedule | free_text
+  type      String
+  text      String
+  payload   Json?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@index([userId, active])
+  @@map("context_notes")
+}
+
+// ---------- Food: catalog, templates, generated recipes ----------
+
+model Ingredient {
+  id        String   @id
+  name      String
+  label     String
+  noun      String?
+  /// protein | carb | veg | fruit | fat | sauce
+  kind      String
+  /// meat | pork | poultry | fish | shellfish | egg | dairy; null = plant
+  animal    String?
+  allergens String[]
+  kcal      Decimal  @db.Decimal(6, 1)
+  proteinG  Decimal  @db.Decimal(5, 1)
+  fatG      Decimal  @db.Decimal(5, 1)
+  carbsG    Decimal  @db.Decimal(5, 1)
+  packG     Int
+  packEur   Decimal  @db.Decimal(6, 2)
+  pantry    Boolean  @default(false)
+  cook      String?
+
+  mealIngredients MealIngredient[]
+
+  @@map("ingredients")
+}
+
+/// A dish shape written by the team. `slots`, `fixed` and `steps` follow the engine's RecipeTemplate type.
+model RecipeTemplate {
+  id         String   @id
+  meal       String
+  name       String
+  subtitle   String
+  minutes    Int
+  difficulty String
+  slots      Json
+  fixed      Json
+  steps      Json
+  utensils   String[]
+  active     Boolean  @default(true)
+
+  recipes GeneratedRecipe[]
+  media   RecipeMedia[]
+
+  @@map("recipe_templates")
+}
+
+/// A dish the generator made, saved the first time it is planned and shared by every user who gets it.
+/// id = template + choices, e.g. "bowl:chicken+rice+broccoli".
+model GeneratedRecipe {
+  id         String         @id
+  templateId String
+  template   RecipeTemplate @relation(fields: [templateId], references: [id])
+  name       String
+  subtitle   String
+  choices    Json
+  tags       String[]
+  createdAt  DateTime       @default(now())
+
+  meals   Meal[]
+  ratings RecipeRating[]
+
+  @@map("generated_recipes")
+}
+
+model RecipeRating {
+  userId   String          @db.Uuid
+  profile  Profile         @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  recipeId String
+  recipe   GeneratedRecipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  /// 1–5. 1 = never again.
+  stars    Int
+  ratedAt  DateTime        @default(now())
+
+  @@id([userId, recipeId])
+  @@map("recipe_ratings")
+}
+
+/// One photo per template and main protein ("bowl with chicken"), generated once and reviewed by a teammate.
+model RecipeMedia {
+  id         String         @id @default(uuid()) @db.Uuid
+  templateId String
+  template   RecipeTemplate @relation(fields: [templateId], references: [id])
+  proteinId  String
+  prompt     String
+  url        String
+  reviewedBy String?        @db.Uuid
+  createdAt  DateTime       @default(now())
+
+  @@unique([templateId, proteinId])
+  @@map("recipe_media")
+}
+
+/// A meal on the user's plan, with the grams the engine sized for their targets that day.
+model Meal {
+  id            String          @id @default(uuid()) @db.Uuid
+  userId        String          @db.Uuid
+  profile       Profile         @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  date          DateTime        @db.Date
+  slot          MealSlot
+  recipeId      String
+  recipe        GeneratedRecipe @relation(fields: [recipeId], references: [id])
+  kcalTarget    Int
+  proteinTarget Int
+  kcal          Int
+  proteinG      Int
+  /// engine | claude | user: who picked the dish
+  pickedBy      String          @default("engine")
+  eaten         Boolean?
+  note          String?
+
+  ingredients MealIngredient[]
+
+  @@unique([userId, date, slot])
+  @@map("meals")
+}
+
+model MealIngredient {
+  mealId       String     @db.Uuid
+  meal         Meal       @relation(fields: [mealId], references: [id], onDelete: Cascade)
+  ingredientId String
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id])
+  grams        Int
+
+  @@id([mealId, ingredientId])
+  @@map("meal_ingredients")
+}
+
+// ---------- Training ----------
+
+model Exercise {
+  id       String   @id
+  name     String
+  muscle   String?
+  compound Boolean  @default(false)
+  home     Boolean  @default(false)
+  /// Body areas it loads (knee, lower_back, shoulder…), for the injury check.
+  areas    String[]
+  cue      String?
+
+  templateExercises WorkoutTemplateExercise[]
+  workoutExercises  WorkoutExercise[]
+  videos            ExerciseVideo[]
+
+  @@map("exercises")
+}
+
+model WorkoutTemplate {
+  id      String      @id
+  name    String
+  type    WorkoutType
+  focus   String?
+  minutes Int
+  rounds  Int?
+
+  exercises WorkoutTemplateExercise[]
+
+  @@map("workout_templates")
+}
+
+model WorkoutTemplateExercise {
+  templateId String
+  template   WorkoutTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  order      Int
+  exerciseId String
+  exercise   Exercise        @relation(fields: [exerciseId], references: [id])
+  sets       Int?
+  repsMin    Int?
+  repsMax    Int?
+  loadKg     Decimal?        @db.Decimal(6, 2)
+  loadNote   String?
+  restS      Int
+  rir        Int?
+  /// No-excuse intervals: seconds of work.
+  workS      Int?
+
+  @@id([templateId, order])
+  @@map("workout_template_exercises")
+}
+
+model Workout {
+  id         String        @id @default(uuid()) @db.Uuid
+  userId     String        @db.Uuid
+  profile    Profile       @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  date       DateTime      @db.Date
+  type       WorkoutType
+  templateId String?
+  name       String
+  status     WorkoutStatus @default(planned)
+  note       String?
+
+  exercises WorkoutExercise[]
+  sets      SetLog[]
+
+  @@unique([userId, date, type])
+  @@map("workouts")
+}
+
+/// The prescription for one exercise in one workout (what the user should do).
+model WorkoutExercise {
+  workoutId  String   @db.Uuid
+  workout    Workout  @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  order      Int
+  exerciseId String
+  exercise   Exercise @relation(fields: [exerciseId], references: [id])
+  sets       Int
+  repsMin    Int
+  repsMax    Int
+  loadKg     Decimal? @db.Decimal(6, 2)
+  restS      Int
+  rir        Int
+  workS      Int?
+
+  @@id([workoutId, order])
+  @@map("workout_exercises")
+}
+
+/// What really happened, set by set.
+model SetLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  workoutId  String   @db.Uuid
+  workout    Workout  @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  exerciseId String
+  setNo      Int
+  repsTarget Int?
+  loadTarget Decimal? @db.Decimal(6, 2)
+  repsDone   Int?
+  loadDone   Decimal? @db.Decimal(6, 2)
+  rir        Int?
+  done       Boolean  @default(true)
+  doneAt     DateTime @default(now())
+
+  @@index([workoutId])
+  @@map("set_logs")
+}
+
+model ExerciseVideo {
+  id         String   @id @default(uuid()) @db.Uuid
+  exerciseId String
+  exercise   Exercise @relation(fields: [exerciseId], references: [id])
+  url        String
+  durationS  Int
+  reviewedBy String?  @db.Uuid
+
+  @@map("exercise_videos")
+}
+
+// ---------- Coach chat ----------
+
+model ChatMessage {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  profile   Profile  @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  /// workout | meal
+  thread    String
+  /// The workout or meal the thread is about.
+  refId     String?
+  /// user | assistant
+  role      String
+  content   String
+  createdAt DateTime @default(now())
+
+  @@index([userId, thread, createdAt])
+  @@map("chat_messages")
+}

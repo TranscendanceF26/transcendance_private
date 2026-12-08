@@ -1,0 +1,860 @@
+{
+ "exercises": [
+  {
+   "id": "incline-dumbbell-press",
+   "name": "Incline dumbbell press",
+   "muscle": "Chest",
+   "compound": true,
+   "home": false
+  },
+  {
+   "id": "neutral-grip-pull-up",
+   "name": "Neutral-grip pull-up",
+   "muscle": "Back",
+   "compound": true,
+   "home": false
+  },
+  {
+   "id": "decline-chest-press-machine",
+   "name": "Decline chest press machine",
+   "muscle": "Chest",
+   "compound": false,
+   "home": false
+  },
+  {
+   "id": "chest-supported-row",
+   "name": "Chest-supported row",
+   "muscle": "Upper back",
+   "compound": false,
+   "home": false
+  },
+  {
+   "id": "cable-lateral-raise",
+   "name": "Cable lateral raise",
+   "muscle": "Shoulders",
+   "compound": false,
+   "home": false
+  },
+  {
+   "id": "overhead-triceps-extension",
+   "name": "Overhead triceps extension",
+   "muscle": "Triceps",
+   "compound": false,
+   "home": false
+  },
+  {
+   "id": "incline-dumbbell-curl",
+   "name": "Incline dumbbell curl",
+   "muscle": "Biceps",
+   "compound": false,
+   "home": false
+  },
+  {
+   "id": "smith-machine-squat",
+   "name": "Smith machine squat",
+   "muscle": "Quads",
+   "compound": true,
+   "home": false
+  },
+  {
+   "id": "romanian-deadlift",
+   "name": "Romanian deadlift",
+   "muscle": "Hamstrings",
+   "compound": true,
+   "home": false
+  },
+  {
+   "id": "seated-leg-curl",
+   "name": "Seated leg curl",
+   "muscle": "Hamstrings",
+   "compound": false,
+   "home": false
+  },
+  {
+   "id": "leg-extension",
+   "name": "Leg extension",
+   "muscle": "Quads",
+   "compound": false,
+   "home": false
+  },
+  {
+   "id": "bird-dog",
+   "name": "Bird-dog",
+   "muscle": "Lower back",
+   "compound": false,
+   "home": false
+  },
+  {
+   "id": "standing-calf-raise",
+   "name": "Standing calf raise",
+   "muscle": "Calves",
+   "compound": false,
+   "home": false
+  },
+  {
+   "id": "cable-crunch",
+   "name": "Cable crunch",
+   "muscle": "Abs",
+   "compound": false,
+   "home": false
+  },
+  {
+   "id": "bench-press",
+   "name": "Bench press",
+   "muscle": "Chest",
+   "compound": true,
+   "home": false
+  },
+  {
+   "id": "barbell-row",
+   "name": "Barbell row",
+   "muscle": "Back",
+   "compound": true,
+   "home": false
+  },
+  {
+   "id": "pec-deck",
+   "name": "Pec deck",
+   "muscle": "Chest",
+   "compound": false,
+   "home": false
+  },
+  {
+   "id": "neutral-lat-pulldown",
+   "name": "Neutral lat pulldown",
+   "muscle": "Lats",
+   "compound": false,
+   "home": false
+  },
+  {
+   "id": "reverse-fly",
+   "name": "Reverse fly",
+   "muscle": "Rear delts",
+   "compound": false,
+   "home": false
+  },
+  {
+   "id": "hammer-curl",
+   "name": "Hammer curl",
+   "muscle": "Biceps",
+   "compound": false,
+   "home": false
+  },
+  {
+   "id": "triceps-pushdown",
+   "name": "Triceps pushdown",
+   "muscle": "Triceps",
+   "compound": false,
+   "home": false
+  },
+  {
+   "id": "hack-squat",
+   "name": "Hack squat",
+   "muscle": "Quads",
+   "compound": true,
+   "home": false
+  },
+  {
+   "id": "hip-thrust",
+   "name": "Hip thrust",
+   "muscle": "Glutes",
+   "compound": true,
+   "home": false
+  },
+  {
+   "id": "lying-leg-curl",
+   "name": "Lying leg curl",
+   "muscle": "Hamstrings",
+   "compound": false,
+   "home": false
+  },
+  {
+   "id": "leg-press-feet-low",
+   "name": "Leg press, feet low",
+   "muscle": "Quads",
+   "compound": false,
+   "home": false
+  },
+  {
+   "id": "seated-calf-raise",
+   "name": "Seated calf raise",
+   "muscle": "Calves",
+   "compound": false,
+   "home": false
+  },
+  {
+   "id": "reverse-crunch",
+   "name": "Reverse crunch",
+   "muscle": "Abs",
+   "compound": false,
+   "home": false
+  },
+  {
+   "id": "dumbbell-bench-press",
+   "name": "Dumbbell bench press",
+   "muscle": "Chest",
+   "compound": false,
+   "home": false
+  },
+  {
+   "id": "bulgarian-split-squat",
+   "name": "Bulgarian split squat",
+   "muscle": "Quads, glutes",
+   "compound": false,
+   "home": false
+  },
+  {
+   "id": "cable-row",
+   "name": "Cable row",
+   "muscle": "Back",
+   "compound": false,
+   "home": false
+  },
+  {
+   "id": "dumbbell-lateral-raise",
+   "name": "Dumbbell lateral raise",
+   "muscle": "Shoulders",
+   "compound": false,
+   "home": false
+  },
+  {
+   "id": "push-ups",
+   "name": "Push-ups",
+   "muscle": null,
+   "compound": true,
+   "home": true,
+   "cue": "Chest to the floor, slow 3 s down"
+  },
+  {
+   "id": "pike-push-ups",
+   "name": "Pike push-ups",
+   "muscle": null,
+   "compound": true,
+   "home": true,
+   "cue": "Hips high, head between hands"
+  },
+  {
+   "id": "towel-rows-under-a-table",
+   "name": "Towel rows under a table",
+   "muscle": null,
+   "compound": true,
+   "home": true,
+   "cue": "Grip a towel over the table edge, pull your chest up"
+  },
+  {
+   "id": "archer-push-ups",
+   "name": "Archer push-ups",
+   "muscle": null,
+   "compound": true,
+   "home": true,
+   "cue": "Alternate sides, keep hips square"
+  },
+  {
+   "id": "plank-shoulder-taps",
+   "name": "Plank shoulder taps",
+   "muscle": null,
+   "compound": true,
+   "home": true,
+   "cue": "Feet wide, no hip sway"
+  },
+  {
+   "id": "bulgarian-split-squat-left",
+   "name": "Bulgarian split squat, left",
+   "muscle": null,
+   "compound": true,
+   "home": true,
+   "cue": "Back foot on a chair, 3 s down"
+  },
+  {
+   "id": "bulgarian-split-squat-right",
+   "name": "Bulgarian split squat, right",
+   "muscle": null,
+   "compound": true,
+   "home": true,
+   "cue": "Same on the other leg"
+  },
+  {
+   "id": "jump-squats",
+   "name": "Jump squats",
+   "muscle": null,
+   "compound": true,
+   "home": true,
+   "cue": "Land soft, full depth"
+  },
+  {
+   "id": "single-leg-glute-bridge",
+   "name": "Single-leg glute bridge",
+   "muscle": null,
+   "compound": true,
+   "home": true,
+   "cue": "Alternate legs every round"
+  },
+  {
+   "id": "wall-sit",
+   "name": "Wall sit",
+   "muscle": null,
+   "compound": true,
+   "home": true,
+   "cue": "Thighs parallel"
+  },
+  {
+   "id": "single-leg-calf-raise",
+   "name": "Single-leg calf raise",
+   "muscle": null,
+   "compound": true,
+   "home": true,
+   "cue": "On a step, full stretch"
+  },
+  {
+   "id": "burpees",
+   "name": "Burpees",
+   "muscle": null,
+   "compound": true,
+   "home": true,
+   "cue": "Chest touches the floor"
+  },
+  {
+   "id": "reverse-lunges",
+   "name": "Reverse lunges",
+   "muscle": null,
+   "compound": true,
+   "home": true,
+   "cue": "Alternate legs"
+  },
+  {
+   "id": "decline-push-ups",
+   "name": "Decline push-ups",
+   "muscle": null,
+   "compound": true,
+   "home": true,
+   "cue": "Feet on a chair"
+  },
+  {
+   "id": "hollow-hold",
+   "name": "Hollow hold",
+   "muscle": null,
+   "compound": true,
+   "home": true,
+   "cue": "Lower back glued to the floor"
+  }
+ ],
+ "templates": [
+  {
+   "id": "gym-u1",
+   "name": "Upper 1",
+   "type": "gym",
+   "focus": "Chest and back",
+   "minutes": 65,
+   "exercises": [
+    {
+     "exerciseId": "incline-dumbbell-press",
+     "order": 0,
+     "sets": 3,
+     "repsMin": 8,
+     "repsMax": 10,
+     "loadKg": 28,
+     "loadNote": "28 kg",
+     "restS": 180,
+     "rir": 2
+    },
+    {
+     "exerciseId": "neutral-grip-pull-up",
+     "order": 1,
+     "sets": 3,
+     "repsMin": 6,
+     "repsMax": 8,
+     "loadKg": 5,
+     "loadNote": "BW +5 kg",
+     "restS": 180,
+     "rir": 2
+    },
+    {
+     "exerciseId": "decline-chest-press-machine",
+     "order": 2,
+     "sets": 3,
+     "repsMin": 10,
+     "repsMax": 12,
+     "loadKg": 55,
+     "loadNote": "55 kg",
+     "restS": 120,
+     "rir": 1
+    },
+    {
+     "exerciseId": "chest-supported-row",
+     "order": 3,
+     "sets": 3,
+     "repsMin": 10,
+     "repsMax": 12,
+     "loadKg": 60,
+     "loadNote": "60 kg",
+     "restS": 120,
+     "rir": 1
+    },
+    {
+     "exerciseId": "cable-lateral-raise",
+     "order": 4,
+     "sets": 4,
+     "repsMin": 12,
+     "repsMax": 15,
+     "loadKg": 7.5,
+     "loadNote": "7.5 kg",
+     "restS": 90,
+     "rir": 1
+    },
+    {
+     "exerciseId": "overhead-triceps-extension",
+     "order": 5,
+     "sets": 3,
+     "repsMin": 12,
+     "repsMax": 15,
+     "loadKg": 25,
+     "loadNote": "25 kg",
+     "restS": 90,
+     "rir": 1
+    },
+    {
+     "exerciseId": "incline-dumbbell-curl",
+     "order": 6,
+     "sets": 3,
+     "repsMin": 10,
+     "repsMax": 12,
+     "loadKg": 12,
+     "loadNote": "12 kg",
+     "restS": 90,
+     "rir": 1
+    }
+   ]
+  },
+  {
+   "id": "gym-l1",
+   "name": "Lower 1",
+   "type": "gym",
+   "focus": "Quads and hamstrings",
+   "minutes": 70,
+   "exercises": [
+    {
+     "exerciseId": "smith-machine-squat",
+     "order": 0,
+     "sets": 3,
+     "repsMin": 6,
+     "repsMax": 8,
+     "loadKg": 80,
+     "loadNote": "80 kg",
+     "restS": 240,
+     "rir": 2
+    },
+    {
+     "exerciseId": "romanian-deadlift",
+     "order": 1,
+     "sets": 3,
+     "repsMin": 8,
+     "repsMax": 10,
+     "loadKg": 90,
+     "loadNote": "90 kg",
+     "restS": 180,
+     "rir": 2
+    },
+    {
+     "exerciseId": "seated-leg-curl",
+     "order": 2,
+     "sets": 3,
+     "repsMin": 10,
+     "repsMax": 12,
+     "loadKg": 50,
+     "loadNote": "50 kg",
+     "restS": 120,
+     "rir": 1
+    },
+    {
+     "exerciseId": "leg-extension",
+     "order": 3,
+     "sets": 3,
+     "repsMin": 12,
+     "repsMax": 15,
+     "loadKg": 60,
+     "loadNote": "60 kg",
+     "restS": 120,
+     "rir": 1
+    },
+    {
+     "exerciseId": "bird-dog",
+     "order": 4,
+     "sets": 2,
+     "repsMin": null,
+     "repsMax": null,
+     "loadKg": null,
+     "loadNote": "BW",
+     "restS": 60,
+     "rir": 2
+    },
+    {
+     "exerciseId": "standing-calf-raise",
+     "order": 5,
+     "sets": 4,
+     "repsMin": 10,
+     "repsMax": 12,
+     "loadKg": 90,
+     "loadNote": "90 kg",
+     "restS": 90,
+     "rir": 1
+    },
+    {
+     "exerciseId": "cable-crunch",
+     "order": 6,
+     "sets": 3,
+     "repsMin": 12,
+     "repsMax": 15,
+     "loadKg": 40,
+     "loadNote": "40 kg",
+     "restS": 90,
+     "rir": 1
+    }
+   ]
+  },
+  {
+   "id": "gym-u2",
+   "name": "Upper 2",
+   "type": "gym",
+   "focus": "Shoulders and arms",
+   "minutes": 60,
+   "exercises": [
+    {
+     "exerciseId": "bench-press",
+     "order": 0,
+     "sets": 3,
+     "repsMin": 6,
+     "repsMax": 8,
+     "loadKg": 75,
+     "loadNote": "75 kg",
+     "restS": 240,
+     "rir": 2
+    },
+    {
+     "exerciseId": "barbell-row",
+     "order": 1,
+     "sets": 3,
+     "repsMin": 8,
+     "repsMax": 10,
+     "loadKg": 65,
+     "loadNote": "65 kg",
+     "restS": 180,
+     "rir": 2
+    },
+    {
+     "exerciseId": "pec-deck",
+     "order": 2,
+     "sets": 3,
+     "repsMin": 12,
+     "repsMax": 15,
+     "loadKg": 55,
+     "loadNote": "55 kg",
+     "restS": 120,
+     "rir": 1
+    },
+    {
+     "exerciseId": "neutral-lat-pulldown",
+     "order": 3,
+     "sets": 3,
+     "repsMin": 10,
+     "repsMax": 12,
+     "loadKg": 60,
+     "loadNote": "60 kg",
+     "restS": 120,
+     "rir": 1
+    },
+    {
+     "exerciseId": "reverse-fly",
+     "order": 4,
+     "sets": 3,
+     "repsMin": 15,
+     "repsMax": 15,
+     "loadKg": 8,
+     "loadNote": "8 kg",
+     "restS": 90,
+     "rir": 1
+    },
+    {
+     "exerciseId": "hammer-curl",
+     "order": 5,
+     "sets": 3,
+     "repsMin": 10,
+     "repsMax": 12,
+     "loadKg": 14,
+     "loadNote": "14 kg",
+     "restS": 90,
+     "rir": 1
+    },
+    {
+     "exerciseId": "triceps-pushdown",
+     "order": 6,
+     "sets": 3,
+     "repsMin": 12,
+     "repsMax": 15,
+     "loadKg": 30,
+     "loadNote": "30 kg",
+     "restS": 90,
+     "rir": 1
+    }
+   ]
+  },
+  {
+   "id": "gym-l2",
+   "name": "Lower 2",
+   "type": "gym",
+   "focus": "Glutes and calves",
+   "minutes": 65,
+   "exercises": [
+    {
+     "exerciseId": "hack-squat",
+     "order": 0,
+     "sets": 3,
+     "repsMin": 8,
+     "repsMax": 10,
+     "loadKg": 100,
+     "loadNote": "100 kg",
+     "restS": 180,
+     "rir": 2
+    },
+    {
+     "exerciseId": "hip-thrust",
+     "order": 1,
+     "sets": 3,
+     "repsMin": 8,
+     "repsMax": 10,
+     "loadKg": 100,
+     "loadNote": "100 kg",
+     "restS": 180,
+     "rir": 2
+    },
+    {
+     "exerciseId": "lying-leg-curl",
+     "order": 2,
+     "sets": 3,
+     "repsMin": 10,
+     "repsMax": 12,
+     "loadKg": 40,
+     "loadNote": "40 kg",
+     "restS": 120,
+     "rir": 1
+    },
+    {
+     "exerciseId": "leg-press-feet-low",
+     "order": 3,
+     "sets": 3,
+     "repsMin": 12,
+     "repsMax": 15,
+     "loadKg": 160,
+     "loadNote": "160 kg",
+     "restS": 120,
+     "rir": 1
+    },
+    {
+     "exerciseId": "seated-calf-raise",
+     "order": 4,
+     "sets": 4,
+     "repsMin": 12,
+     "repsMax": 15,
+     "loadKg": 40,
+     "loadNote": "40 kg",
+     "restS": 90,
+     "rir": 1
+    },
+    {
+     "exerciseId": "reverse-crunch",
+     "order": 5,
+     "sets": 3,
+     "repsMin": 15,
+     "repsMax": 15,
+     "loadKg": null,
+     "loadNote": "BW",
+     "restS": 60,
+     "rir": 1
+    }
+   ]
+  },
+  {
+   "id": "gym-fb",
+   "name": "Full body",
+   "type": "gym",
+   "focus": "Volume top-up",
+   "minutes": 55,
+   "exercises": [
+    {
+     "exerciseId": "dumbbell-bench-press",
+     "order": 0,
+     "sets": 3,
+     "repsMin": 8,
+     "repsMax": 10,
+     "loadKg": 30,
+     "loadNote": "30 kg",
+     "restS": 180,
+     "rir": 2
+    },
+    {
+     "exerciseId": "bulgarian-split-squat",
+     "order": 1,
+     "sets": 3,
+     "repsMin": 8,
+     "repsMax": 10,
+     "loadKg": 32,
+     "loadNote": "2×16 kg",
+     "restS": 150,
+     "rir": 2
+    },
+    {
+     "exerciseId": "cable-row",
+     "order": 2,
+     "sets": 3,
+     "repsMin": 10,
+     "repsMax": 12,
+     "loadKg": 65,
+     "loadNote": "65 kg",
+     "restS": 120,
+     "rir": 1
+    },
+    {
+     "exerciseId": "dumbbell-lateral-raise",
+     "order": 3,
+     "sets": 4,
+     "repsMin": 12,
+     "repsMax": 15,
+     "loadKg": 10,
+     "loadNote": "10 kg",
+     "restS": 90,
+     "rir": 1
+    },
+    {
+     "exerciseId": "standing-calf-raise",
+     "order": 4,
+     "sets": 3,
+     "repsMin": 12,
+     "repsMax": 15,
+     "loadKg": 90,
+     "loadNote": "90 kg",
+     "restS": 90,
+     "rir": 1
+    }
+   ]
+  },
+  {
+   "id": "home-u",
+   "name": "Upper, no equipment",
+   "type": "no_excuse",
+   "focus": null,
+   "minutes": 32,
+   "rounds": 4,
+   "exercises": [
+    {
+     "exerciseId": "push-ups",
+     "order": 0,
+     "workS": 45,
+     "restS": 15
+    },
+    {
+     "exerciseId": "pike-push-ups",
+     "order": 1,
+     "workS": 40,
+     "restS": 20
+    },
+    {
+     "exerciseId": "towel-rows-under-a-table",
+     "order": 2,
+     "workS": 40,
+     "restS": 20
+    },
+    {
+     "exerciseId": "archer-push-ups",
+     "order": 3,
+     "workS": 30,
+     "restS": 30
+    },
+    {
+     "exerciseId": "plank-shoulder-taps",
+     "order": 4,
+     "workS": 45,
+     "restS": 15
+    }
+   ]
+  },
+  {
+   "id": "home-l",
+   "name": "Lower, no equipment",
+   "type": "no_excuse",
+   "focus": null,
+   "minutes": 34,
+   "rounds": 4,
+   "exercises": [
+    {
+     "exerciseId": "bulgarian-split-squat-left",
+     "order": 0,
+     "workS": 45,
+     "restS": 10
+    },
+    {
+     "exerciseId": "bulgarian-split-squat-right",
+     "order": 1,
+     "workS": 45,
+     "restS": 20
+    },
+    {
+     "exerciseId": "jump-squats",
+     "order": 2,
+     "workS": 30,
+     "restS": 30
+    },
+    {
+     "exerciseId": "single-leg-glute-bridge",
+     "order": 3,
+     "workS": 40,
+     "restS": 10
+    },
+    {
+     "exerciseId": "wall-sit",
+     "order": 4,
+     "workS": 60,
+     "restS": 30
+    },
+    {
+     "exerciseId": "single-leg-calf-raise",
+     "order": 5,
+     "workS": 45,
+     "restS": 15
+    }
+   ]
+  },
+  {
+   "id": "home-f",
+   "name": "Full body, no equipment",
+   "type": "no_excuse",
+   "focus": null,
+   "minutes": 28,
+   "rounds": 4,
+   "exercises": [
+    {
+     "exerciseId": "burpees",
+     "order": 0,
+     "workS": 40,
+     "restS": 20
+    },
+    {
+     "exerciseId": "reverse-lunges",
+     "order": 1,
+     "workS": 45,
+     "restS": 15
+    },
+    {
+     "exerciseId": "decline-push-ups",
+     "order": 2,
+     "workS": 40,
+     "restS": 20
+    },
+    {
+     "exerciseId": "hollow-hold",
+     "order": 3,
+     "workS": 30,
+     "restS": 30
+    }
+   ]
+  }
+ ]
+}

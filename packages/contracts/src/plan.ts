@@ -25,7 +25,7 @@ export interface WeekReview {
 }
 
 export interface RecipeFilter { maxMinutes?: number; diet?: string; exclude?: string[] }
-export interface RecipeSummary { id: string; name: string; minutes: number; costPerPortionEur: number; hasPhoto: boolean }
+export interface RecipeSummary { id: string; name: string; subtitle: string; minutes: number; tags: string[]; costPerPortionEur: number; hasPhoto: boolean }
 
 export const weekMealPlanInput = z.object({
   weekStart: isoDate,
@@ -46,13 +46,40 @@ export interface ChangeResult { change: ProposedChange; applied: boolean; reason
 
 export interface ShoppingList { weekStart: ISODate; budgetEur: number; store: string | null; items: { name: string; grams: number; packs: number; packG: number; estEur: number }[]; totalEur: number }
 
+/** Onboarding answers (the 6 steps of the onboarding screens). */
+export const onboardingInput = z.object({
+  sex: z.enum(['m', 'f']),
+  birthYear: z.number().int().min(1920).max(2012),
+  heightCm: z.number().int().min(120).max(230),
+  weightKg: z.number().min(30).max(300),
+  job: z.enum(['desk', 'stand', 'phys']),
+  goal: z.enum(['lose', 'muscle', 'fit', 'unsure']),
+  usualSteps: z.number().int().min(0).max(50_000),
+  diet: z.enum(['omnivore', 'pescatarian', 'vegetarian', 'vegan', 'halal']),
+  allergens: z.array(z.string().max(40)).max(20).default([]),
+  dislikes: z.array(z.string().max(40)).max(50).default([]),
+  maxMinutes: z.number().int().min(10).max(120),
+  mealsPerDay: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  weeklyBudgetEur: z.number().min(10).max(1000),
+  store: z.string().max(80).nullable().default(null),
+  trainingDays: z.array(z.number().int().min(0).max(6)).max(7),
+});
+export type OnboardingInput = z.infer<typeof onboardingInput>;
+
+/** A dish on the weekly menu (the generator's output, sized for the user). */
+export interface MenuDish { id: string; name: string; subtitle: string; minutes: number; tags: string[]; kcal: number; proteinG: number; costEur: number }
+export const swapDishInput = z.object({ date: isoDate, slot: z.enum(['breakfast', 'lunch', 'dinner']), swap: z.string().max(40), ingredientId: z.string().max(40) });
+export const rateDishInput = z.object({ recipeId: z.string().max(120), stars: z.number().int().min(1).max(5) });
+export const fatigueInput = z.object({ date: isoDate, signals: z.array(z.enum(['food_obsession', 'performance_drop', 'fatigue', 'poor_sleep'])).max(4) });
+
 export const logStepsInput = z.object({ date: isoDate, steps: z.number().int().min(0).max(100_000) });
 export const logWeightInput = z.object({ date: isoDate, kg: z.number().min(30).max(300) });
 
 export interface EnginePort {
   getTodayPlan(userId: string, date: ISODate): Promise<TodayPlan>;
   getWeekReview(userId: string, weekStart: ISODate): Promise<WeekReview>;
-  listRecipes(filter: RecipeFilter): Promise<RecipeSummary[]>;
+  /** Dishes generated for this user (diet, allergies, dislikes, cooking time), best first. */
+  listRecipes(userId: string, filter: RecipeFilter): Promise<RecipeSummary[]>;
   setWeekMealPlan(userId: string, input: WeekMealPlanInput): Promise<WeekMealPlanResult>;
   proposeChanges(userId: string, changes: ProposedChange[]): Promise<ChangeResult[]>;
   getShoppingList(userId: string, weekStart: ISODate): Promise<ShoppingList>;
@@ -60,7 +87,7 @@ export interface EnginePort {
   logWeight(userId: string, date: ISODate, kg: number): Promise<void>;
   addContextNote(userId: string, text: string, source: 'chat' | 'mcp'): Promise<void>;
 }
-/** NestJS injection token. Plan binds the real engine; platform binds FakeEngine until then. */
+/** NestJS injection token. Plan binds PlanEngine (apps/api/src/plan/plan-engine.ts) to it. */
 export const ENGINE_PORT = 'ENGINE_PORT';
 
 export type ActivityKind = 'workout_done' | 'workout_missed' | 'meals_on_target' | 'meals_off_target' | 'steps_target_hit' | 'phase_changed' | 'week_plan_ready';

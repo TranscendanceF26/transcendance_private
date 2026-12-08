@@ -50,9 +50,25 @@ The coach's priority for food: **the daily calorie total is the goal; macros are
 | Sets per exercise | **1 to 6** (`validate.ts`, for changes Claude proposes) | Beyond 6 sets of one exercise, adding another exercise is better; 0 isn't a set. |
 | No-excuse progression | **+5 s of work** when it felt easy, up to 60 s; then the harder variant **restarts 15 s shorter** (min 20 s) (`training.ts`) | Small steps keep the form; the harder variant needs a lower start. |
 
+## Recipe generator and the week plan (`generator.ts`)
+
+| Choice | Value | Why |
+|---|---|---|
+| Halal | meat and poultry allowed (bought halal), **never pork** | The catalog doesn't track certification; the user buys halal meat. |
+| "High protein" label | **30 %+ of the dish's kcal from protein** | A common threshold for "high protein" meals; meal kits label similar dishes "fit & wholesome". |
+| Ranking: protein | under the meal's protein target costs; over it is free **up to +25 %** | Calories come first and are always hit; protein is the optimisation. +25 % keeps a 1.8 g/kg target under the guide's 2.2 g/kg. |
+| Ranking: cost | cost of the portion ÷ (weekly budget ÷ meals in the week) | Keeps the week under budget without always picking the cheapest dish. |
+| Ranking: fat loss | lower kcal per gram ranks higher | Bigger plates for the same calories help with hunger in a deficit. |
+| Ratings | 1 star = never shown again; each star above or below 3 moves a dish | Like a meal kit's recipe scores, per user. |
+| Weekly rotation | small stable noise per week and dish | The menu changes every week but stays the same within a week. |
+| Menu size | **24 dishes, at most 3 per template and 3 per protein** | Enough choice without endless scrolling; varied proteins. |
+| Week plan | never the same template two days running, a template or a protein **at most twice**, never the same template + protein twice; rules relax in that order if the user's preferences leave too few dishes | Variety first, but a plan is always produced. |
+| Shared ingredients | each new (non-pantry) ingredient adds a small cost to a dish's rank | Fewer packs to buy, less waste, cheaper basket. |
+| Over budget | re-planned with cost weighing 3× then 8× more; then the plan says how much it's over | Budget is a hard limit for the user; a week picked by the user or Claude over budget is refused with a reason. |
+| Breakfasts (3 meals a day) | **two breakfasts alternating**; a savoury main dish if no breakfast template fits | Breakfast is a habit; a narrow diet still gets a breakfast. |
+
 ## Quick plan (free weekly plan, no AI)
 
 | Choice | Value | Why |
 |---|---|---|
-| Repeats | never the same dinner two days running, **at most twice a week** | Shared ingredients keep the basket cheap, but eating the same dish 3+ times a week hurts adherence. |
 | Lunch | yesterday's dinner | Batch cooking: one cooking session a day. |

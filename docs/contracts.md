@@ -9,7 +9,7 @@ Changing a contract = a PR that only changes `packages/contracts/` and this file
 | Seam | Provided by | Used by | Until it's merged, the user… |
 |---|---|---|---|
 | `CurrentUser` + `AuthGuard` | crew | everyone | gets the seeded dev user (`DEV_USER_ID` in `.env`) from platform's dev guard |
-| `EnginePort` | plan | platform (public API, MCP) | uses `FakeEngine` (`apps/api/src/platform/fake-engine.ts`, sample data from the prototype), bound in `PlanModule` |
+| `EnginePort` | plan | platform (public API, MCP) | merged: `PlanEngine` (`apps/api/src/plan/plan-engine.ts`) is bound to `ENGINE_PORT` in `PlanModule` |
 | `ActivityEvent` (event bus) | plan | crew (feed, notifications) | emits fake events from a dev endpoint on their side |
 | `UserDataProvider` (GDPR) | each pillar | platform (export, deletion) | aggregates whatever providers are registered |
 | `SettingsSection` (web) | plan, platform | crew (Settings page) | shows only crew's own sections |
@@ -51,7 +51,7 @@ export interface WeekReview {
 }
 
 export interface RecipeFilter { maxMinutes?: number; diet?: string; exclude?: string[] }
-export interface RecipeSummary { id: string; name: string; minutes: number; costPerPortionEur: number; hasPhoto: boolean }
+export interface RecipeSummary { id: string; name: string; subtitle: string; minutes: number; tags: string[]; costPerPortionEur: number; hasPhoto: boolean }
 
 export interface WeekMealPlanInput { weekStart: ISODate; dinners: string[]; lunchRule: 'yesterday_dinner' | 'same_as_dinner' | 'explicit'; lunches?: string[] }
 export interface WeekMealPlanResult { saved: boolean; dailyKcal: number; dailyProteinG: number; basketEur: number; refused?: string }
@@ -68,7 +68,7 @@ export interface ShoppingList { weekStart: ISODate; budgetEur: number; store: st
 export interface EnginePort {
   getTodayPlan(userId: string, date: ISODate): Promise<TodayPlan>;
   getWeekReview(userId: string, weekStart: ISODate): Promise<WeekReview>;
-  listRecipes(filter: RecipeFilter): Promise<RecipeSummary[]>;
+  listRecipes(userId: string, filter: RecipeFilter): Promise<RecipeSummary[]>; // dishes generated for this user, best first
   setWeekMealPlan(userId: string, input: WeekMealPlanInput): Promise<WeekMealPlanResult>;
   proposeChanges(userId: string, changes: ProposedChange[]): Promise<ChangeResult[]>;
   getShoppingList(userId: string, weekStart: ISODate): Promise<ShoppingList>;
@@ -76,7 +76,7 @@ export interface EnginePort {
   logWeight(userId: string, date: ISODate, kg: number): Promise<void>;
   addContextNote(userId: string, text: string, source: 'chat' | 'mcp'): Promise<void>;
 }
-// NestJS injection token: ENGINE_PORT. Plan binds the real one; platform binds FakeEngine until then.
+// NestJS injection token: ENGINE_PORT. Plan binds PlanEngine to it in PlanModule.
 
 // ---------- plan → crew: activity events ----------
 export type ActivityKind = 'workout_done' | 'workout_missed' | 'meals_on_target' | 'meals_off_target' | 'steps_target_hit' | 'phase_changed' | 'week_plan_ready';

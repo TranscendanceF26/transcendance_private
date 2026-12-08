@@ -8,4 +8,5 @@ model User {
   createdAt   DateTime @default(now())
 
   // back-relations (one line per pillar):
+  profile Profile? // plan
 }
