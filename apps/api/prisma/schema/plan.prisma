@@ -445,7 +445,7 @@ model SetLog {
   done       Boolean  @default(true)
   doneAt     DateTime @default(now())
 
-  @@index([workoutId])
+  @@unique([workoutId, exerciseId, setNo])
   @@map("set_logs")
 }
 

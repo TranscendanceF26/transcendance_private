@@ -1,13 +1,15 @@
 // Owned by plan. The plan API: onboarding, today, logs, meals (planned by Claude, or by the generator), groceries, review, changes.
 // Every route goes through PlanEngine (the real EnginePort), so the web app, the coach chat and the MCP server agree.
-import { Body, Controller, Get, HttpCode, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { z } from 'zod';
 import {
-  fatigueInput, isoDate, logStepsInput, logWeightInput, onboardingInput, pickWeekInput, rateDishInput, swapDishInput, weekMealPlanInput, type CurrentUser, type ProposedChange,
+  finishWorkoutInput, fatigueInput, isoDate, logSetInput, logStepsInput, markMealInput, progressQuery, skipWorkoutInput, logWeightInput, onboardingInput, pickWeekInput, rateDishInput, swapDishInput, weekMealPlanInput, type CurrentUser, type ProposedChange,
 } from '@stepzero/contracts';
 import { CurrentUserParam } from '../auth/current-user.decorator';
 import { today } from './dates';
 import { PlanEngine } from './plan-engine';
+import { progressCsv, progressRange } from './progress';
+import { PlanTracking } from './tracking';
 import { parse } from './validate';
 
 const week = z.object({ week: isoDate.optional() });
@@ -21,7 +23,7 @@ const proposedChange = z.discriminatedUnion('kind', [
 
 @Controller('plan')
 export class PlanController {
-  constructor(private readonly engine: PlanEngine) {}
+  constructor(private readonly engine: PlanEngine, private readonly tracking: PlanTracking) {}
 
   @Post('onboarding')
   onboarding(@CurrentUserParam() u: CurrentUser, @Body() body: unknown) {
@@ -67,6 +69,68 @@ export class PlanController {
   @HttpCode(200)
   decide(@CurrentUserParam() u: CurrentUser) {
     return this.engine.runDailyDecision(u.id);
+  }
+
+  // ---------- trainings ----------
+
+  @Get('workouts')
+  trainingWeek(@CurrentUserParam() u: CurrentUser, @Query() q: unknown) {
+    return this.tracking.trainingWeek(u.id, parse(week, q).week ?? today());
+  }
+
+  /** The workout of a day (created with its progression the first time); null on a rest day. */
+  @Get('workouts/day/:date')
+  workoutOn(@CurrentUserParam() u: CurrentUser, @Param('date') date: string) {
+    return this.tracking.workoutOn(u.id, parse(isoDate, date));
+  }
+
+  @Get('workouts/:id')
+  workout(@CurrentUserParam() u: CurrentUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.tracking.detail(u.id, id);
+  }
+
+  @Post('workouts/:id/sets')
+  @HttpCode(200)
+  logSet(@CurrentUserParam() u: CurrentUser, @Param('id', ParseUUIDPipe) id: string, @Body() body: unknown) {
+    return this.tracking.logSet(u.id, id, parse(logSetInput, body));
+  }
+
+  @Post('workouts/:id/finish')
+  @HttpCode(200)
+  finish(@CurrentUserParam() u: CurrentUser, @Param('id', ParseUUIDPipe) id: string, @Body() body: unknown) {
+    return this.tracking.finish(u.id, id, parse(finishWorkoutInput, body ?? {}));
+  }
+
+  @Post('workouts/:id/skip')
+  @HttpCode(200)
+  skip(@CurrentUserParam() u: CurrentUser, @Param('id', ParseUUIDPipe) id: string, @Body() body: unknown) {
+    return this.tracking.skip(u.id, id, parse(skipWorkoutInput, body ?? {}).reason);
+  }
+
+  // ---------- meals ----------
+
+  /** Eaten or skipped (with why). */
+  @Post('meals/mark')
+  @HttpCode(200)
+  markMeal(@CurrentUserParam() u: CurrentUser, @Body() body: unknown) {
+    const i = parse(markMealInput, body);
+    return this.tracking.markMeal(u.id, i.date, i.slot, i.eaten, i.reason);
+  }
+
+  // ---------- My data ----------
+
+  @Get('progress')
+  progress(@CurrentUserParam() u: CurrentUser, @Query() q: unknown) {
+    const i = parse(progressQuery, q), r = progressRange(i.from, i.to);
+    return this.engine.getProgress(u.id, r.from, r.to);
+  }
+
+  @Get('progress/export')
+  @Header('Content-Type', 'text/csv; charset=utf-8')
+  @Header('Content-Disposition', 'attachment; filename="stepzero-data.csv"')
+  async exportProgress(@CurrentUserParam() u: CurrentUser, @Query() q: unknown) {
+    const i = parse(progressQuery, q), r = progressRange(i.from, i.to);
+    return progressCsv(await this.engine.getProgress(u.id, r.from, r.to));
   }
 
   @Get('menu')

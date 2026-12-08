@@ -171,8 +171,9 @@ Our backend exposes a remote **MCP server** (`https://<domain>/mcp`, streamable 
 | `get_week_meal_plan(week)` | 7-day plan |
 | `get_meal_brief(week)` | what Claude needs to plan the meals: kcal and protein per meal, diet, allergies, dislikes, time, budget, store, recent dishes, ratings, feedback, how to fill `set_week_meal_plan` |
 | `get_shopping_list(week)` | the week's products with EAN, packaging, packs to buy and price, against the **user's weekly budget** and store |
-| `log_steps(date, steps)` / `log_weight(date, kg)` / `log_workout(...)` | daily logs |
-| `get_progress(range)` | weight trend, adherence, phase, recent engine decisions |
+| `log_steps(date, steps)` / `log_weight(date, kg)` | daily logs |
+| `mark_meal(date, slot, eaten, reason)` / `skip_workout(id, reason)` | what really happened; sets are logged in the Workout card |
+| `get_progress(from, to)` | KPIs, weight and its 7-day trend, steps, calories target vs eaten, workouts, the phase journey, the engine's decisions with reasons |
 | `add_context_note(text)` | same effect as the in-app AI chat |
 | `get_week_review(week)` | what happened: workouts done/missed, pain and notes, skipped meals and why, hunger notes, weight trend, steps, money spent |
 | `list_recipes(filters)` | the recipe library (max time, diet, exclusions), with cost per portion |

@@ -95,7 +95,10 @@ export interface EnginePort {
   logSteps(userId: string, date: ISODate, steps: number): Promise<void>;
   logWeight(userId: string, date: ISODate, kg: number): Promise<void>;
   addContextNote(userId: string, text: string, source: 'chat' | 'mcp'): Promise<void>;
+  getProgress(userId: string, from: ISODate, to: ISODate): Promise<Progress>; // My data: KPIs, journey, daily series, decisions
 }
+// Tracking (plan's own routes, zod in packages/contracts/src/plan.ts): logSetInput, finishWorkoutInput, skipWorkoutInput,
+// markMealInput, progressQuery; WorkoutDetail, WorkoutResult (what changes next time), TrainingWeek, Progress.
 // NestJS injection token: ENGINE_PORT. Plan binds PlanEngine to it in PlanModule.
 
 // ---------- plan → crew: activity events ----------

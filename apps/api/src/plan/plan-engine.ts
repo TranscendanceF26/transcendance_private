@@ -16,6 +16,8 @@ import type { Prisma } from '../generated/prisma/client';
 import { addDays, iso, mondayOf, toDate, today, weekDays, weekday } from './dates';
 import { bodyOf, onboardingRecords } from './onboarding';
 import { ShopProducts, toIngredient, type Problem } from './shop-products';
+import { Activity } from './activity';
+import { buildProgress } from './progress';
 
 const SLOTS = { 1: ['dinner'], 2: ['lunch', 'dinner'], 3: ['breakfast', 'lunch', 'dinner'] } as const;
 type Slot = 'breakfast' | 'lunch' | 'dinner';
@@ -33,12 +35,14 @@ const slotTargets = (day: MealTarget, mealsPerDay: 1 | 2 | 3): Record<Slot, Meal
   const t = mealTargets(day, mealsPerDay);
   return { breakfast: t[0]!, lunch: t[t.length - 2] ?? t[0]!, dinner: t[t.length - 1]! };
 };
-const GYM_ORDER = ['gym-u1', 'gym-l1', 'gym-u2', 'gym-l2', 'gym-fb'];
+export const GYM_ORDER = ['gym-u1', 'gym-l1', 'gym-u2', 'gym-l2', 'gym-fb'];
+/** Lower-body exercises progress by +5 kg, the rest by +2.5 kg. */
+export const isLower = (muscle: string | null) => /quad|hamstring|glute|calf|calves/i.test(muscle ?? '');
 const n = (x: unknown) => (x === null || x === undefined ? null : Number(x));
 
 @Injectable()
 export class PlanEngine implements EnginePort {
-  constructor(private readonly db: PrismaService, private readonly shop: ShopProducts) {}
+  constructor(private readonly db: PrismaService, private readonly shop: ShopProducts, private readonly activity: Activity) {}
 
   // ---------- loading ----------
 
@@ -310,6 +314,8 @@ export class PlanEngine implements EnginePort {
           ingredients: { create: m.portion.items.filter((i) => i.grams > 0).map((i) => ({ ingredientId: i.ingredientId, grams: i.grams })) },
         } });
     });
+    // The week the engine fills on its own (opening the app) isn't news; a week the user or their Claude planned is.
+    if (pickedBy !== 'engine') this.activity.emit(userId, 'week_plan_ready', "planned the week's meals");
   }
 
   /** Stores a dish and its items (one portion as written): resizing later reads them back. */
@@ -385,7 +391,7 @@ export class PlanEngine implements EnginePort {
   // ---------- training ----------
 
   /** The workout of the day: created from the program the first time it's asked for, with progression from last time. */
-  private async workoutFor(userId: string, date: string, trainingDays: number[]): Promise<TodayPlan['workout']> {
+  async workoutFor(userId: string, date: string, trainingDays: number[]): Promise<TodayPlan['workout']> {
     let w = await this.db.workout.findFirst({ where: { userId, date: toDate(date) }, include: { exercises: { include: { exercise: true }, orderBy: { order: 'asc' } } } });
     if (!w) {
       const k = trainingDays.indexOf(weekday(date));
@@ -399,7 +405,7 @@ export class PlanEngine implements EnginePort {
         let load = n(x.loadKg), repsMin = prescription.repsMin;
         if (last) {
           const ex = await this.db.exercise.findUnique({ where: { id: x.exerciseId } });
-          const lower = /quad|hamstring|glute|calf|calves/i.test(ex?.muscle ?? '');
+          const lower = isLower(ex?.muscle ?? null);
           const sets = last.workout.sets.filter((s) => s.exerciseId === x.exerciseId).map((s) => ({ reps: s.repsDone ?? 0, loadKg: n(s.loadDone) ?? 0, rir: s.rir, done: s.done }));
           const next = nextSession({ ...prescription, body: lower ? 'lower' : 'upper', loadKg: n(last.loadKg) ?? 0, repsMin: last.repsMin, repsMax: last.repsMax }, sets.length ? sets : null);
           load = n(last.loadKg) === null ? null : next.loadKg;
@@ -421,8 +427,11 @@ export class PlanEngine implements EnginePort {
   // ---------- logs ----------
 
   async logSteps(userId: string, date: string, steps: number): Promise<void> {
-    await this.profile(userId);
+    const p = await this.profile(userId);
+    const before = await this.db.dailyLog.findUnique({ where: { userId_date: { userId, date: toDate(date) } } });
     await this.db.dailyLog.upsert({ where: { userId_date: { userId, date: toDate(date) } }, update: { steps }, create: { userId, date: toDate(date), steps } });
+    // Once a day, when the day's steps first reach the daily cap.
+    if (steps >= p.stepCap && (before?.steps ?? 0) < p.stepCap) this.activity.emit(userId, 'steps_target_hit', 'hit the step target');
   }
 
   async logWeight(userId: string, date: string, kg: number): Promise<void> {
@@ -433,6 +442,12 @@ export class PlanEngine implements EnginePort {
   async logFatigue(userId: string, date: string, signals: string[]) {
     await this.profile(userId);
     await this.db.dailyLog.upsert({ where: { userId_date: { userId, date: toDate(date) } }, update: { fatigue: signals }, create: { userId, date: toDate(date), fatigue: signals } });
+  }
+
+  /** My data. */
+  async getProgress(userId: string, from: string, to: string) {
+    await this.profile(userId);
+    return buildProgress(this.db, userId, from, to);
   }
 
   async addContextNote(userId: string, text: string, source: 'chat' | 'mcp'): Promise<void> {
@@ -471,6 +486,8 @@ export class PlanEngine implements EnginePort {
       if (d.phase !== phase.phase) {
         await tx.phase.update({ where: { id: phase.id }, data: { endedAt: new Date() } });
         await tx.phase.create({ data: { userId, phase: d.phase, maintenanceKcal: d.maintenanceKcal } });
+        // The phase's name says what the user is working on (fat loss…): friends only learn that a new phase started.
+        this.activity.emit(userId, 'phase_changed', 'started a new phase of the plan');
       } else if (d.maintenanceKcal !== phase.maintenanceKcal) {
         await tx.phase.update({ where: { id: phase.id }, data: { maintenanceKcal: d.maintenanceKcal } });
       }
