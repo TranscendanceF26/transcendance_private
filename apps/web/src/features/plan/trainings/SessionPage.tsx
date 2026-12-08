@@ -2,6 +2,8 @@
 // the rest timer, or the no-excuse player (rounds of work and rest on a ring timer). Finishing shows what changes next time.
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
+import { CoachButton } from '../coach/CoachDrawer';
+import { workoutRef } from '../coach/format';
 import type { WorkoutDetail, WorkoutResult } from '@stepzero/contracts';
 import { Button } from '../../../ui/controls';
 import { errorText } from '../api';
@@ -49,6 +51,7 @@ function Hero({ w }: { w: WorkoutDetail }) {
         <span aria-hidden className="display pointer-events-none absolute -right-2 -top-4 select-none text-8xl text-transparent [-webkit-text-stroke:1px_var(--color-line)]">{gym ? 'GYM' : 'NO EXCUSE'}</span>
         <span className="label relative">{gym ? 'Gym workout' : 'No-excuse · anywhere'} · {dayLabel(w.date)}</span>
         <h1 tabIndex={-1} className="display relative mt-2 text-[clamp(26px,4vw,40px)] leading-none">{w.name}</h1>
+        <div className="relative mt-4"><CoachButton thread="workout" refId={workoutRef(w.date, w.type)} about={`${w.name} · ${dayLabel(w.date)}`} /></div>
       </div>
       <dl className="mt-4 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_minmax(0,1fr)]">
         <dt className="label pt-0.5">Duration</dt><dd>About {minutes(w)} min</dd>

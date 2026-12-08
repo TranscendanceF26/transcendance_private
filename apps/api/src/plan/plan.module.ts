@@ -3,6 +3,8 @@
 import { Module } from '@nestjs/common';
 import { ENGINE_PORT } from '@stepzero/contracts';
 import { Activity } from './activity';
+import { Coach } from './coach';
+import { ClaudeCoachLlm, CoachLlm } from './coach-llm';
 import { Nightly } from './nightly';
 import { OpenFoodFacts } from './open-food-facts';
 import { PlanController } from './plan.controller';
@@ -13,7 +15,7 @@ import { PlanTracking } from './tracking';
 
 @Module({
   controllers: [PlanController],
-  providers: [PlanEngine, PlanTracking, ShopProducts, OpenFoodFacts, Activity, PlanUserData, { provide: ENGINE_PORT, useExisting: PlanEngine }, Nightly],
+  providers: [Coach, { provide: CoachLlm, useClass: ClaudeCoachLlm }, PlanEngine, PlanTracking, ShopProducts, OpenFoodFacts, Activity, PlanUserData, { provide: ENGINE_PORT, useExisting: PlanEngine }, Nightly],
   // PlanUserData: plan's GDPR provider, for platform's export and deletion.
   exports: [ENGINE_PORT, PlanUserData],
 })

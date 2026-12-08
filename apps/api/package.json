@@ -15,6 +15,7 @@
     "test:db": "vitest run test/"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
     "@nestjs/common": "^12.6.3",
     "@nestjs/core": "^12.6.3",
     "@nestjs/event-emitter": "^12.0.3",
@@ -24,7 +25,6 @@
     "@prisma/client": "7.10.1",
     "@stepzero/contracts": "workspace:*",
     "@stepzero/engine": "workspace:*",
-    "argon2": "^0.45.2",
     "dotenv": "^18.0.10",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",

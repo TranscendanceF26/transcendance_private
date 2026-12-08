@@ -324,6 +324,25 @@ export const phaseGoalInput = z.object({ reached: z.boolean() });
 export const logStepsInput = z.object({ date: isoDate, steps: z.number().int().min(0).max(100_000) });
 export const logWeightInput = z.object({ date: isoDate, kg: z.number().min(30).max(300) });
 
+// ---------- Ask the coach ----------
+
+/** A chat thread is about one workout ("YYYY-MM-DD:gym" or ":no_excuse") or one meal ("YYYY-MM-DD:dinner"): the refId. */
+export const coachThread = z.enum(['workout', 'meal']);
+export type CoachThread = z.infer<typeof coachThread>;
+export const coachAsk = z.object({ thread: coachThread, refId: z.string().min(1).max(80), message: z.string().trim().min(1).max(1000) });
+export type CoachAsk = z.infer<typeof coachAsk>;
+export const COACH_NOTE_TYPES = ['injury', 'meal_feedback', 'schedule', 'free_text'] as const;
+
+export interface CoachMessage { id: string; role: 'user' | 'assistant'; content: string; at: string }
+export interface CoachHistory { messages: CoachMessage[]; /** messages left today */ left: number; limit: number; /** false when the server has no Claude API key */ available: boolean }
+/** What the chat streams (Server-Sent Events, one JSON object per `data:` line). */
+export type CoachEvent =
+  | { type: 'text'; text: string }
+  | { type: 'note'; noteType: string; text: string }
+  | { type: 'changes'; results: ChangeResult[] }
+  | { type: 'done'; left: number }
+  | { type: 'error'; code: 'unavailable' | 'busy' | 'failed'; message: string };
+
 export interface EnginePort {
   getTodayPlan(userId: string, date: ISODate): Promise<TodayPlan>;
   getWeekReview(userId: string, weekStart: ISODate): Promise<WeekReview>;
