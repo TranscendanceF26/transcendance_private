@@ -2,12 +2,11 @@
 // offers the gym workout and the no-excuse session (time-based, anywhere); the program's own comes first. A rest day
 // offers recovery and an optional no-excuse session.
 import { Link, useSearchParams } from 'react-router';
-import type { TrainingWeek, WorkoutDetail } from '@stepzero/contracts';
+import type { WorkoutDetail } from '@stepzero/contracts';
 import { PageTitle } from '../../ui/PageTitle';
+import { WeekStrip } from '../../ui/WeekStrip';
 import { useTrainingWeek, useWorkoutDay, type WorkoutType } from './trainings/api';
 import { addDays, dayLabel, isoDay, minutes, mondayOf } from './trainings/format';
-
-type Day = TrainingWeek['days'][number];
 
 export function TrainingsPage() {
   const [params, setParams] = useSearchParams();
@@ -30,9 +29,11 @@ export function TrainingsPage() {
         </div>
       </div>
 
-      <ol className="mt-4 grid grid-cols-7 gap-1" aria-label="Week">
-        {(week.data?.days ?? []).map((d) => <DayButton key={d.date} d={d} on={d.date === day} today={d.date === today} onPick={() => pick(d.date)} />)}
-      </ol>
+      <WeekStrip label="Week" value={day} today={today} onPick={pick} days={(week.data?.days ?? []).map((d) => ({
+        date: d.date, weekday: dayLabel(d.date).slice(0, 3), missed: d.status === 'missed',
+        mark: d.status === 'done' ? '✓' : d.status === 'missed' ? '✕' : d.rest ? '' : '•',
+        label: `${dayLabel(d.date)}: ${d.rest && !d.workoutId ? 'rest day' : `${d.name}, ${d.status === 'planned' ? 'planned' : d.status}`}`,
+      }))} />
 
       {week.isError && <p role="alert" className="mt-6 text-warn">Your week couldn't be loaded. Reload the page to try again.</p>}
       {info && (
@@ -48,21 +49,6 @@ export function TrainingsPage() {
         </div>
       )}
     </>
-  );
-}
-
-function DayButton({ d, on, today, onPick }: { d: Day; on: boolean; today: boolean; onPick: () => void }) {
-  const mark = d.status === 'done' ? '✓' : d.status === 'missed' ? '✕' : d.rest ? '' : '•';
-  return (
-    <li>
-      <button type="button" onClick={onPick} aria-pressed={on} aria-current={today ? 'date' : undefined}
-        aria-label={`${dayLabel(d.date)}: ${d.rest && !d.workoutId ? 'rest day' : `${d.name}, ${d.status === 'planned' ? 'planned' : d.status}`}`}
-        className={`flex w-full flex-col items-center gap-0.5 border px-1 py-2 text-xs ${on ? 'border-ink bg-ink text-ground' : 'border-line bg-surface hover:border-ink/50'}`}>
-        <span className="font-semibold uppercase">{dayLabel(d.date).slice(0, 3)}</span>
-        <b className="display text-lg leading-none">{Number(d.date.slice(8))}</b>
-        <span aria-hidden className={`h-4 ${d.status === 'missed' && !on ? 'text-warn' : ''}`}>{mark}</span>
-      </button>
-    </li>
   );
 }
 

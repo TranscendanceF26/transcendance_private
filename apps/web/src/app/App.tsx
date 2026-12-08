@@ -1,6 +1,7 @@
 // Owned by platform.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router';
+import { ToastProvider } from '../ui/Toast';
 import { Shell } from './Shell';
 import { routes } from './routes';
 
@@ -21,7 +22,9 @@ const router = createBrowserRouter([
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <ToastProvider>
+        <RouterProvider router={router} />
+      </ToastProvider>
     </QueryClientProvider>
   );
 }

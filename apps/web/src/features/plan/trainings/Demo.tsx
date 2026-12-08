@@ -1,28 +1,20 @@
 // Owned by plan. "How to" for one exercise: the demo clip (AI-generated, checked by a teammate) with slow motion, or the
-// cue alone when there is no clip yet. A native <dialog>: Escape closes it, focus comes back to the button.
+// cue alone when there is no clip yet. The ui/ Dialog: Escape closes it, focus comes back to the button.
 import { useEffect, useRef, useState } from 'react';
-import { Button } from '../../../ui/controls';
+import { Button } from '../../../ui/Button';
+import { Dialog } from '../../../ui/Dialog';
 
 export interface DemoOf { name: string; muscle: string | null; cue: string | null; videoUrl: string | null }
 
 export function Demo({ ex, onClose }: { ex: DemoOf | null; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null), video = useRef<HTMLVideoElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
   const [slow, setSlow] = useState(false);
-  useEffect(() => {
-    const d = ref.current;
-    if (ex && d && !d.open) { setSlow(false); d.showModal(); }
-    if (!ex && d?.open) d.close();
-  }, [ex]);
+  useEffect(() => { setSlow(false); }, [ex]);
   useEffect(() => { if (video.current) video.current.playbackRate = slow ? 0.5 : 1; }, [slow, ex]);
   return (
-    <dialog ref={ref} onClose={onClose} aria-labelledby="demo-title"
-      className="m-auto w-[min(640px,calc(100vw-24px))] border border-line bg-surface p-5 text-ink backdrop:bg-black/75">
+    <Dialog open={ex !== null} onClose={onClose} kicker="How to" title={ex?.name ?? ''}>
       {ex && (
         <>
-          <div className="flex items-start justify-between gap-3">
-            <div><span className="label">How to</span><h2 id="demo-title" className="display mt-1.5 text-xl">{ex.name}</h2></div>
-            <Button onClick={onClose}>Close</Button>
-          </div>
           {ex.videoUrl ? (
             <>
               <div className="relative mt-4 aspect-video overflow-hidden bg-black">
@@ -44,7 +36,7 @@ export function Demo({ ex, onClose }: { ex: DemoOf | null; onClose: () => void }
           </div>
         </>
       )}
-    </dialog>
+    </Dialog>
   );
 }
 
