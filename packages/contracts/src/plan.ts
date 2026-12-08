@@ -10,7 +10,7 @@ export interface PlannedMeal { slot: 'breakfast' | 'lunch' | 'dinner'; recipeId:
 export interface TodayPlan {
   date: ISODate;
   targets: { kcal: number; proteinG: number; fatG: number; carbsG: number; fibreG: number; steps: number };
-  workout: { id: string; type: 'gym' | 'no_excuse'; name: string; exercises: PlannedExercise[] } | null;
+  workout: { id: string | null; type: 'gym' | 'no_excuse'; name: string; exercises: PlannedExercise[] } | null; // id null: a future day's preview
   meals: PlannedMeal[];
 }
 
@@ -230,15 +230,32 @@ export const finishWorkoutInput = z.object({ note: z.string().max(300).optional(
 export const skipWorkoutInput = z.object({ reason: z.string().max(300).optional() });
 export const markMealInput = z.object({ date: isoDate, slot: z.enum(['breakfast', 'lunch', 'dinner']), eaten: z.boolean(), reason: z.string().max(300).optional() });
 
-/** A workout with what was logged so far. */
+export const workoutType = z.enum(['gym', 'no_excuse']);
+export const workoutDayQuery = z.object({ type: workoutType.optional() });
+
+/** A workout with what was logged so far. id is null for a future day: a preview, created on the day with the latest results. */
 export interface WorkoutDetail {
-  id: string; date: ISODate; type: 'gym' | 'no_excuse'; name: string; status: 'planned' | 'done' | 'missed'; note: string | null;
-  exercises: (PlannedExercise & { logged: { setNo: number; repsDone: number | null; loadKg: number | null; rir: number | null }[] })[];
+  id: string | null; date: ISODate; type: 'gym' | 'no_excuse'; name: string; status: 'planned' | 'done' | 'missed'; note: string | null;
+  /** No-excuse: rounds of the circuit, and the "felt easy?" answer once finished. */
+  rounds: number | null; feltEasy: boolean | null;
+  exercises: (PlannedExercise & {
+    /** No-excuse: seconds of work (restS is then the rest after it). */
+    workS: number | null; muscle: string | null; cue: string | null; videoUrl: string | null;
+    logged: { setNo: number; repsDone: number | null; loadKg: number | null; rir: number | null }[];
+    /** The sets of the last workout with this exercise. */
+    lastTime: { date: ISODate; sets: { reps: number | null; loadKg: number | null }[] } | null;
+  })[];
 }
-/** What finishing a workout changes for next time, per exercise (the double progression). */
+/** What finishing a workout changes for next time, per exercise (the double progression; seconds of work for no-excuse). */
 export interface WorkoutResult { workoutId: string; status: 'done'; next: { exerciseId: string; name: string; loadKg: number | null; repsTarget: number; change: 'load_up' | 'same_load' | 'more_reps'; reason: string }[] }
-/** The training week: one row per training day. A day's workout is created the first time it is opened (so progression uses the latest results). */
-export interface TrainingWeek { weekStart: ISODate; days: { date: ISODate; name: string; workoutId: string | null; status: 'planned' | 'done' | 'missed' }[] }
+/**
+ * The training week, Monday to Sunday. A training day follows the program (gym, or no-excuse when the user trains at
+ * home); a rest day can still have an optional no-excuse session. A day's workout is created the first time it is opened.
+ */
+export interface TrainingWeek {
+  weekStart: ISODate;
+  days: { date: ISODate; rest: boolean; type: 'gym' | 'no_excuse' | null; name: string; workoutId: string | null; status: 'planned' | 'done' | 'missed' }[];
+}
 
 // ---------- My data ----------
 

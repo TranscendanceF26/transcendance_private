@@ -6,7 +6,7 @@ import { nextInterval, nextSession } from '@stepzero/engine';
 import { PrismaService } from '../platform/prisma.service';
 import { Activity } from './activity';
 import { addDays, iso, mondayOf, toDate, today, weekDays } from './dates';
-import { GYM_ORDER, PlanEngine, isLower } from './plan-engine';
+import { PlanEngine, WORKOUT_INCLUDE, defaultType, isLower, templateFor, toDraft, type WorkoutDraft } from './plan-engine';
 
 const n = (x: unknown) => (x === null || x === undefined ? null : Number(x));
 type Slot = 'breakfast' | 'lunch' | 'dinner';
@@ -17,40 +17,57 @@ export class PlanTracking {
 
   // ---------- workouts ----------
 
-  /** The training week for My trainings. Workouts are created when opened, so their loads use the latest results. */
+  /** The training week for My trainings, Monday to Sunday. Workouts are created when opened, so their loads use the latest results. */
   async trainingWeek(userId: string, weekStart: string): Promise<TrainingWeek> {
     const p = await this.engine.profile(userId);
     const monday = mondayOf(weekStart);
     const [existing, templates] = await Promise.all([
       this.db.workout.findMany({ where: { userId, date: { gte: toDate(monday), lte: toDate(addDays(monday, 6)) } } }),
-      this.db.workoutTemplate.findMany({ where: { id: { in: GYM_ORDER } }, select: { id: true, name: true } }),
+      this.db.workoutTemplate.findMany({ select: { id: true, name: true } }),
     ]);
-    const days = [...p.trainingDays].sort((a, b) => a - b).map((wd) => {
-      const date = weekDays(monday)[wd]!, w = existing.find((x) => iso(x.date) === date);
-      const k = p.trainingDays.indexOf(wd);
-      return { date, name: w?.name ?? templates.find((t) => t.id === GYM_ORDER[k % GYM_ORDER.length])?.name ?? 'Workout', workoutId: w?.id ?? null, status: w?.status ?? 'planned' };
+    const days = weekDays(monday).map((date) => {
+      const def = defaultType(p, date), ws = existing.filter((x) => iso(x.date) === date);
+      // The session that counts: the one done, else the program's, else an optional one already opened.
+      const w = ws.find((x) => x.status === 'done') ?? ws.find((x) => x.type === def) ?? ws.find((x) => x.status === 'missed') ?? ws[0];
+      const tpl = def && templateFor(p, date, def);
+      return {
+        date, rest: def === null, type: w?.type ?? def, workoutId: w?.id ?? null, status: w?.status ?? 'planned',
+        name: w?.name ?? (tpl ? templates.find((t) => t.id === tpl)?.name : null) ?? 'Rest',
+      };
     });
     return { weekStart: monday, days };
   }
 
-  /** The workout of a day, created with its progression the first time. null on a rest day. */
-  async workoutOn(userId: string, date: string): Promise<WorkoutDetail | null> {
+  /** The workout of a day (by default the program's type), created with its progression the first time. null on a rest day. */
+  async workoutOn(userId: string, date: string, type?: 'gym' | 'no_excuse'): Promise<WorkoutDetail | null> {
     const p = await this.engine.profile(userId);
-    const w = await this.engine.workoutFor(userId, date, p.trainingDays);
-    return w ? this.detail(userId, w.id) : null;
+    const w = await this.engine.workoutFor(userId, date, p, type);
+    return w && this.toDetail(userId, w);
   }
 
   async detail(userId: string, workoutId: string): Promise<WorkoutDetail> {
-    const w = await this.db.workout.findFirst({
-      where: { id: workoutId, userId },
-      include: { exercises: { include: { exercise: true }, orderBy: { order: 'asc' } }, sets: { orderBy: { setNo: 'asc' } } },
-    });
+    const w = await this.db.workout.findFirst({ where: { id: workoutId, userId }, include: WORKOUT_INCLUDE });
     if (!w) throw new NotFoundException('No such workout.');
+    return this.toDetail(userId, toDraft(w));
+  }
+
+  /** Adds what was logged and the last time each exercise was done. */
+  private async toDetail(userId: string, w: WorkoutDraft): Promise<WorkoutDetail> {
+    const before = await this.db.setLog.findMany({
+      where: { exerciseId: { in: w.exercises.map((e) => e.exerciseId) }, workout: { userId, date: { lt: toDate(w.date) } } },
+      include: { workout: { select: { date: true } } }, orderBy: [{ workout: { date: 'desc' } }, { setNo: 'asc' }], take: 300,
+    });
+    const lastTime = (exerciseId: string) => {
+      const mine = before.filter((s) => s.exerciseId === exerciseId), date = mine[0] && iso(mine[0].workout.date);
+      return date ? { date, sets: mine.filter((s) => iso(s.workout.date) === date).map((s) => ({ reps: s.repsDone, loadKg: n(s.loadDone) })) } : null;
+    };
     return {
-      id: w.id, date: iso(w.date), type: w.type, name: w.name, status: w.status, note: w.note,
+      id: w.id, date: w.date, type: w.type, name: w.name, status: w.status, note: w.note, rounds: w.rounds, feltEasy: w.feltEasy,
       exercises: w.exercises.map((e) => ({
-        exerciseId: e.exerciseId, name: e.exercise.name, sets: e.sets, repsMin: e.repsMin, repsMax: e.repsMax, loadKg: n(e.loadKg), restS: e.restS, rir: e.rir,
-        logged: w.sets.filter((s) => s.exerciseId === e.exerciseId).map((s) => ({ setNo: s.setNo, repsDone: s.repsDone, loadKg: n(s.loadDone), rir: s.rir })),
+        exerciseId: e.exerciseId, name: e.exercise.name, sets: e.sets, repsMin: e.repsMin, repsMax: e.repsMax, loadKg: e.loadKg, restS: e.restS, rir: e.rir,
+        workS: e.workS, muscle: e.exercise.muscle, cue: e.exercise.cue, videoUrl: e.exercise.videoUrl,
+        logged: w.sets.filter((s) => s.exerciseId === e.exerciseId).map((s) => ({ setNo: s.setNo, repsDone: s.repsDone, loadKg: s.loadKg, rir: s.rir })),
+        lastTime: lastTime(e.exerciseId),
       })),
     };
   }
@@ -76,7 +93,8 @@ export class PlanTracking {
   async finish(userId: string, workoutId: string, opts: { note?: string; easy?: boolean }): Promise<WorkoutResult> {
     const w = await this.db.workout.findFirst({ where: { id: workoutId, userId }, include: { exercises: { include: { exercise: true }, orderBy: { order: 'asc' } }, sets: true } });
     if (!w) throw new NotFoundException('No such workout.');
-    if (!w.sets.length) throw new BadRequestException('Log at least one set, or skip the workout.');
+    if (w.type === 'gym' && !w.sets.length) throw new BadRequestException('Log at least one set, or skip the workout.');
+    if (iso(w.date) > today()) throw new BadRequestException("This workout is in the future: do it on the day.");
     const next = w.exercises.map((e) => {
       const sets = w.sets.filter((s) => s.exerciseId === e.exerciseId).map((s) => ({ reps: s.repsDone ?? 0, loadKg: n(s.loadDone) ?? 0, rir: s.rir, done: s.done }));
       if (w.type === 'no_excuse') {
@@ -87,7 +105,7 @@ export class PlanTracking {
       const r = nextSession({ exerciseId: e.exerciseId, body: isLower(e.exercise.muscle) ? 'lower' : 'upper', sets: e.sets, repsMin: e.repsMin, repsMax: e.repsMax, loadKg: n(e.loadKg) ?? 0 }, sets.length ? sets : null);
       return { exerciseId: e.exerciseId, name: e.exercise.name, loadKg: n(e.loadKg) === null ? null : r.loadKg, repsTarget: r.repsTarget, change: r.change, reason: r.reason };
     });
-    await this.db.workout.update({ where: { id: w.id }, data: { status: 'done', ...(opts.note ? { note: opts.note } : {}) } });
+    await this.db.workout.update({ where: { id: w.id }, data: { status: 'done', ...(w.type === 'no_excuse' ? { feltEasy: opts.easy ?? false } : {}), ...(opts.note ? { note: opts.note } : {}) } });
     if (w.status !== 'done') this.activity.emit(userId, 'workout_done', `finished ${w.name}`, { ref: { workoutId: w.id } });
     return { workoutId: w.id, status: 'done', next };
   }
@@ -102,14 +120,32 @@ export class PlanTracking {
     return { ok: true };
   }
 
-  /** Nightly: past workouts still open are closed. Sets logged → done; nothing logged → missed (no progression). */
+  /**
+   * Nightly: past workouts still open are closed. Sets logged → done. Nothing logged → missed (no progression), once per
+   * training day; a session that was only opened (the other option of a day already done or skipped, or an optional
+   * rest-day session) is removed instead.
+   */
   async closePastWorkouts(date = today()) {
     const open = await this.db.workout.findMany({ where: { status: 'planned', date: { lt: toDate(date) } }, include: { _count: { select: { sets: true } } } });
-    for (const w of open) {
-      const done = w._count.sets > 0;
-      await this.db.workout.update({ where: { id: w.id }, data: { status: done ? 'done' : 'missed' } });
-      if (done) this.activity.emit(w.userId, 'workout_done', `finished ${w.name}`, { ref: { workoutId: w.id } });
-      else this.activity.emit(w.userId, 'workout_missed', `missed ${w.name}`, { isMiss: true, ref: { workoutId: w.id } });
+    const profiles = new Map((await this.db.profile.findMany({ where: { userId: { in: [...new Set(open.map((w) => w.userId))] } } })).map((p) => [p.userId, p]));
+    const missedDay = new Set<string>();
+    for (const w of open.sort((a, b) => a.type.localeCompare(b.type))) {
+      const day = iso(w.date), key = `${w.userId} ${day}`, p = profiles.get(w.userId);
+      if (w._count.sets > 0) {
+        await this.db.workout.update({ where: { id: w.id }, data: { status: 'done' } });
+        this.activity.emit(w.userId, 'workout_done', `finished ${w.name}`, { ref: { workoutId: w.id } });
+        continue;
+      }
+      const settled = await this.db.workout.count({ where: { userId: w.userId, date: w.date, id: { not: w.id }, OR: [{ status: { not: 'planned' } }, { sets: { some: {} } }] } });
+      const def = p ? defaultType(p, day) : w.type;
+      if (settled || missedDay.has(key) || def === null || (def !== w.type && open.some((x) => x.userId === w.userId && iso(x.date) === day && x.type === def))) {
+        await this.db.workout.delete({ where: { id: w.id } });
+        continue;
+      }
+      missedDay.add(key);
+      await this.db.workout.update({ where: { id: w.id }, data: { status: 'missed' } });
+      // Only last night's: an old day opened later is closed quietly, not news for friends.
+      if (day >= addDays(date, -1)) this.activity.emit(w.userId, 'workout_missed', `missed ${w.name}`, { isMiss: true, ref: { workoutId: w.id } });
     }
     return open.length;
   }

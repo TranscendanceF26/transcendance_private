@@ -20,6 +20,8 @@ function areasOf(name: string): string[] {
   if (/deadlift|row|squat|good morning|hip thrust/.test(n)) a.add('lower_back');
   if (/press|push-up|dip|raise|pull-up|pulldown|fly|pec deck/.test(n) && !/leg press/.test(n)) a.add('shoulder');
   if (/curl|extension|push-up|dip/.test(n) && !/leg/.test(n)) a.add('elbow');
+  if (/push-up|plank|burpee/.test(n)) a.add('wrist');
+  if (/hip thrust|lunge|split|deadlift|bridge/.test(n)) a.add('hip');
   return [...a];
 }
 
@@ -46,6 +48,13 @@ async function main() {
     const data = { name: e.name, muscle: e.muscle, compound: e.compound, home: e.home, areas: areasOf(e.name), cue: e.cue ?? null };
     await prisma.exercise.upsert({ where: { id: e.id }, update: data, create: { id: e.id, ...data } });
   }
+  // Demo clips (apps/web/public/video). DEFAULT: one clip per movement, shared by its left/right and gym/home variants.
+  const clips: [string, string, number][] = [
+    ['push-ups', '/video/push-ups.mp4', 5], ['decline-push-ups', '/video/push-ups.mp4', 5],
+    ['bulgarian-split-squat', '/video/bulgarian-split-squat.mp4', 5], ['bulgarian-split-squat-left', '/video/bulgarian-split-squat.mp4', 5], ['bulgarian-split-squat-right', '/video/bulgarian-split-squat.mp4', 5],
+  ];
+  await prisma.exerciseVideo.deleteMany({ where: { exerciseId: { in: clips.map((c) => c[0]) } } });
+  await prisma.exerciseVideo.createMany({ data: clips.map(([exerciseId, url, durationS]) => ({ exerciseId, url, durationS })) });
   for (const t of training.templates as { id: string; name: string; type: 'gym' | 'no_excuse'; focus: string | null; minutes: number; rounds?: number; exercises: TemplateRow[] }[]) {
     const data = { name: t.name, type: t.type, focus: t.focus, minutes: t.minutes, rounds: t.rounds ?? null };
     await prisma.workoutTemplate.upsert({ where: { id: t.id }, update: data, create: { id: t.id, ...data } });

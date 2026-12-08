@@ -6,6 +6,7 @@ import { MealsPage } from './MealsPage';
 import { OnboardingPage } from './onboarding/OnboardingPage';
 import { RequirePlan } from './RequirePlan';
 import { TrainingsPage } from './TrainingsPage';
+import { SessionPage } from './trainings/SessionPage';
 
 const needsPlan = (Page: ComponentType): ComponentType => () => <RequirePlan><Page /></RequirePlan>;
 
@@ -13,5 +14,6 @@ export const planRoutes: FeatureRoutes = [
   { path: '/data', element: needsPlan(DataPage), tab: { label: 'My data', order: 1 } },
   { path: '/meals', element: needsPlan(MealsPage), tab: { label: 'My meals', order: 2 } },
   { path: '/trainings', element: needsPlan(TrainingsPage), tab: { label: 'My trainings', order: 3 } },
+  { path: '/trainings/:date/:type', element: needsPlan(SessionPage) },
   { path: '/onboarding', element: OnboardingPage, bare: true },
 ];

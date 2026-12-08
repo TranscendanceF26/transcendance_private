@@ -5,7 +5,7 @@ import type {
   CartLine, ChangeResult, EnginePort, MealBrief, MenuDish, OnboardingInput, OnboardingResult, PickWeekInput, PlannedExercise, PlannedMeal, ProposedChange, RecipeFilter,
   RecipeSummary, ShoppingList, TodayPlan, WeekMealPlanInput, WeekMealPlanResult, WeekReview } from '@stepzero/contracts';
 import {
-  RULES, allowed, applyKcalChange, basket, decide, entryKcal, fromId, kcalFloor, macrosFor, mealTargets, nextSession, plannedJourney, planWeek, portion,
+  RULES, adaptSession, allowed, applyKcalChange, basket, decide, entryKcal, fromId, kcalFloor, macrosFor, mealTargets, nextInterval, nextSession, plannedJourney, planWeek, portion,
   rankDishes, recipeTags, stepsPerRemainingDay, swap, validateChange, weekMenu, weightTrend,
   type FoodPrefs, type GeneratedRecipe, type Goal, type Ingredient, type IngredientBook, type MealTarget, type MenuInput, type Phase as PhaseName,
   type Portion, type Recipe, type RecipeTag, type RecipeTemplate, type Role } from '@stepzero/engine';
@@ -34,6 +34,40 @@ const slotTargets = (day: MealTarget, mealsPerDay: 1 | 2 | 3): Record<Slot, Meal
   return { breakfast: t[0]!, lunch: t[t.length - 2] ?? t[0]!, dinner: t[t.length - 1]! };
 };
 export const GYM_ORDER = ['gym-u1', 'gym-l1', 'gym-u2', 'gym-l2', 'gym-fb'];
+/** The home (no-excuse) version of each gym day. A rest day's optional session is the full-body one. */
+export const HOME_OF: Record<string, string> = { 'gym-u1': 'home-u', 'gym-u2': 'home-u', 'gym-l1': 'home-l', 'gym-l2': 'home-l', 'gym-fb': 'home-f' };
+export type WorkoutType = 'gym' | 'no_excuse';
+/** What the profile says about a training day. */
+export type DayProgram = { trainingDays: number[]; place: string; pain: string[]; priorities: string[]; sessionMin: number };
+/** The day's program type: no-excuse for a user training at home, gym otherwise; null on a rest day. */
+export const defaultType = (p: DayProgram, date: string): WorkoutType | null =>
+  p.trainingDays.includes(weekday(date)) ? (p.place === 'home' ? 'no_excuse' : 'gym') : null;
+/** The template a day follows: the k-th training day of the week takes the k-th gym day of the rotation (or its home version). */
+export function templateFor(p: DayProgram, date: string, type: WorkoutType): string | null {
+  const k = [...p.trainingDays].sort((a, b) => a - b).indexOf(weekday(date));
+  if (k < 0) return type === 'no_excuse' ? 'home-f' : null;
+  const gym = GYM_ORDER[k % GYM_ORDER.length]!;
+  return type === 'gym' ? gym : HOME_OF[gym]!;
+}
+export const WORKOUT_INCLUDE = {
+  exercises: { include: { exercise: { include: { videos: true } } }, orderBy: { order: 'asc' } },
+  sets: { orderBy: { setNo: 'asc' } },
+} as const satisfies Prisma.WorkoutInclude;
+type ExerciseRow = { name: string; muscle: string | null; compound: boolean; cue: string | null; videos: { url: string }[] };
+const exerciseView = (e: ExerciseRow) => ({ name: e.name, muscle: e.muscle, compound: e.compound, cue: e.cue, videoUrl: e.videos[0]?.url ?? null });
+/** A workout as the API reads it: saved, or a future day's preview (id null). */
+export interface WorkoutDraft {
+  id: string | null; date: string; type: WorkoutType; name: string; status: 'planned' | 'done' | 'missed'; note: string | null; rounds: number | null; feltEasy: boolean | null;
+  exercises: { exerciseId: string; order: number; sets: number; repsMin: number; repsMax: number; loadKg: number | null; restS: number; rir: number; workS: number | null; exercise: ReturnType<typeof exerciseView> }[];
+  sets: { exerciseId: string; setNo: number; repsDone: number | null; loadKg: number | null; rir: number | null }[];
+}
+export function toDraft(w: Prisma.WorkoutGetPayload<{ include: typeof WORKOUT_INCLUDE }>): WorkoutDraft {
+  return {
+    id: w.id, date: iso(w.date), type: w.type, name: w.name, status: w.status, note: w.note, rounds: w.rounds, feltEasy: w.feltEasy,
+    exercises: w.exercises.map((e) => ({ exerciseId: e.exerciseId, order: e.order, sets: e.sets, repsMin: e.repsMin, repsMax: e.repsMax, loadKg: n(e.loadKg), restS: e.restS, rir: e.rir, workS: e.workS, exercise: exerciseView(e.exercise) })),
+    sets: w.sets.map((s) => ({ exerciseId: s.exerciseId, setNo: s.setNo, repsDone: s.repsDone, loadKg: n(s.loadDone), rir: s.rir })),
+  };
+}
 /** Lower-body exercises progress by +5 kg, the rest by +2.5 kg. */
 export const isLower = (muscle: string | null) => /quad|hamstring|glute|calf|calves/i.test(muscle ?? '');
 const n = (x: unknown) => (x === null || x === undefined ? null : Number(x));
@@ -140,7 +174,10 @@ export class PlanEngine implements EnginePort {
         kcal: t.kcal, proteinG: t.proteinG, fatG: t.fatG, carbsG: t.carbsG, fibreG: t.fibreG,
         steps: stepsPerRemainingDay(p.stepCap, stepsDone._sum.steps ?? 0, 7 - weekday(date)),
       },
-      workout: await this.workoutFor(userId, date, p.trainingDays),
+      workout: await this.workoutFor(userId, date, p).then((w) => w && {
+        id: w.id, type: w.type, name: w.name,
+        exercises: w.exercises.map((e): PlannedExercise => ({ exerciseId: e.exerciseId, name: e.exercise.name, sets: e.sets, repsMin: e.repsMin, repsMax: e.repsMax, loadKg: e.loadKg, restS: e.restS, rir: e.rir })),
+      }),
       meals: await this.mealsOn(userId, date),
     };
   }
@@ -411,38 +448,63 @@ export class PlanEngine implements EnginePort {
 
   // ---------- training ----------
 
-  /** The workout of the day: created from the program the first time it's asked for, with progression from last time. */
-  async workoutFor(userId: string, date: string, trainingDays: number[]): Promise<TodayPlan['workout']> {
-    let w = await this.db.workout.findFirst({ where: { userId, date: toDate(date) }, include: { exercises: { include: { exercise: true }, orderBy: { order: 'asc' } } } });
-    if (!w) {
-      const k = trainingDays.indexOf(weekday(date));
-      if (k < 0) return null;
-      const tpl = await this.db.workoutTemplate.findUnique({ where: { id: GYM_ORDER[k % GYM_ORDER.length]! }, include: { exercises: { orderBy: { order: 'asc' } } } });
-      if (!tpl) return null;
-      const rows = [];
-      for (const x of tpl.exercises) {
-        const prescription = { exerciseId: x.exerciseId, body: 'upper' as 'upper' | 'lower', sets: x.sets ?? 3, repsMin: x.repsMin ?? 8, repsMax: x.repsMax ?? 12, loadKg: n(x.loadKg) ?? 0 };
-        const last = await this.db.workoutExercise.findFirst({ where: { exerciseId: x.exerciseId, workout: { userId, date: { lt: toDate(date) } } }, orderBy: { workout: { date: 'desc' } }, include: { workout: { include: { sets: true } } } });
-        let load = n(x.loadKg), repsMin = prescription.repsMin;
-        if (last) {
-          const ex = await this.db.exercise.findUnique({ where: { id: x.exerciseId } });
-          const lower = isLower(ex?.muscle ?? null);
-          const sets = last.workout.sets.filter((s) => s.exerciseId === x.exerciseId).map((s) => ({ reps: s.repsDone ?? 0, loadKg: n(s.loadDone) ?? 0, rir: s.rir, done: s.done }));
-          const next = nextSession({ ...prescription, body: lower ? 'lower' : 'upper', loadKg: n(last.loadKg) ?? 0, repsMin: last.repsMin, repsMax: last.repsMax }, sets.length ? sets : null);
-          load = n(last.loadKg) === null ? null : next.loadKg;
-          repsMin = next.repsTarget;
-        }
-        rows.push({ order: x.order, exerciseId: x.exerciseId, sets: prescription.sets, repsMin, repsMax: Math.max(repsMin, prescription.repsMax), loadKg: load, restS: x.restS, rir: x.rir ?? RULES.topRir, workS: x.workS });
-      }
-      w = await this.db.workout.create({
-        data: { userId, date: toDate(date), type: tpl.type, templateId: tpl.id, name: tpl.name, exercises: { create: rows } },
-        include: { exercises: { include: { exercise: true }, orderBy: { order: 'asc' } } },
+  /**
+   * The workout of a day, of the type asked (by default the program's: gym, or no-excuse for a user training at home).
+   * Built from the program, fitted to the user (pain, priority muscles, session length) with progression from last time.
+   * Saved the first time it is opened on or before its day; a future day is a preview (id null), so its loads aren't
+   * fixed before the sessions in between are done. null on a rest day, unless a no-excuse session is asked for.
+   */
+  async workoutFor(userId: string, date: string, p: DayProgram, type?: WorkoutType): Promise<WorkoutDraft | null> {
+    const day = await this.db.workout.findMany({ where: { userId, date: toDate(date) }, include: WORKOUT_INCLUDE });
+    const t = type ?? day.find((w) => w.status === 'done')?.type ?? defaultType(p, date);
+    if (!t) return null;
+    const saved = day.find((w) => w.type === t);
+    if (saved) return toDraft(saved);
+    const tplId = templateFor(p, date, t);
+    if (!tplId) return null;
+    const [tpl, catalog] = await Promise.all([
+      this.db.workoutTemplate.findUnique({ where: { id: tplId }, include: { exercises: { orderBy: { order: 'asc' } } } }),
+      this.db.exercise.findMany({ include: { videos: true } }),
+    ]);
+    if (!tpl) return null;
+    const byId = new Map(catalog.map((e) => [e.id, e]));
+    const { session } = adaptSession(
+      { type: tpl.type, rounds: tpl.rounds, items: tpl.exercises.map((x) => ({ exercise: byId.get(x.exerciseId)!, sets: x.sets, restS: x.restS, workS: x.workS, key: x.order })) },
+      catalog.filter((e) => e.home === (tpl.type === 'no_excuse')), { pain: p.pain, priorities: p.priorities, sessionMin: p.sessionMin },
+    );
+    const rows = [];
+    for (const [order, item] of session.items.entries()) {
+      const x = tpl.exercises.find((r) => r.order === item.key)!, exerciseId = item.exercise.id;
+      const last = await this.db.workoutExercise.findFirst({
+        where: { exerciseId, workout: { userId, date: { lt: toDate(date) }, ...(t === 'no_excuse' ? { status: 'done' as const } : {}) } },
+        orderBy: { workout: { date: 'desc' } }, include: { workout: { include: { sets: true } } },
       });
+      const sets = item.sets ?? 1, repsMax0 = x.repsMax ?? 12;
+      let load = n(x.loadKg), repsMin = x.repsMin ?? 8, workS = item.workS;
+      if (last && t === 'no_excuse') workS = nextInterval(last.workS ?? workS ?? 30, last.workout.feltEasy ?? false).workS;
+      if (last && t === 'gym') {
+        const done = last.workout.sets.filter((s) => s.exerciseId === exerciseId).map((s) => ({ reps: s.repsDone ?? 0, loadKg: n(s.loadDone) ?? 0, rir: s.rir, done: s.done }));
+        const next = nextSession({ exerciseId, body: isLower(item.exercise.muscle) ? 'lower' : 'upper', sets, loadKg: n(last.loadKg) ?? 0, repsMin: last.repsMin, repsMax: last.repsMax }, done.length ? done : null);
+        load = n(last.loadKg) === null ? null : next.loadKg;
+        repsMin = next.repsTarget;
+      }
+      rows.push({ order, exerciseId, sets, repsMin, repsMax: Math.max(repsMin, repsMax0), loadKg: load, restS: item.restS, rir: x.rir ?? RULES.topRir, workS });
     }
-    return {
-      id: w.id, type: w.type, name: w.name,
-      exercises: w.exercises.map((e): PlannedExercise => ({ exerciseId: e.exerciseId, name: e.exercise.name, sets: e.sets, repsMin: e.repsMin, repsMax: e.repsMax, loadKg: n(e.loadKg), restS: e.restS, rir: e.rir })),
-    };
+    const data = { userId, date: toDate(date), type: t, templateId: tpl.id, name: tpl.name, rounds: session.rounds };
+    if (date > today()) {
+      return {
+        id: null, date, type: t, name: tpl.name, status: 'planned', note: null, rounds: session.rounds, feltEasy: null, sets: [],
+        exercises: rows.map((r) => ({ ...r, exercise: exerciseView(byId.get(r.exerciseId)!) })),
+      };
+    }
+    try {
+      return toDraft(await this.db.workout.create({ data: { ...data, exercises: { create: rows } }, include: WORKOUT_INCLUDE }));
+    } catch (e) {
+      // Opened twice at once: the other request saved it.
+      const w = await this.db.workout.findUnique({ where: { userId_date_type: { userId, date: toDate(date), type: t } }, include: WORKOUT_INCLUDE });
+      if (!w) throw e;
+      return toDraft(w);
+    }
   }
 
   // ---------- logs ----------
