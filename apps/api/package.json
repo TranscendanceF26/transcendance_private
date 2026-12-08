@@ -7,11 +7,12 @@
     "dev": "prisma generate && nest start --watch",
     "start": "node dist/main.js",
     "typecheck": "prisma generate && tsc -p tsconfig.json --noEmit",
-    "test": "vitest run --passWithNoTests",
+    "test": "vitest run --passWithNoTests --exclude 'test/**/*.db.test.ts'",
     "prisma": "prisma",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "db:seed": "prisma db seed"
+    "db:seed": "prisma db seed",
+    "test:db": "vitest run test/"
   },
   "dependencies": {
     "@nestjs/common": "^12.6.3",

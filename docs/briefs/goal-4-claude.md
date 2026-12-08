@@ -31,7 +31,7 @@ None new. You make the **MCP server** module (module of choice, platform's 2 poi
 
 - [ ] **Workout** (fullscreen): today's session, target per set, "last time", log reps and kg per set (app-only tool), rest timer, demo clip, finish screen with what changes next time; "this hurts" or "no machine" goes back to Claude.
 - [ ] **Meal box** (inline, opens fullscreen): recipe photo, ingredients with grams, steps; cooked or skipped; "too much food" goes back to Claude.
-- [ ] **Week plan** (inline carousel): 7 dinners, shared ingredients, basket against the budget; quick plan; "order on Carrefour" goes back to Claude with the shopping list.
+- [ ] **Week plan** (inline carousel): 7 dinners, shared ingredients, basket against the budget; quick plan; "order on Carrefour" goes back to Claude with the cart. The tools behind it exist (plan): `get_meal_brief`, `set_week_meal_plan` (returns the meals and the cart, EAN × packs), `get_shopping_list` in `apps/mcp/src/tools/meals.ts`.
 - [ ] **Progress** (inline): 7-day weight average, the phase journey, the last engine decision and why; log weight.
 - [ ] **Weekly review** (inline): done and missed, pain, steps, money spent; "what should change next week?" goes back to Claude.
 - [ ] **Crew** (inline): Today board, week ranking, cheer, post my workout to a group.

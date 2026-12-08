@@ -50,9 +50,46 @@ The coach's priority for food: **the daily calorie total is the goal; macros are
 | Sets per exercise | **1 to 6** (`validate.ts`, for changes Claude proposes) | Beyond 6 sets of one exercise, adding another exercise is better; 0 isn't a set. |
 | No-excuse progression | **+5 s of work** when it felt easy, up to 60 s; then the harder variant **restarts 15 s shorter** (min 20 s) (`training.ts`) | Small steps keep the form; the harder variant needs a lower start. |
 
-## Quick plan (free weekly plan, no AI)
+## Recipe generator and the week plan (`generator.ts`)
 
 | Choice | Value | Why |
 |---|---|---|
-| Repeats | never the same dinner two days running, **at most twice a week** | Shared ingredients keep the basket cheap, but eating the same dish 3+ times a week hurts adherence. |
-| Lunch | yesterday's dinner | Batch cooking: one cooking session a day. |
+| Halal | meat and poultry allowed (bought halal), **never pork** | The catalog doesn't track certification; the user buys halal meat. |
+| "High protein" label | **30 %+ of the dish's kcal from protein** | A common threshold for "high protein" meals; meal kits label similar dishes "fit & wholesome". |
+| Ranking: protein | under the meal's protein target costs; over it is free **up to +25 %** | Calories come first and are always hit; protein is the optimisation. +25 % keeps a 1.8 g/kg target under the guide's 2.2 g/kg. |
+| Ranking: cost | cost of the portion ÷ (weekly budget ÷ meals in the week) | Keeps the week under budget without always picking the cheapest dish. |
+| Ranking: fat loss | lower kcal per gram ranks higher | Bigger plates for the same calories help with hunger in a deficit. |
+| Ratings | 1 star = never shown again; each star above or below 3 moves a dish | Like a meal kit's recipe scores, per user. |
+| Weekly rotation | small stable noise per week and dish | The menu changes every week but stays the same within a week. |
+| Menu size | **24 dishes, at most 3 per template and 3 per protein** | Enough choice without endless scrolling; varied proteins. |
+| Week plan | never the same template two days running, a template or a protein **at most twice**, never the same template + protein twice; rules relax in that order if the user's preferences leave too few dishes | Variety first, but a plan is always produced. |
+| Shared ingredients | each new (non-pantry) ingredient adds a small cost to a dish's rank | Fewer packs to buy, less waste, cheaper basket. |
+| Over budget | re-planned with cost weighing 3× then 8× more; then the plan says how much it's over | Budget is a hard limit for the user; a week picked by the user or Claude over budget is refused with a reason. |
+| Breakfasts (3 meals a day) | **two breakfasts alternating**; a savoury main dish if no breakfast template fits | Breakfast is a habit; a narrow diet still gets a breakfast. |
+
+| Lunch (engine's week) | yesterday's dinner | Batch cooking: one cooking session a day. |
+
+## Meals with Claude and real products (`products.ts`, `apps/api/src/plan/shop-products.ts`)
+
+| Choice | Value | Why |
+|---|---|---|
+| Who writes recipes | **the user's Claude**; the template generator is the fallback | Claude can write any dish with the exact products the user's store sells; the generator keeps the app useful without Claude. The engine still sets every gram. |
+| Nutrition source, in order | **Open Food Facts by EAN** → the pack as read by Claude → refused | Carrefour's connector shows no nutrition. Open Food Facts is open data keyed by the same EAN; it had usable values for 34 of the 47 products of the fallback catalog (most of the others are fresh produce sold loose; 2 failed the check below). Claude's values are a fallback, never preferred over the product's own label. |
+| Plausibility check | kcal within **15 % or 15 kcal** of 4 × protein + 4 × carbs + 9 × fat + 2 × fibre; macros ≤ 100 g | Labels round, so exact matches are rare; 15 % still catches what we met: a minced beef at 0 kcal, a feta with another product's kcal, per-portion values. |
+| Products are a cache | a product checked once is kept (by EAN); only its price and packaging are updated | One Open Food Facts call per product, ever; the nightly re-sizing reads stored values. |
+| Diet check | Claude's `animal` (null = plant) **and** Open Food Facts' "not vegan" / "not vegetarian" tags; allergens = Claude's ∪ Open Food Facts' | Two sources: a sauce with hidden meat or a pesto with egg is caught even if Claude missed it. |
+| Dislikes | a disliked word anywhere in the product name ("tofu") | Users type words, not ids. |
+| Pack weight | parsed from the packaging text: total of a multipack, **drained weight** for tins, the last weight when there are two ("de 4 - 400g") | What goes in the recipe is the drained food; the shop's text is the only size we get. |
+| An egg | **60 g** | French "moyen" eggs are 53–63 g. |
+| Liquids | **1 ml = 1 g**, unless `packG` is sent (olive oil: 915 g per litre in the catalog) | Close enough for sauces, milks and stocks; oil is the one exception that matters. |
+| Recipe id | `c:` + a hash of its name, steps and items | The same recipe sent twice is stored once; ratings follow it. |
+| Missing slot, unknown product, too long a recipe | refused with what to fix | Claude fixes and resends; the user never gets a half plan. |
+
+### The fallback catalog (Carrefour Market Paris Saint-Marcel, 2026-12-08)
+
+| Choice | Why |
+|---|---|
+| The cheapest product with Open Food Facts values, when several fit | Real nutrition beats an estimate; the price keeps the generated weeks under budget. |
+| Generic values (CIQUAL / USDA) for fresh produce sold loose, cod, the beef steak, and minced beef and honey (their Open Food Facts values failed the check) | Loose produce has no barcode data; these are marked `reference`. |
+| No pork, chicken thigh or gluten-free oats | Not found at this store (only bone-in thighs and chops, whose grams would include the bone). |
+| Black beans → red kidney beans | Black beans aren't sold there. |

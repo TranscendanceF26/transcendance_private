@@ -5,10 +5,12 @@ import express from 'express';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { registerToday } from './apps/today.js';
+import { registerMeals } from './tools/meals.js';
 
 function buildServer() {
   const server = new McpServer({ name: 'stepzero', version: '0.1.0' });
   registerToday(server);
+  registerMeals(server);
   return server;
 }
 

@@ -23,6 +23,8 @@ jobs:
       DATABASE_URL: postgresql://stepzero:change-me@localhost:5432/stepzero
       DEV_AUTH: "true"
       DEV_USER_ID: 00000000-0000-4000-8000-000000000001
+      NIGHTLY: "off"
+      OFF_OFFLINE: "true"
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
@@ -35,10 +37,14 @@ jobs:
       - name: Migrations apply on a clean database
         working-directory: apps/api
         run: pnpm prisma validate && pnpm prisma migrate deploy && pnpm db:seed
+      - name: Plan engine against the database
+        working-directory: apps/api
+        run: pnpm test:db
       - name: API smoke test
         working-directory: apps/api
         run: |
           node dist/main.js & sleep 5
           curl -fsS localhost:3000/api/health
           curl -fsS localhost:3000/api/me
+          curl -fsS localhost:3000/api/plan/today
       - run: cp .env.example .env && docker compose build

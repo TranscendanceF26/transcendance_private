@@ -7,5 +7,7 @@ export * from './phases';
 export * from './meals';
 export * from './steps';
 export * from './training';
-export * from './quick-plan';
+export * from './generator';
+export * from './catalog';
 export * from './validate';
+export * from './products';

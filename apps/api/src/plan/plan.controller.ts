@@ -1,0 +1,138 @@
+// Owned by plan. The plan API: onboarding, today, logs, meals (planned by Claude, or by the generator), groceries, review, changes.
+// Every route goes through PlanEngine (the real EnginePort), so the web app, the coach chat and the MCP server agree.
+import { Body, Controller, Get, HttpCode, Post, Query } from '@nestjs/common';
+import { z } from 'zod';
+import {
+  fatigueInput, isoDate, logStepsInput, logWeightInput, onboardingInput, pickWeekInput, rateDishInput, swapDishInput, weekMealPlanInput, type CurrentUser, type ProposedChange,
+} from '@stepzero/contracts';
+import { CurrentUserParam } from '../auth/current-user.decorator';
+import { today } from './dates';
+import { PlanEngine } from './plan-engine';
+import { parse } from './validate';
+
+const week = z.object({ week: isoDate.optional() });
+const recipesQuery = z.object({ maxMinutes: z.coerce.number().int().min(5).max(180).optional(), exclude: z.string().max(400).optional() });
+const proposedChange = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('swap_exercise'), date: isoDate, from: z.string().max(80), to: z.string().max(80), reason: z.string().max(300) }),
+  z.object({ kind: z.literal('set_reps'), exerciseId: z.string().max(80), sets: z.number().int(), repsMin: z.number().int(), repsMax: z.number().int(), loadKg: z.number().nullable() }),
+  z.object({ kind: z.literal('portion_shift'), slot: z.string().max(20), moreG: z.record(z.string(), z.number()), lessG: z.record(z.string(), z.number()) }),
+  z.object({ kind: z.literal('kcal_target'), kcal: z.number().int().min(800).max(6000), reason: z.string().max(300) }),
+]);
+
+@Controller('plan')
+export class PlanController {
+  constructor(private readonly engine: PlanEngine) {}
+
+  @Post('onboarding')
+  onboarding(@CurrentUserParam() u: CurrentUser, @Body() body: unknown) {
+    return this.engine.onboard(u.id, parse(onboardingInput, body));
+  }
+
+  @Get('profile')
+  profile(@CurrentUserParam() u: CurrentUser) {
+    return this.engine.profile(u.id);
+  }
+
+  @Get('today')
+  today(@CurrentUserParam() u: CurrentUser) {
+    return this.engine.getTodayPlan(u.id, today());
+  }
+
+  @Post('steps')
+  @HttpCode(200)
+  async steps(@CurrentUserParam() u: CurrentUser, @Body() body: unknown) {
+    const i = parse(logStepsInput, body);
+    await this.engine.logSteps(u.id, i.date, i.steps);
+    return { ok: true };
+  }
+
+  @Post('weight')
+  @HttpCode(200)
+  async weight(@CurrentUserParam() u: CurrentUser, @Body() body: unknown) {
+    const i = parse(logWeightInput, body);
+    await this.engine.logWeight(u.id, i.date, i.kg);
+    return { ok: true };
+  }
+
+  @Post('fatigue')
+  @HttpCode(200)
+  async fatigue(@CurrentUserParam() u: CurrentUser, @Body() body: unknown) {
+    const i = parse(fatigueInput, body);
+    await this.engine.logFatigue(u.id, i.date, i.signals);
+    return { ok: true };
+  }
+
+  /** Runs tonight's decision now for this user (the nightly job does it for everyone). */
+  @Post('decide')
+  @HttpCode(200)
+  decide(@CurrentUserParam() u: CurrentUser) {
+    return this.engine.runDailyDecision(u.id);
+  }
+
+  @Get('menu')
+  menu(@CurrentUserParam() u: CurrentUser, @Query() q: unknown) {
+    return this.engine.getMenu(u.id, parse(week, q).week ?? today());
+  }
+
+  @Get('recipes')
+  recipes(@CurrentUserParam() u: CurrentUser, @Query() q: unknown) {
+    const i = parse(recipesQuery, q);
+    return this.engine.listRecipes(u.id, { maxMinutes: i.maxMinutes, exclude: i.exclude?.split(',').filter(Boolean) });
+  }
+
+  @Post('week/generate')
+  @HttpCode(200)
+  generate(@CurrentUserParam() u: CurrentUser, @Body() body: unknown) {
+    return this.engine.generateWeek(u.id, parse(week, body ?? {}).week ?? today());
+  }
+
+  /** What the user's Claude needs to plan the week's meals (the MCP's get_meal_brief). */
+  @Get('meal-brief')
+  mealBrief(@CurrentUserParam() u: CurrentUser, @Query() q: unknown) {
+    return this.engine.getMealBrief(u.id, parse(week, q).week ?? today());
+  }
+
+  /** The week Claude planned with Carrefour products: checked, sized, saved; answers with the cart. */
+  @Post('week')
+  @HttpCode(200)
+  setWeek(@CurrentUserParam() u: CurrentUser, @Body() body: unknown) {
+    return this.engine.setWeekMealPlan(u.id, parse(weekMealPlanInput, body));
+  }
+
+  /** Dinners the user picked from the menu in the app. */
+  @Post('week/pick')
+  @HttpCode(200)
+  pickWeek(@CurrentUserParam() u: CurrentUser, @Body() body: unknown) {
+    return this.engine.pickWeek(u.id, parse(pickWeekInput, body));
+  }
+
+  @Post('meals/swap')
+  @HttpCode(200)
+  swap(@CurrentUserParam() u: CurrentUser, @Body() body: unknown) {
+    const i = parse(swapDishInput, body);
+    return this.engine.swapDish(u.id, i.date, i.slot, i.swap, i.ingredientId);
+  }
+
+  @Post('recipes/rate')
+  @HttpCode(200)
+  rate(@CurrentUserParam() u: CurrentUser, @Body() body: unknown) {
+    const i = parse(rateDishInput, body);
+    return this.engine.rateDish(u.id, i.recipeId, i.stars);
+  }
+
+  @Get('shopping-list')
+  shopping(@CurrentUserParam() u: CurrentUser, @Query() q: unknown) {
+    return this.engine.getShoppingList(u.id, parse(week, q).week ?? today());
+  }
+
+  @Get('week-review')
+  review(@CurrentUserParam() u: CurrentUser, @Query() q: unknown) {
+    return this.engine.getWeekReview(u.id, parse(week, q).week ?? today());
+  }
+
+  @Post('changes')
+  @HttpCode(200)
+  changes(@CurrentUserParam() u: CurrentUser, @Body() body: unknown) {
+    return this.engine.proposeChanges(u.id, parse(z.object({ changes: z.array(proposedChange).min(1).max(20) }), body).changes as ProposedChange[]);
+  }
+}

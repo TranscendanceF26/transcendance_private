@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { basket, mealTargets, portion, quickPlan } from '../src';
+import { basket, mealTargets, portion } from '../src';
 import { BOOK, RECIPES } from './fixtures';
 
 const R = Object.fromEntries(RECIPES.map((r) => [r.id, r]));
@@ -48,27 +48,5 @@ describe('basket', () => {
     expect(b.rows.find((r) => r.ingredientId === 'beef')).toMatchObject({ grams: g, packs: Math.ceil(g / 500), eur: Math.ceil(g / 500) * 6.8 });
     expect(b.rows.find((r) => r.ingredientId === 'oil')!.packs).toBe(1);
     expect(b.rows[0]!.eur).toBeGreaterThanOrEqual(b.rows[1]!.eur);
-  });
-});
-
-describe('quick plan', () => {
-  const dinners = RECIPES.filter((r) => r.id !== 'oats');
-  const plan = quickPlan({ recipes: dinners, book: BOOK, day, mealsPerDay: 2, budgetEur: 100, previousDinner: 'bowl' });
-  it('plans 7 dinners, never the same two days running, at most twice', () => {
-    expect(plan.dinners).toHaveLength(7);
-    plan.dinners.forEach((d, i) => i > 0 && expect(d).not.toBe(plan.dinners[i - 1]));
-    expect(plan.dinners[0]).not.toBe('bowl');
-    for (const id of new Set(plan.dinners)) expect(plan.dinners.filter((d) => d === id).length).toBeLessThanOrEqual(2);
-  });
-  it("lunch is yesterday's dinner", () => expect(plan.lunches).toEqual(['bowl', ...plan.dinners.slice(0, 6)]));
-  it('reports the basket against the budget', () => {
-    expect(plan.basketEur).toBeGreaterThan(0);
-    expect(plan.reason).toContain('€');
-    const tight = quickPlan({ recipes: dinners, book: BOOK, day, mealsPerDay: 2, budgetEur: 20, previousDinner: null });
-    expect(tight.underBudget).toBe(false);
-  });
-  it('shares ingredients: fewer distinct ingredients than recipes would need', () => {
-    const distinct = new Set(plan.dinners.flatMap((id) => R[id]!.items.map((i) => i.ingredientId)));
-    expect(distinct.size).toBeLessThanOrEqual(14);
   });
 });

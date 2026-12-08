@@ -37,7 +37,7 @@ Everything not owned by plan, crew or claude (the cards, once Goal 4 starts): `i
 
 ## You use (stub until merged)
 
-- `EnginePort` from plan: until it's merged, bind a `FakeEngine` in `apps/api/src/platform/` that returns the prototype's sample data.
+- `EnginePort` from plan: merged. Inject `ENGINE_PORT` (bound to `PlanEngine`); the dev user is seeded with a full plan.
 - Each pillar's `UserDataProvider`: export and delete whatever providers are registered.
 
 ## Backlog (in order)
