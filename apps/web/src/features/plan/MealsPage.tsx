@@ -1,13 +1,11 @@
 // Owned by plan. My meals (docs/prototype/index.html, rMeals): this week or next week, a day strip, the day's meal
 // boxes (grams set by the engine), the weekly basket. Next week stays empty until the user plans it: in Claude
 // (their own subscription, through the MCP) or with the free quick plan.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { MealsWeek } from '@stepzero/contracts';
-import { Button } from '../../ui/Button';
-import { Dialog } from '../../ui/Dialog';
+import { Button } from '../../ui/controls';
 import { PageTitle } from '../../ui/PageTitle';
-import { WeekStrip, type Dot } from '../../ui/WeekStrip';
 import { errorText } from './api';
 import { useClearWeek, useMealsWeek, useQuickPlan, useShoppingList } from './meals/api';
 import { basketLine, eur, kcal, PLAN_PROMPT, qty, SLOT_LABEL } from './meals/format';
@@ -44,10 +42,24 @@ export function MealsPage() {
       {week.isError && <p role="alert" className="mt-6 text-warn">{errorText(week.error)}</p>}
       {w && (
         <>
-          <WeekStrip label="Week" value={day} today={today} onPick={pick} days={w.days.map((d) => {
-            const eaten = d.meals.filter((m) => m.eaten).length;
-            return { date: d.date, weekday: dayLabel(d.date).slice(0, 3), label: `${dayLabel(d.date)}${d.meals.length ? `: ${eaten} of ${d.meals.length} meals eaten` : ''}`, dots: d.meals.map((m) => (m.eaten ? 'done' : m.eaten === false ? 'missed' : 'open') as Dot) };
-          })} />
+          <ol className="mt-4 grid grid-cols-7 gap-1" aria-label="Week">
+            {w.days.map((d) => {
+              const on = d.date === day, eaten = d.meals.filter((m) => m.eaten).length;
+              return (
+                <li key={d.date}>
+                  <button type="button" onClick={() => pick(d.date)} aria-pressed={on} aria-current={d.date === today ? 'date' : undefined}
+                    aria-label={`${dayLabel(d.date)}${d.meals.length ? `: ${eaten} of ${d.meals.length} meals eaten` : ''}`}
+                    className={`flex w-full flex-col items-center gap-0.5 border px-1 py-2 text-xs ${on ? 'border-ink bg-ink text-ground' : 'border-line bg-surface hover:border-ink/50'}`}>
+                    <span className="font-semibold uppercase">{dayLabel(d.date).slice(0, 3)}</span>
+                    <b className="display text-lg leading-none">{Number(d.date.slice(8))}</b>
+                    <span aria-hidden className="flex h-4 items-center gap-0.5">
+                      {d.meals.map((m) => <i key={m.slot} className={`size-1.5 rounded-full ${m.eaten ? (on ? 'bg-ground' : 'bg-ink') : m.eaten === false ? 'bg-warn' : on ? 'bg-ground/30' : 'bg-surface-3'}`} />)}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
           {w.planned ? (
             <>
               {isNext && <PlannedBanner w={w} />}
@@ -123,6 +135,8 @@ function Basket({ w }: { w: MealsWeek }) {
   const b = w.basket!, over = b.totalEur > b.budgetEur;
   const [open, setOpen] = useState(false);
   const list = useShoppingList(w.weekStart, open);
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => { if (open && ref.current && !ref.current.open) ref.current.showModal(); }, [open]);
   return (
     <section className="mt-5 grid items-end gap-4 bg-surface p-5 md:grid-cols-[minmax(0,1fr)_auto]" aria-labelledby="b-title">
       <div>
@@ -132,7 +146,8 @@ function Basket({ w }: { w: MealsWeek }) {
         <p className="mt-2 text-sm"><b className="font-semibold">{eur(b.totalEur)}</b> estimated for a <b className="font-semibold">€{b.budgetEur}</b> weekly budget{over && <span className="text-warn"> · over budget: swap a dish for a cheaper one</span>}</p>
       </div>
       <div className="flex flex-wrap gap-2"><Button onClick={() => setOpen(true)}>See the list</Button><Link to="/claude" className="inline-flex min-h-12 items-center border border-ink bg-ink px-5 text-sm font-bold uppercase tracking-wide text-ground hover:bg-paper">Order with Claude</Link></div>
-      <Dialog open={open} onClose={() => setOpen(false)} wide title="Shopping list">
+      <dialog ref={ref} onClose={() => setOpen(false)} aria-labelledby="sl-title" className="m-auto w-[min(720px,calc(100vw-24px))] border border-line bg-surface p-5 text-ink backdrop:bg-black/75">
+        <div className="flex items-start justify-between gap-3"><h2 id="sl-title" className="display text-xl">Shopping list</h2><Button onClick={() => ref.current?.close()}>Close</Button></div>
         <p className="mt-1.5 text-sm text-muted">Week of {dayLabel(w.weekStart)} · {b.meals} meals{b.people > 1 ? ` · ${b.people} portions each` : ''} · estimated prices</p>
         {list.isError && <p role="alert" className="mt-3 text-warn">{errorText(list.error)}</p>}
         {list.data && (
@@ -151,7 +166,7 @@ function Basket({ w }: { w: MealsWeek }) {
             </table>
           </div>
         )}
-      </Dialog>
+      </dialog>
     </section>
   );
 }
