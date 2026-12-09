@@ -1,7 +1,7 @@
 // Owned by crew.
 import type { FeatureRoutes } from '../../app/registry';
 import { FriendsPage } from './FriendsPage';
-import { SettingsPage } from './SettingsPage';
+import SettingsPage from './SettingsPage';
 import WelcomePage from './WelcomePage'
 
 export const socialRoutes: FeatureRoutes = [

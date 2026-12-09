@@ -1,4 +1,4 @@
-import { emailSchema, passwordSchema, termsSchema } from './auth-schemas';
+import { emailSchema, passwordSchema, termsSchema } from '../auth-schemas';
 
 export type AuthMode = 'up' | 'in';
 export interface AuthValues { email: string; password: string; acceptTerms: boolean }
