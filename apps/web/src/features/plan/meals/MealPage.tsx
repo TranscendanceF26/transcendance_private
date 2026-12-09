@@ -9,7 +9,7 @@ import { mealRef } from '../coach/format';
 import { errorText } from '../api';
 import { addDays, dayLabel, isoDay } from '../trainings/format';
 import { useMarkMeal, useMeal, useRate, useSwap } from './api';
-import { kcal, qty, SLOT_LABEL, stepParts } from './format';
+import { kcal, mealImage, qty, SLOT_LABEL, stepParts } from './format';
 
 const SLOTS = ['breakfast', 'lunch', 'dinner'] as const;
 const SWAP_LABEL: Record<string, string> = { protein: 'Protein', carb: 'Carbs', veg: 'Vegetables', fruit: 'Fruit', topping: 'Topping' };
@@ -31,11 +31,20 @@ export function MealPage() {
   );
 }
 
+function DishPhoto({ m }: { m: MealDetail }) {
+  const src = mealImage(m.recipeId);
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) return null;
+  return <img src={src} alt={`${m.name}, as it will look on your plate`} width={800} height={600} onError={() => setFailed(true)} className="aspect-[16/9] w-full border-b border-line object-cover" />;
+}
+
 function Recipe({ m }: { m: MealDetail }) {
   const allergens = [...new Set(m.ingredients.flatMap((i) => i.allergens))];
   return (
     <>
-      <div className="relative mt-2 overflow-hidden border border-line bg-surface px-5 py-8">
+      <div className="relative mt-2 overflow-hidden border border-line bg-surface">
+        <DishPhoto m={m} />
+        <div className="relative px-5 py-8">
         <span aria-hidden className="display pointer-events-none absolute -right-2 -top-4 select-none text-8xl text-transparent [-webkit-text-stroke:1px_var(--color-line)]">{SLOT_LABEL[m.slot].toUpperCase()}</span>
         <span className="label relative">{SLOT_LABEL[m.slot]} · {dayLabel(m.date)}</span>
         <h1 tabIndex={-1} className="display relative mt-2 text-[clamp(26px,4vw,44px)] leading-none">{m.name}</h1>
@@ -45,6 +54,7 @@ function Recipe({ m }: { m: MealDetail }) {
           {m.showNumbers && <><Tag k="kcal" v={kcal(m.nutrition.kcal)} /><Tag k="protein" v={`${m.nutrition.proteinG} g`} /></>}
         </dl>
         <div className="relative mt-4"><CoachButton thread="meal" refId={mealRef(m.date, m.slot)} about={`${m.name} · ${SLOT_LABEL[m.slot]}, ${dayLabel(m.date)}`} /></div>
+        </div>
       </div>
 
       <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
