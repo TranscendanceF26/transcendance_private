@@ -49,10 +49,10 @@ async function main() {
     await prisma.exercise.upsert({ where: { id: e.id }, update: data, create: { id: e.id, ...data } });
   }
   // Demo clips (apps/web/public/video). DEFAULT: one clip per movement, shared by its left/right and gym/home variants.
-  const NEW = [ // 6 s AI clips (see apps/web/public/video/CREDITS.md), plus 6 real gym clips from wger at the end. Still missing: hollow hold, glute bridge, wall sit, bird-dog, leg extension
+  const NEW = [ // 6 s AI clips (see apps/web/public/video/CREDITS.md), plus 6 real gym clips from wger at the end. Still missing: hollow hold, glute bridge, wall sit, bird-dog
     'decline-push-ups', 'pike-push-ups', 'archer-push-ups', 'plank-shoulder-taps', 'burpees', 'jump-squats', 'reverse-lunges', 'single-leg-calf-raise', 'towel-rows-under-a-table',
     'bench-press', 'incline-dumbbell-press', 'barbell-row', 'neutral-lat-pulldown', 'cable-row', 'neutral-grip-pull-up', 'smith-machine-squat', 'romanian-deadlift',
-    'dumbbell-lateral-raise', 'hammer-curl', 'hip-thrust', 'leg-press-feet-low', 'lying-leg-curl', 'triceps-pushdown',
+    'dumbbell-lateral-raise', 'hammer-curl', 'hip-thrust', 'leg-press-feet-low', 'lying-leg-curl', 'triceps-pushdown', 'leg-extension',
   ];
   const clips: [string, string, number][] = [
     ['push-ups', '/video/push-ups.mp4', 5],
