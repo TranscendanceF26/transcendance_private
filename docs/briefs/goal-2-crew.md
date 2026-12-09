@@ -41,7 +41,7 @@ Stepzero is something you do with friends. The crew pillar is **who you are and 
 
 ## Backlog (in order)
 
-- [ ] **Accounts**: `User` and sessions in `social.prisma`; signup and login with email and password (argon2, salted), httpOnly session cookie, logout, rate limit on login; zod validation on both sides; the welcome / login screen from the prototype. Then swap platform's dev guard for the real `AuthGuard`.
+- [x] **Accounts**: `User` and sessions in `social.prisma`; signup and login with email and password (argon2, salted), httpOnly session cookie, logout, rate limit on login; zod validation on both sides; the welcome / login screen from the prototype. Then swap platform's dev guard for the real `AuthGuard`.
 - [ ] **Settings**: name, avatar upload (type and size checks, EXIF stripped, stored in a Docker volume), language, password change; render the other pillars' `SettingsSection`s.
 - [ ] **Friends**: search by name, requests (send, accept, decline, cancel), list, remove, online status (heartbeat or WebSocket presence).
 - [ ] **Groups and feed** (prototype: My friends): create a group, invite friends, a feed per group mixing posts (text, photo, "What I cooked", "My workout") and automatic activity; cheers, comments, nudges; filter All / Posts / Activity or one person; Today board and week ranking by adherence (never weight or calories).
