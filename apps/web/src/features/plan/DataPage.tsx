@@ -6,11 +6,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import type { FatigueSignal, Progress } from '@stepzero/contracts';
 import { PageTitle } from '../../ui/PageTitle';
-import { Button } from '../../ui/Button';
-import { Chip } from '../../ui/Chip';
-import { Input } from '../../ui/Field';
-import { Toggle } from '../../ui/Toggle';
-import { useToast } from '../../ui/Toast';
+import { Button } from '../../ui/controls';
 import { errorText } from './api';
 import { Chart, Key, type Band } from './data/Chart';
 import { downloadCsv, useFatigue, useLogSteps, useLogWeight, usePhaseGoal, useProgress, type Range } from './data/api';
@@ -113,14 +109,14 @@ function LogForm({ label, placeholder, mode, parse, error, kind, today }: {
   label: string; placeholder: string; mode: 'numeric' | 'decimal'; parse: (s: string) => number | null; error: string; kind: 'steps' | 'weight'; today: string;
 }) {
   const [text, setText] = useState(''), [err, setErr] = useState('');
-  const steps = useLogSteps(), weight = useLogWeight(), toast = useToast();
+  const steps = useLogSteps(), weight = useLogWeight();
   const pending = steps.isPending || weight.isPending;
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const v = parse(text);
     if (v === null) return setErr(error);
     setErr('');
-    const done = { onSuccess: () => { setText(''); toast(kind === 'steps' ? 'Steps logged' : 'Weight logged'); }, onError: (x: unknown) => setErr(errorText(x)) };
+    const done = { onSuccess: () => setText(''), onError: (x: unknown) => setErr(errorText(x)) };
     if (kind === 'steps') steps.mutate({ date: today, steps: v }, done);
     else weight.mutate({ date: today, kg: v }, done);
   };
@@ -128,8 +124,9 @@ function LogForm({ label, placeholder, mode, parse, error, kind, today }: {
   return (
     <form onSubmit={submit} noValidate className="mt-3">
       <div className="flex gap-1.5">
-        <Input id={id} value={text} onChange={(e) => setText(e.target.value)} inputMode={mode} placeholder={placeholder} aria-label={label}
-          aria-invalid={!!err} aria-describedby={err ? `${id}-err` : undefined} />
+        <input id={id} value={text} onChange={(e) => setText(e.target.value)} inputMode={mode} placeholder={placeholder} aria-label={label}
+          aria-invalid={!!err} aria-describedby={err ? `${id}-err` : undefined}
+          className="min-h-11 w-full min-w-0 border border-ink/30 bg-ground px-2.5 text-base" />
         <Button primary type="submit" disabled={pending} className="min-h-11 px-4">Log</Button>
       </div>
       {err && <p id={`${id}-err`} role="alert" className="mt-1 text-sm text-warn">{err}</p>}
@@ -230,7 +227,8 @@ function SelfCheck({ p, today }: { p: Progress; today: string }) {
       <span className="label">How do you feel today?</span>
       <div role="group" aria-label="Fatigue signals today" className="mt-2 flex flex-wrap gap-2">
         {FATIGUE.map((f) => (
-          <Chip key={f.id} on={on.includes(f.id)} onClick={() => flip(f.id)}>{f.label}</Chip>
+          <button key={f.id} type="button" aria-pressed={on.includes(f.id)} onClick={() => flip(f.id)}
+            className={`min-h-10 border px-3 text-sm ${on.includes(f.id) ? 'border-ink bg-ink text-ground' : 'border-ink/30'}`}>{f.label}</button>
         ))}
       </div>
       <p className="mt-2 text-sm text-muted">
@@ -302,7 +300,7 @@ function Charts({ p }: { p: Progress }) {
   return (
     <>
       <div className="mt-3 flex justify-end">
-        <Toggle checked={table} onChange={setTable}>Table view</Toggle>
+        <button type="button" aria-pressed={table} onClick={() => setTable(!table)} className="border border-line px-3 py-2 text-sm hover:border-ink">{table ? 'Show charts' : 'Show as table'}</button>
       </div>
       {table ? <DayTable p={p} /> : (
         <>

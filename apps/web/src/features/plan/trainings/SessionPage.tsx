@@ -1,13 +1,11 @@
 // Owned by plan. One session (docs/prototype/index.html, openGym / openHome): the gym workout logged set by set with
 // the rest timer, or the no-excuse player (rounds of work and rest on a ring timer). Finishing shows what changes next time.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { CoachButton } from '../coach/CoachDrawer';
 import { workoutRef } from '../coach/format';
 import type { WorkoutDetail, WorkoutResult } from '@stepzero/contracts';
-import { Button } from '../../../ui/Button';
-import { Chip } from '../../../ui/Chip';
-import { Dialog } from '../../../ui/Dialog';
+import { Button } from '../../../ui/controls';
 import { errorText } from '../api';
 import { useFinish, useLogSet, useSkip, useWorkoutDay, type WorkoutType } from './api';
 import { Demo, Thumb, type DemoOf } from './Demo';
@@ -170,7 +168,7 @@ function SkipBox({ w }: { w: WorkoutDetail }) {
       <p className="mt-1 text-sm text-muted">Your weekly review reads it. Missing is fine: the plan adapts.</p>
       <div className="mt-3 flex flex-wrap gap-1.5">
         {['No time', 'Sick', 'Injured', 'Travelling', 'Too tired'].map((r) => (
-          <Chip key={r} disabled={skip.isPending} onClick={() => w.id && skip.mutate({ id: w.id, input: { reason: r } })}>{r}</Chip>
+          <button key={r} type="button" disabled={skip.isPending} onClick={() => w.id && skip.mutate({ id: w.id, input: { reason: r } })} className="border border-line px-3 py-2 text-sm hover:border-ink">{r}</button>
         ))}
         <button type="button" onClick={() => setOpen(false)} className="px-3 py-2 text-sm text-muted">Cancel</button>
       </div>
@@ -180,10 +178,16 @@ function SkipBox({ w }: { w: WorkoutDetail }) {
 }
 
 function ResultDialog({ r, gym, onClose }: { r: WorkoutResult | null; gym: boolean; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => { if (r && ref.current && !ref.current.open) ref.current.showModal(); }, [r]);
   return (
-    <Dialog open={r !== null} onClose={onClose} wide title={gym ? 'Workout logged' : 'Session logged'}>
+    <dialog ref={ref} onClose={onClose} aria-labelledby="res-title" className="m-auto w-[min(720px,calc(100vw-24px))] border border-line bg-surface p-5 text-ink backdrop:bg-black/75">
       {r && (
         <>
+          <div className="flex items-start justify-between gap-3">
+            <h2 id="res-title" className="display text-xl">{gym ? 'Workout logged' : 'Session logged'}</h2>
+            <Button onClick={() => ref.current?.close()}>Close</Button>
+          </div>
           <p className="mt-2 text-sm text-muted">Here's what changes next session.</p>
           <div className="mt-3 overflow-x-auto">
             <table className="w-full text-left text-sm">
@@ -201,7 +205,7 @@ function ResultDialog({ r, gym, onClose }: { r: WorkoutResult | null; gym: boole
           </div>
         </>
       )}
-    </Dialog>
+    </dialog>
   );
 }
 
