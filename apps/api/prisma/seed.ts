@@ -49,9 +49,14 @@ async function main() {
     await prisma.exercise.upsert({ where: { id: e.id }, update: data, create: { id: e.id, ...data } });
   }
   // Demo clips (apps/web/public/video). DEFAULT: one clip per movement, shared by its left/right and gym/home variants.
+  const NEW = [ // 6 s AI clips, one per movement (more to come: hollow hold, glute bridge, wall sit, bird-dog, hip thrust, leg press, leg curl, leg extension, pushdown, lateral raise, hammer curl)
+    'decline-push-ups', 'pike-push-ups', 'archer-push-ups', 'plank-shoulder-taps', 'burpees', 'jump-squats', 'reverse-lunges', 'single-leg-calf-raise', 'towel-rows-under-a-table',
+    'bench-press', 'incline-dumbbell-press', 'barbell-row', 'neutral-lat-pulldown', 'cable-row', 'neutral-grip-pull-up', 'smith-machine-squat', 'romanian-deadlift',
+  ];
   const clips: [string, string, number][] = [
-    ['push-ups', '/video/push-ups.mp4', 5], ['decline-push-ups', '/video/push-ups.mp4', 5],
+    ['push-ups', '/video/push-ups.mp4', 5],
     ['bulgarian-split-squat', '/video/bulgarian-split-squat.mp4', 5], ['bulgarian-split-squat-left', '/video/bulgarian-split-squat.mp4', 5], ['bulgarian-split-squat-right', '/video/bulgarian-split-squat.mp4', 5],
+    ...NEW.map((id): [string, string, number] => [id, `/video/${id}.mp4`, 6]),
   ];
   await prisma.exerciseVideo.deleteMany({ where: { exerciseId: { in: clips.map((c) => c[0]) } } });
   await prisma.exerciseVideo.createMany({ data: clips.map(([exerciseId, url, durationS]) => ({ exerciseId, url, durationS })) });
