@@ -9,7 +9,7 @@ import { PageTitle } from '../../ui/PageTitle';
 import { errorText } from './api';
 import { useClearWeek, useMealsWeek, useQuickPlan, useShoppingList } from './meals/api';
 import { ClosedBox, prefersReducedMotion, Unbox, type Opening } from './meals/MealBox';
-import { basketLine, eur, kcal, PLAN_PROMPT, qty, SLOT_LABEL } from './meals/format';
+import { basketLine, eur, kcal, mealImage, PLAN_PROMPT, qty, SLOT_LABEL } from './meals/format';
 import { addDays, dayLabel, isoDay, mondayOf } from './trainings/format';
 
 export function MealsPage() {
@@ -68,14 +68,15 @@ export function MealsPage() {
               {isNext && <PlannedBanner w={w} />}
               <div className="mt-5 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
                 {info?.meals.map((m) => (
-                  <Link key={m.slot} to={`/meals/${day}/${m.slot}`} className="group flex flex-col bg-surface p-4 hover:bg-surface-2"
+                  <Link key={m.slot} to={`/meals/${day}/${m.slot}`} className="group flex flex-col overflow-hidden bg-surface hover:bg-surface-2"
                     onClick={(e) => {
                       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0 || prefersReducedMotion()) return;
                       e.preventDefault();
                       setOpening({ date: day, slot: m.slot, recipeId: m.recipeId, name: m.name, day: dayLabel(day), slotLabel: SLOT_LABEL[m.slot] });
                     }}>
-                    <ClosedBox day={dayLabel(day)} slot={SLOT_LABEL[m.slot]} />
-                    <span className="label mt-3.5">{SLOT_LABEL[m.slot]} · {m.minutes} min{m.eaten ? ' · eaten ✓' : m.eaten === false ? ' · skipped' : ''}</span>
+                    <CardPhoto recipeId={m.recipeId} name={m.name} day={dayLabel(day)} slot={SLOT_LABEL[m.slot]} eaten={m.eaten} />
+                    <div className="flex flex-1 flex-col p-4">
+                    <span className="label">{SLOT_LABEL[m.slot]} · {m.minutes} min{m.eaten ? ' · eaten ✓' : m.eaten === false ? ' · skipped' : ''}</span>
                     <h3 className="display mt-1.5 text-lg leading-tight">{m.name}</h3>
                     {m.subtitle && <span className="mt-1 text-sm text-muted">{m.subtitle}</span>}
                     {w.showNumbers && (
@@ -83,6 +84,7 @@ export function MealsPage() {
                         <span className="border border-line px-2 py-1">{kcal(m.kcal)} kcal</span><span className="border border-line px-2 py-1">{m.proteinG} g protein</span>
                       </span>
                     )}
+                    </div>
                   </Link>
                 ))}
               </div>
@@ -95,6 +97,21 @@ export function MealsPage() {
         </>
       )}
     </>
+  );
+}
+
+// The dish as it will look on the plate; the 3D box still opens on click and reveals this same photo.
+function CardPhoto({ recipeId, name, day, slot, eaten }: { recipeId: string; name: string; day: string; slot: string; eaten: boolean | null }) {
+  const src = mealImage(recipeId);
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) return <div className="p-4 pb-0"><ClosedBox day={day} slot={slot} /></div>;
+  return (
+    <div className="relative aspect-[4/3] overflow-hidden bg-surface-3">
+      <img src={src} alt={name} width={800} height={600} loading="lazy" onError={() => setFailed(true)}
+        className={`size-full object-cover transition-transform duration-500 group-hover:scale-105 ${eaten === false ? 'opacity-50 grayscale' : ''}`} />
+      <span className="absolute left-3 top-3 bg-ink px-2 py-1 text-[11px] font-bold uppercase tracking-wide text-ground">{slot}</span>
+      {eaten && <span className="absolute right-3 top-3 bg-ground px-2 py-1 text-[11px] font-bold uppercase text-ink">Eaten ✓</span>}
+    </div>
   );
 }
 
