@@ -2,12 +2,13 @@
 // boxes (grams set by the engine), the weekly basket. Next week stays empty until the user plans it: in Claude
 // (their own subscription, through the MCP) or with the free quick plan.
 import { useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import type { MealsWeek } from '@stepzero/contracts';
 import { Button } from '../../ui/controls';
 import { PageTitle } from '../../ui/PageTitle';
 import { errorText } from './api';
 import { useClearWeek, useMealsWeek, useQuickPlan, useShoppingList } from './meals/api';
+import { ClosedBox, prefersReducedMotion, Unbox, type Opening } from './meals/MealBox';
 import { basketLine, eur, kcal, PLAN_PROMPT, qty, SLOT_LABEL } from './meals/format';
 import { addDays, dayLabel, isoDay, mondayOf } from './trainings/format';
 
@@ -21,6 +22,8 @@ export function MealsPage() {
   const pick = (d: string) => setParams({ day: d }, { replace: true });
   const w = week.data, info = w?.days.find((d) => d.date === day);
   const isNext = monday === nextWeek;
+  const nav = useNavigate();
+  const [opening, setOpening] = useState<Opening | null>(null);
   useEffect(() => { document.title = 'My meals · Stepzero'; }, []);
   return (
     <>
@@ -65,10 +68,13 @@ export function MealsPage() {
               {isNext && <PlannedBanner w={w} />}
               <div className="mt-5 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
                 {info?.meals.map((m) => (
-                  <Link key={m.slot} to={`/meals/${day}/${m.slot}`} className="group flex flex-col bg-surface p-4 hover:bg-surface-2">
-                    <div className="grid aspect-[5/2] place-items-center bg-surface-2 group-hover:bg-surface-3" aria-hidden>
-                      <span className="display text-center text-sm text-muted">{dayLabel(day)}<br />{SLOT_LABEL[m.slot]}</span>
-                    </div>
+                  <Link key={m.slot} to={`/meals/${day}/${m.slot}`} className="group flex flex-col bg-surface p-4 hover:bg-surface-2"
+                    onClick={(e) => {
+                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0 || prefersReducedMotion()) return;
+                      e.preventDefault();
+                      setOpening({ date: day, slot: m.slot, name: m.name, day: dayLabel(day), slotLabel: SLOT_LABEL[m.slot] });
+                    }}>
+                    <ClosedBox day={dayLabel(day)} slot={SLOT_LABEL[m.slot]} />
                     <span className="label mt-3.5">{SLOT_LABEL[m.slot]} · {m.minutes} min{m.eaten ? ' · eaten ✓' : m.eaten === false ? ' · skipped' : ''}</span>
                     <h3 className="display mt-1.5 text-lg leading-tight">{m.name}</h3>
                     {m.subtitle && <span className="mt-1 text-sm text-muted">{m.subtitle}</span>}
@@ -81,6 +87,7 @@ export function MealsPage() {
                 ))}
               </div>
               {w.basket && <Basket w={w} />}
+              {opening && <Unbox meal={opening} onDone={() => { nav(`/meals/${opening.date}/${opening.slot}`); setOpening(null); }} />}
             </>
           ) : (
             <NotPlanned week={monday} past={monday < thisWeek} />
