@@ -54,11 +54,11 @@ export function Unbox({ meal, onDone }: { meal: Opening; onDone: () => void }) {
     if (detail.isError) return finish();
     if (!detail.data || started.current) return;
     started.current = true;
-    const t = [setTimeout(() => setStep('open'), 150), setTimeout(() => setStep('out'), 750), setTimeout(() => setStep('photo'), 1700), setTimeout(finish, 3000)];
+    const t = [setTimeout(() => setStep('open'), 150), setTimeout(() => setStep('out'), 750), setTimeout(() => setStep('photo'), 1700), setTimeout(finish, 3800)];
     return () => t.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [detail.data, detail.isError]);
-  useEffect(() => { const t = setTimeout(finish, 4200); return () => clearTimeout(t); }, []); // never stuck on a slow answer
+  useEffect(() => { const t = setTimeout(finish, 5200); return () => clearTimeout(t); }, []); // never stuck on a slow answer
   useEffect(() => {
     const key = () => finish();
     window.addEventListener('keydown', key);
