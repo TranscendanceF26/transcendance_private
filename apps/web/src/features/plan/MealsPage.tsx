@@ -72,7 +72,7 @@ export function MealsPage() {
                     onClick={(e) => {
                       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0 || prefersReducedMotion()) return;
                       e.preventDefault();
-                      setOpening({ date: day, slot: m.slot, name: m.name, day: dayLabel(day), slotLabel: SLOT_LABEL[m.slot] });
+                      setOpening({ date: day, slot: m.slot, recipeId: m.recipeId, name: m.name, day: dayLabel(day), slotLabel: SLOT_LABEL[m.slot] });
                     }}>
                     <ClosedBox day={dayLabel(day)} slot={SLOT_LABEL[m.slot]} />
                     <span className="label mt-3.5">{SLOT_LABEL[m.slot]} · {m.minutes} min{m.eaten ? ' · eaten ✓' : m.eaten === false ? ' · skipped' : ''}</span>

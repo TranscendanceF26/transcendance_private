@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { MealSlot } from '@stepzero/contracts';
 import { Logo } from '../../../app/Logo';
 import { useMeal } from './api';
+import { mealImage } from './format';
 import './box.css';
 
 export interface Pack { name: string; grams: number }
@@ -38,13 +39,14 @@ export function ClosedBox({ day, slot, height = 200 }: { day: string; slot: stri
   return <div className="mbx-stage" style={{ height }}><Cube day={day} slot={slot} /></div>;
 }
 
-export interface Opening { date: string; slot: MealSlot; name: string; day: string; slotLabel: string }
+export interface Opening { date: string; slot: MealSlot; recipeId: string; name: string; day: string; slotLabel: string }
 
 /** The full-screen unboxing. Calls onDone once, when it ends or is skipped. */
 export function Unbox({ meal, onDone }: { meal: Opening; onDone: () => void }) {
   const detail = useMeal(meal.date, meal.slot);
-  const [step, setStep] = useState<'closed' | 'open' | 'out'>('closed');
+  const [step, setStep] = useState<'closed' | 'open' | 'out' | 'photo'>('closed');
   const finished = useRef(false), started = useRef(false);
+  const photo = mealImage(meal.recipeId);
   const finish = () => { if (!finished.current) { finished.current = true; onDone(); } };
 
   // Start once the grams are known (a second at most), so the packets carry them.
@@ -52,11 +54,11 @@ export function Unbox({ meal, onDone }: { meal: Opening; onDone: () => void }) {
     if (detail.isError) return finish();
     if (!detail.data || started.current) return;
     started.current = true;
-    const t = [setTimeout(() => setStep('open'), 150), setTimeout(() => setStep('out'), 750), setTimeout(finish, 2400)];
+    const t = [setTimeout(() => setStep('open'), 150), setTimeout(() => setStep('out'), 750), setTimeout(() => setStep('photo'), 1700), setTimeout(finish, 3000)];
     return () => t.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [detail.data, detail.isError]);
-  useEffect(() => { const t = setTimeout(finish, 3000); return () => clearTimeout(t); }, []); // never stuck on a slow answer
+  useEffect(() => { const t = setTimeout(finish, 4200); return () => clearTimeout(t); }, []); // never stuck on a slow answer
   useEffect(() => {
     const key = () => finish();
     window.addEventListener('keydown', key);
@@ -64,10 +66,11 @@ export function Unbox({ meal, onDone }: { meal: Opening; onDone: () => void }) {
   }, []);
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={`Opening your ${meal.slotLabel}`} className={`mbx-unbox${step === 'out' ? ' txt' : ''}`} onClick={finish}>
+    <div role="dialog" aria-modal="true" aria-label={`Opening your ${meal.slotLabel}`} className={`mbx-unbox${step === 'out' || step === 'photo' ? ' txt' : ''}${step === 'photo' ? ' ph' : ''}`} onClick={finish}>
       <div className="mbx-stage">
         <Cube day={meal.day} slot={meal.slotLabel} packs={detail.data ? packsOf(detail.data.ingredients) : []} open={step !== 'closed'} out={step === 'out'} scale={1.25} />
       </div>
+      {photo && <img src={photo} alt="" className="mbx-photo" onError={(e) => (e.currentTarget.style.display = 'none')} />}
       <p>{meal.name}</p>
     </div>
   );

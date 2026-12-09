@@ -17,3 +17,9 @@ export const PLAN_PROMPT = 'Plan my Stepzero meals for next week.';
 export function stepParts(step: string): { text: string; bold: boolean }[] {
   return step.split(/(\d+(?:–\d+)? ?(?:minutes|min|°C|ml|g))/g).filter(Boolean).map((t) => ({ text: t, bold: /^\d/.test(t) }));
 }
+
+/** The photo of a dish: one per template and protein (`bowl:chicken+rice+broccoli` → `bowl-chicken`). Null for recipes that aren't ours. */
+export const mealImage = (recipeId: string) => {
+  const m = /^([a-z_]+):([a-z_]+)\+/.exec(recipeId);
+  return m ? `/img/meals/${m[1]}-${m[2]}.jpg` : null;
+};
