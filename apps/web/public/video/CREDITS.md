@@ -8,3 +8,5 @@
 - `leg-extension` is a free clip from Your Move (https://ymove.app/exercise-api): "Exercise video by Your Move". Their free-clip terms allow
   use in an app with a credit line on the credits or licences screen. Cropped to 9 s, black bars to 960x540, audio removed.
 - `push-ups` and `bulgarian-split-squat` come from the prototype.
+- PLACEHOLDERS: `hollow-hold`, `single-leg-glute-bridge`, `wall-sit` and `bird-dog` are AI clips (Hailuo-02) whose form is not right.
+  They stand in until real footage replaces them (same file name, then nothing else to change).
