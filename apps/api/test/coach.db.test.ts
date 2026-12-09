@@ -81,6 +81,13 @@ describe('Ask the coach', () => {
     expect((await coach.history(u, 'workout', `${day}:no_excuse`)).messages).toHaveLength(0);
   });
 
+  it('what the user told Claude through the MCP reaches the coach', async () => {
+    const u = await user();
+    await engine.addContextNote(u, 'Prefers dinners under 30 minutes on weekdays.', 'mcp');
+    await ask(u, 'Any idea for tonight?');
+    expect(llm.seen!.system).toContain('Prefers dinners under 30 minutes on weekdays.');
+  });
+
   it('a user who chose no numbers is never told them, and the model is told never to say them', async () => {
     const u = await user({ health: { adult: true, medicalCondition: false, eatingDisorder: 'yes', consent: true, terms: true } });
     await ask(u, 'How is this session?');

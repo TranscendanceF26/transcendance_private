@@ -110,6 +110,10 @@ export interface EnginePort {
 // distinct signals of the last 7 days), GET /api/plan/progress/export (CSV), POST /api/plan/fatigue { date, signals }
 // (FATIGUE_SIGNALS), POST /api/plan/phase/goal { reached } (fat loss / reset: "I like my body now"; lean bulk: "that's
 // enough fat"; the next night moves on; 400 in a phase that ends on the scale).
+// MCP tools (apps/mcp/src/tools, owned by plan): get_today_plan, get_workout, get_meal, get_week_meal_plan, get_meal_brief,
+// get_shopping_list, log_steps, log_weight, mark_meal, skip_workout, get_progress, get_week_review, list_recipes, set_week_meal_plan,
+// propose_changes (proposeChangesInput: swap_exercise | set_reps | portion_shift | kcal_target, each checked by the engine) and
+// add_context_note (POST /api/plan/notes { text }, addNoteInput). An empty API answer (a rest day has no workout) reads as null.
 // Ask the coach (Claude API, server side only; `CoachLlm` in apps/api/src/plan/coach-llm.ts is the only file that calls it):
 // GET /api/plan/coach?thread=workout|meal&ref= (CoachHistory: the saved conversation, messages left today, available =
 // a Claude key is set) and POST /api/plan/coach (coachAsk { thread, refId, message }) answering as Server-Sent Events,
