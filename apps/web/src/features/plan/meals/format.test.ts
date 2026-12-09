@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { basketLine, qty, stepParts } from './format';
+import { basketLine, mealImage, qty, stepParts } from './format';
 
 describe('My meals helpers', () => {
+  it('the photo of a dish is picked by its template and protein', () => {
+    expect(mealImage('bowl:chicken+rice+broccoli')).toBe('/img/meals/bowl-chicken.jpg');
+    expect(mealImage('noodle_soup:tofu+rice_noodles+spinach')).toBe('/img/meals/noodle_soup-tofu.jpg');
+    expect(mealImage('claude:something')).toBeNull();
+  });
   it('quantities', () => {
     expect(qty(400)).toBe('400 g');
     expect(qty(1250)).toBe('1.3 kg');

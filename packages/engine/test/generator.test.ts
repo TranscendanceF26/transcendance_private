@@ -17,7 +17,7 @@ describe('catalog', () => {
 
 describe('generating dishes', () => {
   const all = generateRecipes(TEMPLATES, BOOK, omni);
-  it('makes hundreds of dishes from 13 templates', () => expect(all.length).toBeGreaterThan(300));
+  it('makes hundreds of dishes from 24 templates', () => expect(all.length).toBeGreaterThan(500));
   it('fills names, subtitles and steps with the chosen ingredients', () => {
     const r = fromId('bowl:salmon+quinoa+broccoli', TEMPLATES, BOOK)!;
     expect(r.name).toBe('Salmon & quinoa bowl');
