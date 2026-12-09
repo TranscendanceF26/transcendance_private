@@ -92,6 +92,7 @@ function Kpis({ p, today }: { p: Progress; today: string }) {
         <Kpi label="Calories today" value={fmt(k.targets.kcal)}>
           <p className="text-sm text-muted">{k.targets.proteinG} g protein · {k.targets.fatG} g fat · {k.targets.carbsG} g carbs · {k.targets.fibreG} g fibre</p>
           {p.now?.maintenanceKcal && <p className="mt-3 text-sm">Your maintenance: {fmt(p.now.maintenanceKcal)} kcal.</p>}
+          <p className="mt-3 text-xs text-muted">An estimate, not medical advice.</p>
         </Kpi>
       )}
     </div>

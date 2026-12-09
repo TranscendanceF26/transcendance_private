@@ -84,6 +84,7 @@ export function Results({ r, a, name, onEdit }: { r: OnboardingResult; a: Answer
                 ? `Phase 1 lasts 2–3 weeks: we add 200 kcal each time your weight holds, to find the most you can eat without gaining.${r.journey.length > 2 && a.goal !== 'muscle' ? ' Then fat loss starts from there.' : ''}`
                 : 'Phase 1 finds how much food keeps your weight steady. Then the plan stays there: no deficit.'}
             </p>
+            {r.showNumbers && <p className="mt-2 text-xs text-muted">Estimates, not medical advice. Your calories never go below your safe minimum. If something feels wrong, talk to a professional.</p>}
             <ol className="mt-3.5 grid grid-cols-2 gap-1 sm:grid-cols-4" aria-label="Your journey">
               {r.journey.map((j, k) => (
                 <li key={`${j.phase}-${k}`} className={`p-2.5 text-[13px] ${k === 0 ? 'bg-ink text-ground' : 'bg-surface-2'}`} aria-current={k === 0 ? 'step' : undefined}>

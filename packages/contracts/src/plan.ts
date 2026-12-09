@@ -326,6 +326,17 @@ export const logWeightInput = z.object({ date: isoDate, kg: z.number().min(30).m
 
 // ---------- Ask the coach ----------
 
+/** Claude (MCP) and the in-app chat propose changes in this shape; the engine applies or refuses each one. */
+export const proposedChangeInput = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('swap_exercise'), date: isoDate, from: z.string().max(80), to: z.string().max(80), reason: z.string().max(300) }),
+  z.object({ kind: z.literal('set_reps'), exerciseId: z.string().max(80), sets: z.number().int(), repsMin: z.number().int(), repsMax: z.number().int(), loadKg: z.number().nullable() }),
+  z.object({ kind: z.literal('portion_shift'), slot: z.string().max(20), moreG: z.record(z.string(), z.number()), lessG: z.record(z.string(), z.number()) }),
+  z.object({ kind: z.literal('kcal_target'), kcal: z.number().int().min(800).max(6000), reason: z.string().max(300) }),
+]);
+export const proposeChangesInput = z.object({ changes: z.array(proposedChangeInput).min(1).max(20) });
+/** add_context_note: one thing the plan should remember (an injury, a dislike, a schedule limit). */
+export const addNoteInput = z.object({ text: z.string().trim().min(3).max(500) });
+
 /** A chat thread is about one workout ("YYYY-MM-DD:gym" or ":no_excuse") or one meal ("YYYY-MM-DD:dinner"): the refId. */
 export const coachThread = z.enum(['workout', 'meal']);
 export type CoachThread = z.infer<typeof coachThread>;

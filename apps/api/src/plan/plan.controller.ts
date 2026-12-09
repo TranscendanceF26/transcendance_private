@@ -4,7 +4,7 @@ import { Body, Controller, Get, Header, HttpCode, Param, ParseUUIDPipe, Post, Qu
 import type { Response } from 'express';
 import { z } from 'zod';
 import {
-  coachAsk, coachThread, finishWorkoutInput, fatigueInput, isoDate, logSetInput, logStepsInput, markMealInput, phaseGoalInput, progressQuery, skipWorkoutInput, logWeightInput, onboardingInput, pickWeekInput, rateDishInput, swapDishInput, weekMealPlanInput, workoutDayQuery, type CoachEvent, type CurrentUser, type OnboardingResult, type PlanStatus, type ProposedChange,
+  addNoteInput, coachAsk, coachThread, proposeChangesInput, finishWorkoutInput, fatigueInput, isoDate, logSetInput, logStepsInput, markMealInput, phaseGoalInput, progressQuery, skipWorkoutInput, logWeightInput, onboardingInput, pickWeekInput, rateDishInput, swapDishInput, weekMealPlanInput, workoutDayQuery, type CoachEvent, type CurrentUser, type OnboardingResult, type PlanStatus, type ProposedChange,
 } from '@stepzero/contracts';
 import { CurrentUserParam } from '../auth/current-user.decorator';
 import { Coach } from './coach';
@@ -17,12 +17,6 @@ import { parse } from './validate';
 const week = z.object({ week: isoDate.optional() });
 const mealSlot = z.enum(['breakfast', 'lunch', 'dinner']);
 const recipesQuery = z.object({ maxMinutes: z.coerce.number().int().min(5).max(180).optional(), exclude: z.string().max(400).optional() });
-const proposedChange = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('swap_exercise'), date: isoDate, from: z.string().max(80), to: z.string().max(80), reason: z.string().max(300) }),
-  z.object({ kind: z.literal('set_reps'), exerciseId: z.string().max(80), sets: z.number().int(), repsMin: z.number().int(), repsMax: z.number().int(), loadKg: z.number().nullable() }),
-  z.object({ kind: z.literal('portion_shift'), slot: z.string().max(20), moreG: z.record(z.string(), z.number()), lessG: z.record(z.string(), z.number()) }),
-  z.object({ kind: z.literal('kcal_target'), kcal: z.number().int().min(800).max(6000), reason: z.string().max(300) }),
-]);
 
 @Controller('plan')
 export class PlanController {
@@ -269,6 +263,14 @@ export class PlanController {
   @Post('changes')
   @HttpCode(200)
   changes(@CurrentUserParam() u: CurrentUser, @Body() body: unknown) {
-    return this.engine.proposeChanges(u.id, parse(z.object({ changes: z.array(proposedChange).min(1).max(20) }), body).changes as ProposedChange[]);
+    return this.engine.proposeChanges(u.id, parse(proposeChangesInput, body).changes as ProposedChange[]);
+  }
+
+  /** What the user told Claude that the plan should remember (the MCP tool add_context_note). */
+  @Post('notes')
+  @HttpCode(200)
+  async note(@CurrentUserParam() u: CurrentUser, @Body() body: unknown) {
+    await this.engine.addContextNote(u.id, parse(addNoteInput, body).text, 'mcp');
+    return { ok: true };
   }
 }
