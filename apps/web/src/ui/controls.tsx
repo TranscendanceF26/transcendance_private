@@ -1,22 +1,9 @@
 // Owned by plan (ui/ = the design system). The choice controls of the prototypes: photo cards, icon tiles, thumbs
 // up/down, steppers, segmented buttons, day picker, notes. Square corners, black ground, white for "selected".
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { cx } from './cx';
 
-const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
-
-export function Button({ primary, className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { primary?: boolean }) {
-  return (
-    <button
-      type="button"
-      {...p}
-      className={cx(
-        'inline-flex min-h-12 items-center justify-center gap-2 border px-5 py-2.5 text-sm font-bold uppercase tracking-wide disabled:opacity-40',
-        primary ? 'border-ink bg-ink text-ground hover:bg-paper' : 'border-ink/35 hover:bg-ink/10',
-        className,
-      )}
-    />
-  );
-}
+export { Button } from './Button';
 
 const Check = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden><path d="M5 12l5 5 9-10" /></svg>
