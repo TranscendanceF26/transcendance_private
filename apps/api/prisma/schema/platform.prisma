@@ -1,1 +1,16 @@
 // Owned by platform (Goal 3): API keys, OAuth clients and tokens for the MCP connector, GDPR requests.
+
+// A key for the public API (/api/v1). Only its SHA-256 is stored: the key itself is shown once, when it is created.
+// userId has no Prisma relation, which would need a back-relation line in crew's social.prisma: the GDPR deletion
+// removes a user's keys, and a key whose user is gone is refused and deleted.
+model ApiKey {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  name       String
+  prefix     String // the first characters, to recognise the key in Settings
+  keyHash    String    @unique
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+
+  @@index([userId])
+}
