@@ -29,6 +29,26 @@ Open https://localhost:8443 (self-signed certificate: accept it once). Mails sen
 | `packages/contracts` | shared interfaces and zod schemas | platform (changes approved by all) |
 | `infra/`, `docker-compose.yml`, `.github/` | nginx with TLS, Docker, CI | platform |
 
+## Platform: Claude, the public API, data and HTTPS
+
+**Use Stepzero in Claude (MCP server, our module of choice).** Stepzero does the maths for free (grams, loads, step targets); anything that needs judgement, such as planning next week's meals or reviewing the week, runs in the user's own Claude, on their own subscription, through our MCP server at `/mcp`. Claude proposes, the engine checks every number before saving (`docs/product.md`, §7 and §7b). The app's "Use with Claude" page (`/claude`) gives the connector address and the steps for the Claude app, Claude Code and other clients.
+
+- Sign-in follows the MCP authorization spec: OAuth 2.1 with PKCE and dynamic client registration, served by the API (`/api/oauth/*`, metadata at `/.well-known/oauth-authorization-server` and `/.well-known/oauth-protected-resource/mcp`). The person signs in with their Stepzero account and allows access; every tool then acts as them. Connected apps are listed and disconnected on the same page.
+- Tools: `get_today_plan` (shown as a card in Claude), `get_workout`, `get_meal`, `get_week_meal_plan`, `get_meal_brief`, `get_shopping_list`, `list_recipes`, `set_week_meal_plan`, `propose_changes`, `get_week_review`, `get_progress`, `log_steps`, `log_weight`, `mark_meal`, `skip_workout`, `add_context_note`.
+- Claude Code on this computer: `claude mcp add --transport http stepzero https://localhost:8443/mcp`, then `/mcp` to sign in. The stack's certificate is self-signed: trust it with `docker compose cp nginx:/etc/nginx/certs/cert.pem stepzero.pem` and start Claude Code with `NODE_EXTRA_CA_CERTS=stepzero.pem claude`. The Claude app connects from the internet, so it needs Stepzero at a public https address.
+
+**Public API** at `/api/v1`, documented at https://localhost:8443/api/docs (OpenAPI 3.1: `/api/v1/openapi.json`).
+
+- Keys are created and revoked in Settings, API keys; shown once, stored as a SHA-256 hash. Send one as `Authorization: Bearer <key>` or `X-API-Key: <key>`.
+- 60 requests a minute per key (`PUBLIC_API_RATE_LIMIT`), with `RateLimit-*` headers and `429` + `Retry-After` past it.
+- Endpoints: `GET today`, `meals`, `meal-brief`, `shopping-list`, `recipes`, `week-review`, `progress`; `PUT steps/{date}`, `weight/{date}`; `POST notes`; `DELETE key` (revokes the key that calls it).
+
+**ORM.** Prisma with one schema file per pillar (`apps/api/prisma/schema/`), SQL migrations (`apps/api/prisma/migrations/`) applied when the API starts, and a seed with a dev user who has a full plan. CI fails when the schema and the migrations disagree.
+
+**GDPR.** Settings, Your data: download everything the account holds as one JSON file, or delete the account after typing DELETE; both send a confirmation email (Mailpit in dev). Each pillar exports and erases its own data (`UserDataProvider`). The Privacy Policy and Terms of Service are linked in the footer.
+
+**What CI proves on every pull request** (`.github/workflows/ci.yml`): typecheck, unit tests, the build, migrations against Postgres, the API with the public API and its rate limit; then, from a clean checkout, `docker compose up --build` and, over HTTPS through nginx: every service answers, HTTP redirects to HTTPS, a person connects through OAuth and reads their day through `/mcp`, a GDPR export and deletion arrive as two emails in Mailpit, and Chromium opens every page with no console warning or error.
+
 ## Credits
 
 Exercise clips (`apps/web/public/video/`, details in `apps/web/public/video/CREDITS.md`):
