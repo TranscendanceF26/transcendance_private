@@ -5,7 +5,7 @@ import { DiscoveryService } from '@nestjs/core';
 import type { UserDataProvider } from '@stepzero/contracts';
 import { Mailer } from '../mailer';
 import { PrismaService } from '../prisma.service';
-import { crewData } from './crew-data';
+import { crewData, deleteCrewFiles } from './crew-data';
 
 const PILLARS = ['plan', 'crew', 'platform'] as const;
 const ACCOUNT = { email: true, displayName: true, avatarUrl: true, locale: true, termsAcceptedAt: true, lastSeenAt: true, createdAt: true } as const;
@@ -46,9 +46,11 @@ export class Gdpr {
   async deleteAccount(userId: string, now = new Date()): Promise<{ emailed: boolean }> {
     const account = await this.db.user.findUnique({ where: { id: userId }, select: { email: true, displayName: true } });
     if (!account) throw new NotFoundException('No such account.');
-    for (const p of this.providers()) await p.deleteUserData(userId);
+    const providers = this.providers();
+    for (const p of providers) await p.deleteUserData(userId);
+    if (!providers.some((p) => p.pillar === 'crew')) await deleteCrewFiles(this.db, userId);
     // Last, so a failure above leaves an account that can try again. Cascades: sessions, friendships, group
-    // memberships, posts, likes, comments, and plan's profile with everything hanging off it.
+    // memberships, posts (their photos are gone above), likes, comments, and plan's profile with everything hanging off it.
     await this.db.user.deleteMany({ where: { id: userId } });
     const emailed = await this.mailer.send({
       to: account.email,

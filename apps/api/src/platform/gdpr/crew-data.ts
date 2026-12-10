@@ -1,7 +1,16 @@
 // Owned by platform. STUB until crew registers its UserDataProvider (docs/contracts.md): what crew's tables hold about a
-// user, read only, so the export is complete. The deletion needs nothing here: deleting the user row cascades them.
-// Other people appear by first name only, never by email.
+// user, read only, so the export is complete, and the files crew keeps on disk, so the deletion is too (the rows go
+// with the user row, by cascade). Other people appear by first name only, never by email.
+import { PostPhotoStore } from '../../social/groups/post-photo.store';
+import { AvatarService } from '../../social/settings/avatar.service';
 import type { PrismaService } from '../prisma.service';
+
+/** Deletes the user's avatar and the photos of their posts, with crew's own storage code. Before the user row goes. */
+export async function deleteCrewFiles(db: PrismaService, userId: string): Promise<void> {
+  const photos = await db.post.findMany({ where: { authorId: userId, hasPhoto: true }, select: { id: true } });
+  await new PostPhotoStore().remove(photos.map((p) => p.id));
+  await new AvatarService(db).clear(userId);
+}
 
 export async function crewData(db: PrismaService, userId: string): Promise<Record<string, unknown>> {
   const person = { select: { id: true, displayName: true } } as const;

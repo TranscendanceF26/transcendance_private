@@ -1,5 +1,8 @@
 // Owned by platform. GDPR export and deletion against a real Postgres (migrated and seeded): `pnpm test:db`.
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import type { DiscoveryService } from '@nestjs/core';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { onboardingInput } from '@stepzero/contracts';
@@ -28,6 +31,13 @@ const gdpr = new Gdpr(db, discovery, mailer);
 const alex = randomUUID(), sam = randomUUID();
 const email = `alex-${alex}@stepzero.local`;
 let key = '';
+// crew's files, in folders of our own: Alex's avatar and post photo must go with the account, Sam's post photo stays
+const files = mkdtempSync(path.join(tmpdir(), 'stepzero-gdpr-'));
+process.env.AVATAR_DIR = path.join(files, 'avatars');
+process.env.POST_PHOTO_DIR = path.join(files, 'posts');
+const group = randomUUID(), alexPost = randomUUID(), samPost = randomUUID();
+const avatar = `${alex}-${randomBytes(8).toString('hex')}.webp`;
+const photo = (post: string) => path.join(process.env.POST_PHOTO_DIR!, `${post}.webp`);
 
 beforeAll(async () => {
   await db.user.create({ data: { id: alex, email, displayName: 'Alex', passwordHash: '$argon2id$not-a-real-hash' } });
@@ -40,8 +50,18 @@ beforeAll(async () => {
   const [low, high] = [alex, sam].sort();
   await db.friendship.create({ data: { userLowId: low!, userHighId: high!, requesterId: alex, status: 'ACCEPTED', acceptedAt: new Date() } });
   key = (await new ApiKeys(db).create(alex, 'Export test')).key;
+  await db.group.create({ data: { id: group, name: 'GDPR test', members: { create: [{ userId: alex, role: 'OWNER' }, { userId: sam, role: 'MEMBER' }] } } });
+  await db.post.create({ data: { id: alexPost, groupId: group, authorId: alex, body: 'Leg day', hasPhoto: true } });
+  await db.post.create({ data: { id: samPost, groupId: group, authorId: sam, body: 'Rest day', hasPhoto: true } });
+  mkdirSync(process.env.AVATAR_DIR!, { recursive: true });
+  mkdirSync(process.env.POST_PHOTO_DIR!, { recursive: true });
+  writeFileSync(path.join(process.env.AVATAR_DIR!, avatar), 'webp');
+  for (const post of [alexPost, samPost]) writeFileSync(photo(post), 'webp');
+  await db.user.update({ where: { id: alex }, data: { avatarUrl: `/api/avatars/${avatar}` } });
 });
 afterAll(async () => {
+  await db.group.deleteMany({ where: { id: group } });
+  rmSync(files, { recursive: true, force: true });
   await db.apiKey.deleteMany({ where: { userId: { in: [alex, sam] } } });
   await db.user.deleteMany({ where: { id: { in: [alex, sam] } } });
   await db.$disconnect();
@@ -78,6 +98,10 @@ describe('GDPR', () => {
     expect(await db.dailyLog.count({ where: { userId: alex } })).toBe(0);
     expect(await db.friendship.count({ where: { OR: [{ userLowId: alex }, { userHighId: alex }] } })).toBe(0);
     expect(await db.user.count({ where: { id: sam } })).toBe(1);
+    expect(existsSync(path.join(process.env.AVATAR_DIR!, avatar))).toBe(false);
+    expect(existsSync(photo(alexPost))).toBe(false);
+    expect(existsSync(photo(samPost))).toBe(true);
+    expect(await db.post.count({ where: { id: samPost } })).toBe(1);
     expect(sent.at(-1)).toMatchObject({ to: email, subject: 'Your Stepzero account was deleted' });
     expect(await new ApiKeys(db).verify(key)).toBeNull();
   });
