@@ -21,10 +21,11 @@ describe('redirect URIs', () => {
     for (const u of ['http://evil.example/cb', 'javascript:alert(1)', 'https://claude.ai/cb#frag', 'https://user:pw@claude.ai/cb', 'not a url']) expect(isAllowedRedirect(u)).toBe(false);
   });
 
-  it('registers public clients only, with 1 to 5 redirect URIs', () => {
+  it('registers 1 to 5 redirect URIs, whatever auth method the client asks for (it becomes a public client)', () => {
     expect(registerInput.safeParse({ redirect_uris: ['https://claude.ai/api/mcp/auth_callback'], client_name: 'Claude' }).success).toBe(true);
+    expect(registerInput.safeParse({ redirect_uris: ['https://claude.ai/api/mcp/auth_callback'], token_endpoint_auth_method: 'client_secret_post', grant_types: ['authorization_code', 'refresh_token'] }).success).toBe(true);
     expect(registerInput.safeParse({ redirect_uris: [] }).success).toBe(false);
-    expect(registerInput.safeParse({ redirect_uris: ['https://a.b/c'], token_endpoint_auth_method: 'client_secret_basic' }).success).toBe(false);
+    expect(registerInput.safeParse({ redirect_uris: ['http://evil.example/cb'] }).success).toBe(false);
   });
 });
 
