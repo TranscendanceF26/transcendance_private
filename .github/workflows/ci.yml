@@ -92,27 +92,12 @@ jobs:
           grep -iF 'www-authenticate: Bearer resource_metadata="https://localhost:8443/.well-known/oauth-protected-resource/mcp"' mcp-headers.txt
           https /.well-known/oauth-protected-resource/mcp | grep -F '"authorization_servers":["https://localhost:8443"]' >/dev/null
           https /.well-known/oauth-authorization-server | grep -F '"registration_endpoint":"https://localhost:8443/api/oauth/register"' >/dev/null
-      - name: A user runs their day from Claude (OAuth with PKCE, then MCP tools as that user)
+      - name: A user runs their week from Claude (the official MCP SDK client signs in with OAuth, then uses the tools)
         run: |
-          https() { curl -fsS --cacert cert.pem -b claude-jar.txt -c claude-jar.txt "https://localhost:8443$@"; }
-          touch claude-jar.txt && json='Content-Type: application/json' && redirect=http://localhost:9999/callback
-          # the person: an account with a plan
-          https /api/auth/signup -H "$json" -d "{\"email\":\"claude-$RANDOM@example.com\",\"password\":\"correct horse battery\",\"acceptTerms\":true}" >/dev/null
-          https /api/plan/onboarding -H "$json" -d '{"sex":"m","birthYear":1994,"heightCm":178,"weightKg":80,"job":"desk","goal":"muscle","usualSteps":9000,"diet":"omnivore","allergens":[],"dislikes":[],"maxMinutes":45,"mealsPerDay":2,"weeklyBudgetEur":120,"store":null,"trainingDays":[0,2,4]}' >/dev/null
-          # the app (what Claude does): register, send the person to the consent page, trade the code
-          client=$(https /api/oauth/register -H "$json" -d "{\"client_name\":\"CI\",\"redirect_uris\":[\"$redirect\"]}" | jq -r .client_id)
-          verifier=$(openssl rand -hex 32)
-          challenge=$(printf %s "$verifier" | openssl dgst -sha256 -binary | openssl base64 -A | tr '+/' '-_' | tr -d '=')
-          query="response_type=code&client_id=$client&redirect_uri=http%3A%2F%2Flocalhost%3A9999%2Fcallback&code_challenge=$challenge&code_challenge_method=S256&state=ci"
-          https "/api/oauth/authorize?$query" | grep -F 'value="allow"' >/dev/null
-          location=$(curl -s -o /dev/null -w '%{redirect_url}' --cacert cert.pem -b claude-jar.txt -X POST https://localhost:8443/api/oauth/authorize -d "$query&decision=allow")
-          case "$location" in "$redirect?code="*"&state=ci"*) ;; *) echo "unexpected redirect: $location"; exit 1 ;; esac
-          code=$(sed -E 's/.*[?&]code=([^&]+).*/\1/' <<<"$location")
-          token=$(curl -fsS --cacert cert.pem https://localhost:8443/api/oauth/token -d grant_type=authorization_code -d "code=$code" --data-urlencode "redirect_uri=$redirect" -d "client_id=$client" -d "code_verifier=$verifier" | jq -r .access_token)
-          # Claude, signed in: today's plan of this person, through the MCP server
-          curl -fsS --cacert cert.pem https://localhost:8443/mcp -H "Authorization: Bearer $token" -H "$json" -H 'Accept: application/json, text/event-stream' \
-            -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_today_plan","arguments":{}}}' | grep -F 'Targets ' >/dev/null
-          test "$(curl -s -o /dev/null -w '%{http_code}' --cacert cert.pem https://localhost:8443/mcp -H 'Authorization: Bearer not-a-token' -H "$json" -d '{}')" = 401
+          # The SDK outside the workspace, at the version apps/mcp uses; the script runs next to it (ESM)
+          npm install --prefix "$RUNNER_TEMP/mcpc" --no-save --no-audit --no-fund @modelcontextprotocol/sdk@1.32.2 >/dev/null
+          cp infra/ci/mcp-client-check.mjs "$RUNNER_TEMP/mcpc/"
+          NODE_EXTRA_CA_CERTS="$PWD/cert.pem" node "$RUNNER_TEMP/mcpc/mcp-client-check.mjs" https://localhost:8443
       - name: GDPR over HTTPS (sign up, export, delete, the two emails in Mailpit)
         run: |
           email="gdpr-$RANDOM@example.com" && touch jar.txt
