@@ -1,5 +1,5 @@
 import type { CurrentUser } from '@stepzero/contracts';
-import { request } from '../../../../../api/src/social/settings/api-request';
+import { request } from '../api-request';
 
 export const updateProfile = (patch: { displayName?: string; locale?: CurrentUser['locale'] }) => request<CurrentUser>('PATCH', '/api/me', patch);
 
