@@ -8,7 +8,7 @@ export type SendStatus = 'sent' | 'accepted' | 'already_sent';
 
 export const listFriends = () => request<FriendsData>('GET', '/api/friends');
 export const searchUsers = (q: string) => request<(PublicUser & { relation: Relation })[]>('GET', `/api/friends/search?q=${encodeURIComponent(q)}`);
-export const sendRequest = (target: { userId: string } | { email: string }) => request<{ status: SendStatus }>('POST', '/api/friends/requests', target);
+export const sendRequest = (target: { userId: string }) => request<{ status: SendStatus }>('POST', '/api/friends/requests', target);
 export const acceptRequest = (id: string) => request('POST', `/api/friends/requests/${id}/accept`);
 export const declineRequest = (id: string) => request('POST', `/api/friends/requests/${id}/decline`);
 export const cancelRequest = (id: string) => request('DELETE', `/api/friends/requests/${id}`);

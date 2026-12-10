@@ -77,17 +77,8 @@ describe('FriendsService', () => {
       expect((await svc.list(NORA)).incoming.map((i) => i.from.id)).toEqual([ALEX]);
       expect((await svc.list(ALEX)).friends).toEqual([]);
     });
-    it('works with an email', async () => {
-      await svc.sendRequest(ALEX, { email: 'nora@example.com' });
-      expect(db.rows).toHaveLength(1);
-    });
-    it('answers an unknown email like a known one and creates nothing', async () => {
-      expect(await svc.sendRequest(ALEX, { email: 'nobody@example.com' })).toEqual({ status: 'sent' });
-      expect(db.rows).toHaveLength(0);
-    });
-    it('refuses yourself, by id or by email', async () => {
+    it('refuses yourself, by id', async () => {
       await expect(svc.sendRequest(ALEX, { userId: ALEX })).rejects.toBeInstanceOf(BadRequestException);
-      await expect(svc.sendRequest(ALEX, { email: 'alex@example.com' })).rejects.toBeInstanceOf(BadRequestException);
     });
     it('refuses an unknown user id', async () => {
       await expect(svc.sendRequest(ALEX, { userId: id(99) })).rejects.toBeInstanceOf(NotFoundException);

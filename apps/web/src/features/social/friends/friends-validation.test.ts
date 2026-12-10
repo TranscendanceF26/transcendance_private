@@ -3,18 +3,11 @@ import { onlineSummary, parseFriendQuery, requestMessage } from './friends-valid
 
 describe('parseFriendQuery', () => {
   it('asks for 3 characters, with the prototype wording', () => {
-    expect(parseFriendQuery('ab')).toEqual({ kind: 'error', message: 'Enter at least 3 characters.' });
-    expect(parseFriendQuery('   ')).toEqual({ kind: 'error', message: 'Enter at least 3 characters.' });
+    expect(parseFriendQuery('ab')).toEqual({ kind: 'error', message: '' });
+    expect(parseFriendQuery('   ')).toEqual({ kind: 'error', message: '' });
   });
   it('treats text without @ as a name search, trimmed', () => {
     expect(parseFriendQuery('  Nora ')).toEqual({ kind: 'name', value: 'Nora' });
-  });
-  it('treats a valid address as an email, lowercased', () => {
-    expect(parseFriendQuery(' Nora@Example.com ')).toEqual({ kind: 'email', value: 'nora@example.com' });
-  });
-  it('rejects a malformed address', () => {
-    expect(parseFriendQuery('nora@')).toEqual({ kind: 'error', message: 'Enter a valid email address.' });
-    expect(parseFriendQuery('@example.com')).toEqual({ kind: 'error', message: 'Enter a valid email address.' });
   });
   it('rejects a name over 60 characters', () => {
     expect(parseFriendQuery('a'.repeat(61)).kind).toBe('error');

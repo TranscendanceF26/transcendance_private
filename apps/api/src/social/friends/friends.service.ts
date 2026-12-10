@@ -78,12 +78,7 @@ export class FriendsService {
   /** Send a request. If the other person already asked you, it is accepted instead (you both want it). */
   async sendRequest(me: string, input: SendRequestInput): Promise<{ status: 'sent' | 'accepted' | 'already_sent' }> {
     let targetId = input.userId;
-    if (!targetId) {
-      const u = await this.prisma.user.findUnique({ where: { email: input.email! }, select: { id: true } });
-      // an unknown email answers like a known one: this form must not tell who has an account
-      if (!u) return { status: 'sent' };
-      targetId = u.id;
-    } else if (!(await this.prisma.user.findUnique({ where: { id: targetId }, select: { id: true } }))) {
+    if (!(await this.prisma.user.findUnique({ where: { id: targetId }, select: { id: true } }))) {
       throw new NotFoundException('User not found.');
     }
     if (targetId === me) throw new BadRequestException("You can't add yourself.");

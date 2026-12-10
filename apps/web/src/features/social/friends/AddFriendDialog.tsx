@@ -1,4 +1,4 @@
-// Owned by crew. "Add a friend": type a name (live search) or an email address. Uses the native <dialog>:
+// Owned by crew. "Add a friend": type a name (live search). Uses the native <dialog>:
 // focus stays inside, Escape closes it, the page behind is inert.
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -43,12 +43,6 @@ export function AddFriendDialog({ open, onClose }: { open: boolean; onClose: () 
     onSuccess: (r) => { setMsg({ ok: requestMessage(r.status) }); refresh(); },
     onError: (e) => setMsg({ error: e instanceof Error ? e.message : 'Something went wrong. Try again.' }),
   });
-  function submitEmail() {
-    setTouched(true);
-    setMsg({});
-    if (parsed.kind === 'error') return;
-    if (parsed.kind === 'email') send.mutate({ email: parsed.value });
-  }
 
   const inputError = touched && parsed.kind === 'error' ? parsed.message : '';
   const busy = send.isPending;
@@ -60,12 +54,10 @@ export function AddFriendDialog({ open, onClose }: { open: boolean; onClose: () 
         <Button onClick={onClose}>Close</Button>
       </div>
 
-      <form onSubmit={(e) => { e.preventDefault(); submitEmail(); }} noValidate className="mt-4">
-        <label htmlFor="af-q" className="mb-1 block text-xs uppercase tracking-wider text-ink/60">Name or email</label>
+      <form onSubmit={(e) => { e.preventDefault(); }} noValidate className="mt-4">
+        <label htmlFor="af-q" className="mb-1 block text-xs uppercase tracking-wider text-ink/60">Name</label>
         <input id="af-q" autoComplete="off" value={text} onChange={(e) => { setText(e.target.value); setMsg({}); }} onBlur={() => setTouched(true)} aria-invalid={!!inputError} className={field} />
         <div role={inputError || msg.error ? 'alert' : 'status'} className={`mt-2 min-h-5 text-sm ${inputError || msg.error ? 'text-red-400' : 'text-ink/60'}`}>{inputError || msg.error || msg.ok}</div>
-
-        {parsed.kind === 'email' && <Button primary type="submit" disabled={busy} className="mt-2">Send request</Button>}
       </form>
 
       {parsed.kind === 'name' && (
