@@ -100,6 +100,12 @@ jobs:
           mails=$(curl -fsS http://localhost:8025/api/v1/messages)
           grep -F 'Your Stepzero data export' <<<"$mails" >/dev/null
           grep -F 'Your Stepzero account was deleted' <<<"$mails" >/dev/null
+      - name: No console warning or error on any page
+        run: |
+          # Playwright outside the workspace: a CI tool only, nothing for the app to install
+          npm install --prefix "$RUNNER_TEMP/pw" --no-save --no-audit --no-fund playwright@1.65.2 >/dev/null
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps --only-shell chromium >/dev/null
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node infra/ci/console-check.cjs https://localhost:8443
       - name: Logs
         if: failure()
         run: docker compose ps --all && docker compose logs --tail 200
