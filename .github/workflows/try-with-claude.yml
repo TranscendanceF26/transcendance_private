@@ -57,6 +57,16 @@ jobs:
             echo "Cancel this run to close it sooner."
           } >> "$GITHUB_STEP_SUMMARY"
           echo "Open at $URL (connector: $URL/mcp)"
+      # The log and the summary are only readable once the run ends; an artifact can be downloaded at once
+      - name: Give the address while the run is open
+        run: |
+          echo "$URL/mcp" > connector-address.txt
+          echo "::notice title=Connector address::$URL/mcp"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: connector-address
+          path: connector-address.txt
+          retention-days: 1
       - name: Stay open
         env:
           MINUTES: ${{ inputs.minutes }}
