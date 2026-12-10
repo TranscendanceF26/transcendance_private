@@ -20,7 +20,9 @@ export function Shell() {
             </NavLink>
           ))}
         </nav>
-        <span className="ml-auto text-sm text-muted">{me.data?.displayName ?? (me.isError && online ? 'Signed out' : '')}</span>
+        {me.data
+          ? <NavLink to="/settings" aria-label={`${me.data.displayName}, settings`} className={({ isActive }) => `ml-auto text-sm hover:text-ink ${isActive ? 'text-ink' : 'text-muted'}`}>{me.data.displayName}</NavLink>
+          : <span className="ml-auto text-sm text-muted">{me.isError && online ? 'Signed out' : ''}</span>}
       </header>
       <OfflineBanner />
       <main className="flex-1 px-4 pb-24 pt-6 md:pb-8"><Outlet /></main>
