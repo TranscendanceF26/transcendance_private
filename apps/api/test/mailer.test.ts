@@ -1,7 +1,7 @@
 // Owned by platform. The account emails: the message format, and a whole SMTP exchange against a fake server.
 import { createServer, type Server } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
-import { formatMessage, replyCode, sendMail } from '../src/platform/mailer';
+import { formatMessage, parseFrom, replyCode, sendMail } from '../src/platform/mailer';
 
 describe('formatMessage', () => {
   const msg = formatMessage('noreply@stepzero.local', { to: 'alex@example.com', subject: 'Hi\r\nBcc: evil@example.com', text: 'line 1\n.starts with a dot\nend' }, new Date(Date.UTC(2026, 11, 10)), 'id-1');
@@ -21,6 +21,19 @@ describe('formatMessage', () => {
   it('keeps a subject on one line: no header can be injected', () => {
     expect(msg).toContain('Subject: Hi Bcc: evil@example.com\r\n');
     expect(msg).not.toMatch(/^Bcc:/m);
+  });
+});
+
+describe('parseFrom', () => {
+  it('reads MAIL_FROM with or without a name', () => {
+    expect(parseFrom('Stepzero <noreply@stepzero.local>')).toEqual({ name: 'Stepzero', address: 'noreply@stepzero.local' });
+    expect(parseFrom('"Stepzero team" <noreply@stepzero.local>')).toEqual({ name: 'Stepzero team', address: 'noreply@stepzero.local' });
+    expect(parseFrom('noreply@stepzero.local')).toEqual({ name: 'Stepzero', address: 'noreply@stepzero.local' });
+    expect(() => parseFrom('Stepzero <not an address>')).toThrow('Not an email address.');
+  });
+
+  it('puts the name in From and only the address in MAIL FROM', () => {
+    expect(formatMessage('Team <a@b.co>', { to: 'c@d.co', subject: 's', text: 't' })).toContain('From: Team <a@b.co>\r\n');
   });
 });
 
@@ -69,7 +82,7 @@ describe('sendMail', () => {
 
   it('sends one message through the whole SMTP exchange', async () => {
     const { port, got } = await fakeSmtp();
-    await sendMail({ host: '127.0.0.1', port, from: 'noreply@stepzero.local' }, { to: 'alex@example.com', subject: 'Your export', text: 'Hello' });
+    await sendMail({ host: '127.0.0.1', port, from: 'Stepzero <noreply@stepzero.local>' }, { to: 'alex@example.com', subject: 'Your export', text: 'Hello' });
     expect(got.commands.slice(0, 4)).toEqual(['EHLO stepzero', 'MAIL FROM:<noreply@stepzero.local>', 'RCPT TO:<alex@example.com>', 'DATA']);
     expect(got.data).toContain('Subject: Your export\r\n');
     expect(got.data).toContain('\r\n\r\nHello\r\n.\r\n');

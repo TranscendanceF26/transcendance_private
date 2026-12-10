@@ -1,5 +1,5 @@
 // Owned by platform. Sends the account emails (GDPR export and deletion) over plain SMTP: Mailpit in Docker
-// (SMTP_HOST, SMTP_PORT, MAIL_FROM in .env). A small client on node:net, enough for one text message per connection.
+// (SMTP_HOST, SMTP_PORT, MAIL_FROM in .env; MAIL_FROM may carry a name: "Stepzero <noreply@...>"). A small client on node:net, enough for one text message per connection.
 import { Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { connect, type Socket } from 'node:net';
@@ -24,11 +24,18 @@ const address = (s: string) => {
   return a;
 };
 
+/** MAIL_FROM as "Stepzero <noreply@example.com>" or a bare address. */
+export function parseFrom(s: string): { name: string; address: string } {
+  const m = /^(.*)<([^<>]+)>$/.exec(oneLine(s));
+  const name = (m?.[1] ?? '').replace(/["<>]/g, '').trim();
+  return { name: name || 'Stepzero', address: address(m ? m[2]! : s) };
+}
+
 /** The message as sent after DATA: headers, a blank line, the body with CRLF line ends and dot-stuffing, the final dot. */
 export function formatMessage(from: string, mail: Mail, date = new Date(), id = randomUUID()): string {
-  const domain = from.split('@')[1] ?? 'localhost';
+  const sender = parseFrom(from), domain = sender.address.split('@')[1] ?? 'localhost';
   const headers = [
-    `From: Stepzero <${from}>`,
+    `From: ${sender.name} <${sender.address}>`,
     `To: <${mail.to}>`,
     `Subject: ${oneLine(mail.subject)}`,
     `Date: ${date.toUTCString()}`,
@@ -79,7 +86,7 @@ function replies(socket: Socket) {
 export const replyCode = (reply: string) => Number(reply.trimEnd().split('\r\n').pop()?.slice(0, 3));
 
 export async function sendMail(cfg: SmtpConfig, mail: Mail): Promise<void> {
-  const from = address(cfg.from), to = address(mail.to);
+  const from = parseFrom(cfg.from).address, to = address(mail.to);
   const socket = connect(cfg.port, cfg.host);
   socket.setEncoding('utf8');
   socket.setTimeout(cfg.timeoutMs ?? 10_000);
@@ -98,7 +105,7 @@ export async function sendMail(cfg: SmtpConfig, mail: Mail): Promise<void> {
     await send(`MAIL FROM:<${from}>\r\n`, [250]);
     await send(`RCPT TO:<${to}>\r\n`, [250, 251]);
     await send('DATA\r\n', [354]);
-    await send(formatMessage(from, { ...mail, to }), [250]);
+    await send(formatMessage(cfg.from, { ...mail, to }), [250]);
     socket.write('QUIT\r\n');
   } finally {
     socket.end();
