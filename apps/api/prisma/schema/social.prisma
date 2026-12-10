@@ -14,6 +14,11 @@ model User {
   friendshipsLow  Friendship[] @relation("FriendshipLow") // social
   friendshipsHigh Friendship[] @relation("FriendshipHigh") // social
 
+  groupMemberships GroupMember[] // social
+  posts            Post[]        // social
+  postLikes        PostLike[]    // social
+  postComments     PostComment[] // social
+
   // back-relations (one line per pillar):
   profile Profile? // plan
 }
@@ -52,4 +57,76 @@ model Friendship {
   @@unique([userLowId, userHighId])
   @@index([userHighId])
   @@index([requesterId, status])
+}
+
+enum GroupRole {
+  OWNER
+  MEMBER
+}
+
+model Group {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  createdAt DateTime @default(now())
+
+  members GroupMember[]
+  posts   Post[]
+}
+
+model GroupMember {
+  groupId  String    @db.Uuid
+  userId   String    @db.Uuid
+  role     GroupRole @default(MEMBER)
+  joinedAt DateTime  @default(now())
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, userId])
+  @@index([userId])
+}
+
+model Post {
+  id         String   @id @default(uuid()) @db.Uuid
+  groupId    String   @db.Uuid
+  authorId   String   @db.Uuid
+  body       String?
+  hasPhoto   Boolean  @default(false) // the file lives on disk as <id>.webp
+  recipeId   String? // "What I cooked": the recipe id and its name at the time
+  recipeName String?
+  workout    Json? // "My workout": { name, stats[], best? }  (never weight or calories)
+  createdAt  DateTime @default(now())
+
+  group    Group         @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  author   User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  likes    PostLike[]
+  comments PostComment[]
+
+  @@index([groupId, createdAt(sort: Desc)])
+  @@index([authorId])
+}
+
+model PostLike {
+  postId    String   @db.Uuid
+  userId    String   @db.Uuid
+  createdAt DateTime @default(now())
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([postId, userId]) // one like per person, whatever the number of clicks
+  @@index([userId])
+}
+
+model PostComment {
+  id        String   @id @default(uuid()) @db.Uuid
+  postId    String   @db.Uuid
+  authorId  String   @db.Uuid
+  body      String
+  createdAt DateTime @default(now())
+
+  post   Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([postId, createdAt])
 }
