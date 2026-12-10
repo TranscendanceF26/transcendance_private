@@ -29,4 +29,12 @@ Open https://localhost:8443 (self-signed certificate: accept it once). Mails sen
 | `packages/contracts` | shared interfaces and zod schemas | platform (changes approved by all) |
 | `infra/`, `docker-compose.yml`, `.github/` | nginx with TLS, Docker, CI | platform |
 
+## Credits
+
+Exercise clips (`apps/web/public/video/`, details in `apps/web/public/video/CREDITS.md`):
+
+- `dumbbell-lateral-raise`, `hammer-curl`, `hip-thrust`, `leg-press-feet-low`, `lying-leg-curl` and `triceps-pushdown`: real footage from the [wger exercise database](https://wger.de), author "Goulart", licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Cropped to 9 s, resized to 960x540, audio removed.
+- `leg-extension`: exercise video by [Your Move](https://ymove.app/exercise-api), a free clip used under their terms (credit line required).
+- The other clips are AI-generated for this project or come from our prototype.
+
 The final README (modules, points, contributions per person) is written at the end by the platform owner.
