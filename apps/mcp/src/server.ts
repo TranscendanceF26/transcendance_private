@@ -1,10 +1,11 @@
-// Owned by platform. The Claude connector: streamable HTTP at /mcp (stateless).
+// Owned by platform. The Claude connector: streamable HTTP at /mcp (stateless), behind OAuth sign-in (auth.ts).
 // Tools that show something are MCP Apps (a card rendered inside Claude); see docs/mcp-apps.md.
-// Next (brief goal 3): OAuth 2.1 sign-in, then every tool of docs/product.md §7, each calling the API with the user's token.
 import express from 'express';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { registerToday } from './apps/today.js';
+import { API } from './api.js';
+import { apiTokenCheck, protectedResource, requireSignIn } from './auth.js';
 import { registerMeals } from './tools/meals.js';
 import { registerPlan } from './tools/plan.js';
 import { registerTracking } from './tools/tracking.js';
@@ -21,7 +22,12 @@ function buildServer() {
 const app = express();
 app.use(express.json());
 
-app.post('/mcp', async (req, res) => {
+// RFC 9728 metadata, at the root and suffixed with the resource path (clients try both)
+app.get(['/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/mcp'], (_req, res) => {
+  res.json(protectedResource());
+});
+
+app.post('/mcp', requireSignIn(apiTokenCheck(API)), async (req, res) => {
   const server = buildServer();
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
   res.on('close', () => {
