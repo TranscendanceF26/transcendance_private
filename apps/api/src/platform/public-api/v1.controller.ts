@@ -44,6 +44,11 @@ export class PublicApiController {
     return this.engine.getShoppingList(u.id, parseInput(weekQuery, q).week ?? today());
   }
 
+  @Get('meals')
+  mealsWeek(@CurrentUserParam() u: CurrentUser, @Query() q: unknown) {
+    return this.engine.getMealsWeek(u.id, parseInput(weekQuery, q).week ?? today());
+  }
+
   @Get('meal-brief')
   mealBrief(@CurrentUserParam() u: CurrentUser, @Query() q: unknown) {
     return this.engine.getMealBrief(u.id, parseInput(weekQuery, q).week ?? today());

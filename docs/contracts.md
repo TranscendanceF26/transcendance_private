@@ -89,6 +89,7 @@ export interface EnginePort {
   getWeekReview(userId: string, weekStart: ISODate): Promise<WeekReview>;
   listRecipes(userId: string, filter: RecipeFilter): Promise<RecipeSummary[]>; // dishes generated for this user, best first
   getMealBrief(userId: string, weekStart: ISODate): Promise<MealBrief>;
+  getMealsWeek(userId: string, weekStart: ISODate): Promise<MealsWeek>; // the week's meals and basket (My meals)
   setWeekMealPlan(userId: string, input: WeekMealPlanInput): Promise<WeekMealPlanResult>; // checked, sized, saved; returns the cart
   proposeChanges(userId: string, changes: ProposedChange[]): Promise<ChangeResult[]>;
   getShoppingList(userId: string, weekStart: ISODate): Promise<ShoppingList>;
