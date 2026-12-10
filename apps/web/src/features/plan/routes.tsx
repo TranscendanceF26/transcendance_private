@@ -9,6 +9,9 @@ import { TrainingsPage } from './TrainingsPage';
 import { SessionPage } from './trainings/SessionPage';
 import { MealPage } from './meals/MealPage';
 
+// Crew's Settings page collects every pillar's sections from this export (features/social/settings/settings-sections.ts).
+export { planSettingsSections as settingsSections } from './settings';
+
 const needsPlan = (Page: ComponentType): ComponentType => () => <RequirePlan><Page /></RequirePlan>;
 
 export const planRoutes: FeatureRoutes = [

@@ -2,6 +2,7 @@
 // are in the program. Three KPIs with the two daily logs (steps, morning weight), the journey (tap a phase for its goal,
 // rules and exit; the open one shows progress, the fatigue self-check and "goal reached"), then weight, calories and steps
 // over a date range with the phase bands behind, the engine's decision log with its reasons, a table view and CSV export.
+import { useOnline } from '../../pwa/OfflineBanner';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import type { FatigueSignal, Progress } from '@stepzero/contracts';
@@ -26,12 +27,13 @@ export function DataPage() {
   const range: Range = custom ? { from, to } : { from: addDays(today, -(days - 1)), to: today };
   const q = useProgress(range);
   const p = q.data;
+  const online = useOnline();
 
   return (
     <>
       <PageTitle title="My data" word="DATA" />
       {q.isError && !p && <p role="alert" className="text-warn">Your data couldn't be loaded: {errorText(q.error)} Reload the page to try again.</p>}
-      {!p && q.isPending && <p className="text-muted">Loading your data…</p>}
+      {!p && q.isPending && (online ? <p className="text-muted">Loading your data…</p> : <p role="status" className="text-muted">My data needs a connection: your weight and calories are never saved on this device. Reconnect to see them.</p>)}
       {p && (
         <>
           <Header p={p} today={today} range={range} />
