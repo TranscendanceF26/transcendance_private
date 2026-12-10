@@ -14,3 +14,46 @@ model ApiKey {
 
   @@index([userId])
 }
+
+// OAuth 2.1 for the MCP connector (Claude): an app registered by dynamic client registration (RFC 7591). Public
+// clients only (no secret): PKCE protects the code.
+model OAuthClient {
+  id           String   @id // the client_id
+  name         String
+  redirectUris String[]
+  createdAt    DateTime @default(now())
+
+  codes  OAuthCode[]
+  grants OAuthGrant[]
+}
+
+// A one-time authorization code, 10 minutes, stored hashed and bound to its client, redirect URI and PKCE challenge.
+model OAuthCode {
+  codeHash      String   @id
+  clientId      String
+  userId        String   @db.Uuid
+  redirectUri   String
+  codeChallenge String
+  expiresAt     DateTime
+
+  client OAuthClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// A user's connection of an app (Settings, Connected apps). The access token is a session (crew's Session table,
+// sessionHash = its tokenHash), so the API's own guard accepts it; the refresh token is stored hashed and rotates.
+model OAuthGrant {
+  id               String    @id @default(uuid()) @db.Uuid
+  clientId         String
+  userId           String    @db.Uuid
+  refreshHash      String    @unique
+  sessionHash      String
+  sessionExpiresAt DateTime
+  createdAt        DateTime  @default(now())
+  refreshedAt      DateTime?
+
+  client OAuthClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
