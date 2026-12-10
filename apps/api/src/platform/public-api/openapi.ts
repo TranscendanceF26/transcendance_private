@@ -55,6 +55,14 @@ export const OPENAPI = {
         responses: { '200': ok('The shopping list.', { $ref: '#/components/schemas/ShoppingList' }), ...errors },
       },
     },
+    '/meals': {
+      get: {
+        summary: "The week's meal plan",
+        description: 'Each day of the week with its meals (recipe, cooking time, calories, protein, eaten or not) and the basket. This week is planned on first open; another week stays empty until planned.',
+        parameters: [week],
+        responses: { '200': ok('The week of meals.'), ...errors },
+      },
+    },
     '/meal-brief': {
       get: {
         summary: 'What a planner needs for the week of meals',

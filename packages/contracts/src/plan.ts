@@ -374,6 +374,8 @@ export interface EnginePort {
   /** Dishes generated for this user (diet, allergies, dislikes, cooking time), best first. */
   listRecipes(userId: string, filter: RecipeFilter): Promise<RecipeSummary[]>;
   getMealBrief(userId: string, weekStart: ISODate): Promise<MealBrief>;
+  /** The week's meals: each day's meals with calories and protein, and the basket (this week is filled on first open). */
+  getMealsWeek(userId: string, weekStart: ISODate): Promise<MealsWeek>;
   /** Claude's week: products checked (nutrition from Open Food Facts), grams sized to the calories, a cart to buy. */
   setWeekMealPlan(userId: string, input: WeekMealPlanInput): Promise<WeekMealPlanResult>;
   proposeChanges(userId: string, changes: ProposedChange[]): Promise<ChangeResult[]>;
