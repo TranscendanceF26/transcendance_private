@@ -148,7 +148,9 @@ export interface UserDataProvider {
   exportUserData(userId: string): Promise<Record<string, unknown>>;
   deleteUserData(userId: string): Promise<void>;
 }
-// Each pillar registers one with the token USER_DATA_PROVIDERS (multi provider).
+// Each pillar lists its class in its module's providers (Nest has no multi providers): platform's GDPR module finds every
+// provider with this shape (DiscoveryService) and calls them in pillar order. A pillar without one is read by a fallback
+// and deleted with the user row (cascade), so files it keeps on disk need their own provider.
 
 // ---------- web: pluggable pieces (in apps/web/src/app/registry.ts, they need React) ----------
 export interface SettingsSection { id: string; title: string; order: number; element: React.ComponentType }
