@@ -1,0 +1,72 @@
+# Owned by platform. Starts the whole stack on a GitHub runner behind a temporary public https address (a Cloudflare
+# quick tunnel, random *.trycloudflare.com name, no account), so Stepzero can be added to the Claude app or Claude Code,
+# which can't reach a laptop's localhost. The demo mode is off (DEV_AUTH=false): every visitor has to sign up or sign in.
+# The address is in the run's summary; everything stops after `minutes`, or as soon as the run is cancelled.
+name: try-with-claude
+
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: How long the address stays open, in minutes (5 to 60)
+        required: true
+        default: '30'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: try-with-claude
+  cancel-in-progress: true
+
+jobs:
+  tunnel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v5
+      - name: Open a temporary public address
+        run: |
+          curl -fsSL -o cloudflared https://github.com/cloudflare/cloudflared/releases/download/2026.12.0/cloudflared-linux-amd64
+          echo "55a73f40dfac9bee4a3bde83d8e8ff9364ba35816c4921adca949dc4fb9ba3ef  cloudflared" | sha256sum -c -
+          chmod +x cloudflared
+          nohup ./cloudflared tunnel --no-autoupdate --url https://localhost:8443 --no-tls-verify > tunnel.log 2>&1 &
+          for i in $(seq 60); do url=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' tunnel.log | head -1); [ -n "$url" ] && break; sleep 1; done
+          test -n "$url"
+          echo "URL=$url" >> "$GITHUB_ENV"
+      - name: Start Stepzero at that address, demo mode off
+        env:
+          MINUTES: ${{ inputs.minutes }}
+        run: |
+          cp .env.example .env
+          sed -i -E "s#^DEV_AUTH=.*#DEV_AUTH=false#; s#^APP_URL=.*#APP_URL=$URL#; s#^MCP_PUBLIC_URL=.*#MCP_PUBLIC_URL=$URL/mcp#" .env
+          test "$(grep -c -E "^(DEV_AUTH=false|APP_URL=$URL|MCP_PUBLIC_URL=$URL/mcp)$" .env)" = 3
+          docker compose up --build --detach --wait --wait-timeout 300
+          for i in $(seq 30); do curl -fsS "$URL/api/health" >/dev/null 2>&1 && break; sleep 2; done
+          curl -fsS "$URL/api/health" | grep -F '"ok":true' >/dev/null
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$URL/api/me")" = 401 # no demo user
+          {
+            echo "## Stepzero is open for $MINUTES minutes"
+            echo
+            echo "- App: $URL (sign up, then onboarding)"
+            echo "- Connector address: \`$URL/mcp\`"
+            echo "- Claude Code: \`claude mcp add --transport http stepzero $URL/mcp\`, then \`/mcp\` to sign in"
+            echo "- Claude app: Settings, Connectors, Add custom connector, paste the connector address"
+            echo
+            echo "Cancel this run to close it sooner."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Open at $URL (connector: $URL/mcp)"
+      - name: Stay open
+        env:
+          MINUTES: ${{ inputs.minutes }}
+        run: |
+          minutes="$MINUTES"
+          case "$minutes" in ''|*[!0-9]*) minutes=30 ;; esac
+          [ "$minutes" -lt 5 ] && minutes=5; [ "$minutes" -gt 60 ] && minutes=60
+          sleep $((minutes * 60))
+      - name: Close
+        if: always()
+        run: |
+          docker compose down --volumes || true
+          pkill cloudflared || true
+          echo "Closed at $(date -u +%H:%M) UTC"
