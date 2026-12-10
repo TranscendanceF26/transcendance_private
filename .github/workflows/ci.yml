@@ -48,4 +48,27 @@ jobs:
           curl -fsS localhost:3000/api/me
           curl -fsS localhost:3000/api/plan/today
           curl -fsS localhost:3000/api/plan/progress
-      - run: cp .env.example .env && docker compose build
+
+  # The subject's single command, from a clean checkout: every service starts and answers over HTTPS through nginx.
+  # Its own runner, because the ci job's Postgres service already holds port 5432.
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: docker compose up --build
+        run: cp .env.example .env && docker compose up --build --detach --wait --wait-timeout 300
+      - name: Everything answers over HTTPS
+        run: |
+          docker compose cp nginx:/etc/nginx/certs/cert.pem cert.pem
+          # grep without -q reads the whole answer: with pipefail, an early exit would fail curl on a broken pipe
+          https() { curl -fsS --cacert cert.pem "https://localhost:8443$@"; }
+          https / | grep -F '<div id="root">' >/dev/null
+          https /api/health | grep -F '"ok":true' >/dev/null
+          test "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' http://localhost:8080/meals)" = "301 https://localhost:8443/meals"
+          https /mcp -X POST -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"0"}}}' \
+            | grep -F '"name":"stepzero"' >/dev/null
+      - name: Logs
+        if: failure()
+        run: docker compose ps --all && docker compose logs --tail 200
