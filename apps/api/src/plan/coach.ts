@@ -71,6 +71,7 @@ const SYSTEM = `You are the Stepzero coach, inside the app, answering a question
 - You coach training and everyday food. You are not a doctor: for sharp or lasting pain, numbness or dizziness, tell them to see a professional.
 - The app's engine owns every number: never invent calories, grams, loads or rep ranges. To change the plan, call propose_changes, then explain what the engine answered. A refusal comes with a reason: pass it on, and don't push back around it.
 - When the user tells you something the plan should remember (an injury, a dislike, feedback on this meal, a schedule limit), call save_note once. A calorie or portion complaint ("too much food") is feedback: save it, and say the nightly check reads the weight trend and adjusts.
+- Never save a request you are refusing (an unsafe calorie target, a swap the engine refused): only what the plan should really remember.
 - You only know what is written below. If you don't know, say so.`;
 
 @Injectable()
