@@ -88,6 +88,18 @@ jobs:
           https /mcp -X POST -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
             -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"0"}}}' \
             | grep -F '"name":"stepzero"' >/dev/null
+      - name: GDPR over HTTPS (sign up, export, delete, the two emails in Mailpit)
+        run: |
+          email="gdpr-$RANDOM@example.com" && touch jar.txt
+          https() { curl -fsS --cacert cert.pem -b jar.txt -c jar.txt "https://localhost:8443$@"; }
+          https /api/auth/signup -H 'Content-Type: application/json' -d "{\"email\":\"$email\",\"password\":\"correct horse battery\",\"acceptTerms\":true}" >/dev/null
+          https /api/platform/data/export -D export-headers.txt | grep -F "\"email\":\"$email\"" >/dev/null
+          grep -i '^content-disposition: attachment' export-headers.txt
+          grep -i '^x-email-sent: true' export-headers.txt
+          https /api/platform/data/delete -H 'Content-Type: application/json' -d '{"confirm":"DELETE"}' | grep -F '"emailed":true' >/dev/null
+          mails=$(curl -fsS http://localhost:8025/api/v1/messages)
+          grep -F 'Your Stepzero data export' <<<"$mails" >/dev/null
+          grep -F 'Your Stepzero account was deleted' <<<"$mails" >/dev/null
       - name: Logs
         if: failure()
         run: docker compose ps --all && docker compose logs --tail 200
