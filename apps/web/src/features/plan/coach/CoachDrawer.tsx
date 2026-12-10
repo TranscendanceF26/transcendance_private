@@ -42,6 +42,7 @@ function Drawer({ thread, refId, about, onClose }: Pick<CoachAsk, 'thread' | 're
     const push = (patch: Partial<Live>) => setLive({ ...Object.assign(state, patch) });
     push({});
     stop.current = new AbortController();
+    let failed = false;
     try {
       await askCoach({ thread, refId, message: m }, (e) => {
         if (e.type === 'text') push({ answer: state.answer + e.text });
@@ -51,9 +52,12 @@ function Drawer({ thread, refId, about, onClose }: Pick<CoachAsk, 'thread' | 're
         else if (e.type === 'error') setError(e.message);
       }, stop.current.signal);
     } catch (e) {
+      failed = true;
       if (!(e instanceof DOMException && e.name === 'AbortError')) { setError(errorText(e)); setText(m); }
     } finally {
-      await qc.invalidateQueries({ queryKey: ['plan', 'coach', thread, refId] }); // the saved conversation replaces the live one
+      // The saved conversation replaces the live one. After a failure the server may be down: don't wait for the refetch (it retries for seconds).
+      if (failed) void qc.invalidateQueries({ queryKey: ['plan', 'coach', thread, refId] });
+      else await qc.invalidateQueries({ queryKey: ['plan', 'coach', thread, refId] });
       if (state.changes.some((c) => c.applied) || state.notes.length) void qc.invalidateQueries({ queryKey: ['plan'] }); // the plan may have changed
       setLive(null);
     }
