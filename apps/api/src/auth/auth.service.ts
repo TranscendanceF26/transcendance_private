@@ -1,9 +1,9 @@
-import { ConflictException, HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
 import type { CurrentUser } from '@stepzero/contracts';
 import { PrismaService } from '../platform/prisma.service';
 import { LoginLimiter } from './login-limiter';
 import { PasswordService } from './password.service';
-import type { LoginInput, SignupInput } from './schemas';
+import type { ChangePasswordInput, LoginInput, SignupInput } from './schemas';
 import { SessionService, toCurrentUser } from './session.service';
 
 type Result = { user: CurrentUser; token: string; expiresAt: Date };
@@ -11,6 +11,7 @@ type Result = { user: CurrentUser; token: string; expiresAt: Date };
 @Injectable()
 export class AuthService {
   private readonly limiter = new LoginLimiter();
+  private readonly passwordLimiter = new LoginLimiter(5, 15 * 60_000);
 
   constructor(private readonly prisma: PrismaService, private readonly passwords: PasswordService, private readonly sessions: SessionService) {}
 
@@ -37,5 +38,20 @@ export class AuthService {
     }
     this.limiter.reset(input.email);
     return { user: toCurrentUser(user), ...(await this.sessions.create(user.id)) };
+  }
+
+  /** Change the password of a signed-in user, then sign out every other session. */
+  async changePassword(userId: string, input: ChangePasswordInput, keepToken: string | null): Promise<void> {
+    const key = `pw:${userId}`;
+    if (this.passwordLimiter.isBlocked(key)) throw new HttpException('Too many attempts. Try again in a few minutes.', HttpStatus.TOO_MANY_REQUESTS);
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user?.passwordHash || !(await this.passwords.verify(user.passwordHash, input.currentPassword))) {
+      this.passwordLimiter.recordFailure(key);
+      const message = 'Current password is wrong.';
+      throw new BadRequestException({ message, errors: { currentPassword: message } }); // 400, not 401: the user is still signed in
+    }
+    this.passwordLimiter.reset(key);
+    await this.prisma.user.update({ where: { id: userId }, data: { passwordHash: await this.passwords.hash(input.newPassword) } });
+    await this.sessions.revokeOthers(userId, keepToken);
   }
 }

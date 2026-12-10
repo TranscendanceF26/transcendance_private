@@ -2,10 +2,11 @@ import { Body, Controller, HttpCode, Post, Req, Res, UseGuards } from '@nestjs/c
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import type { CurrentUser } from '@stepzero/contracts';
 import type { Request, Response } from 'express';
+import { CurrentUserParam } from './current-user.decorator';
 import { AuthService } from './auth.service';
 import { readCookie } from './cookies';
 import { Public } from './public.decorator';
-import { loginSchema, signupSchema } from './schemas';
+import { changePasswordSchema, loginSchema, signupSchema } from './schemas';
 import { SESSION_COOKIE, SessionService } from './session.service';
 import { parseBody } from './zod';
 
@@ -35,5 +36,11 @@ export class AuthController {
     const token = readCookie(req.headers.cookie, SESSION_COOKIE);
     if (token) await this.sessions.revoke(token);
     res.clearCookie(SESSION_COOKIE, cookieOpts());
+  }
+
+  @Post('password') @HttpCode(204) @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  async changePassword(@CurrentUserParam() user: CurrentUser, @Body() body: unknown, @Req() req: Request): Promise<void> {
+    const keep = readCookie(req.headers.cookie, SESSION_COOKIE);
+    await this.auth.changePassword(user.id, parseBody(changePasswordSchema, body), keep);
   }
 }

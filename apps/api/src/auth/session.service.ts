@@ -36,6 +36,10 @@ export class SessionService {
   async revoke(token: string): Promise<void> {
     await this.prisma.session.deleteMany({ where: { tokenHash: hashToken(token) } });
   }
+  
+  async revokeOthers(userId: string, keepToken: string | null): Promise<void> {
+    await this.prisma.session.deleteMany({ where: { userId, ...(keepToken ? { tokenHash: { not: hashToken(keepToken) } } : {}) } });
+  }
 
   async get_prisma(): Promise<PrismaService> {
     return this.prisma;

@@ -7,9 +7,12 @@ model User {
   avatarUrl       String?
   locale          String    @default("en")
   termsAcceptedAt DateTime? // 18+ and Terms / Privacy accepted at signup
+  lastSeenAt      DateTime? // presence heartbeat, shown as "online" to accepted friends only
   createdAt       DateTime  @default(now())
 
-  sessions Session[] // social
+  sessions       Session[] // social
+  friendshipsLow  Friendship[] @relation("FriendshipLow") // social
+  friendshipsHigh Friendship[] @relation("FriendshipHigh") // social
 
   // back-relations (one line per pillar):
   profile Profile? // plan
@@ -25,4 +28,28 @@ model Session {
 
   @@index([userId])
   @@index([expiresAt])
+}
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+}
+
+// One row per pair of users. The two ids are stored sorted (userLowId < userHighId), so the unique
+// constraint makes it impossible to have A->B and B->A at the same time, however fast two people click.
+model Friendship {
+  id          String           @id @default(uuid()) @db.Uuid
+  userLowId   String           @db.Uuid
+  userHighId  String           @db.Uuid
+  requesterId String           @db.Uuid // who sent the request (always userLowId or userHighId)
+  status      FriendshipStatus @default(PENDING)
+  createdAt   DateTime         @default(now())
+  acceptedAt  DateTime?
+
+  low  User @relation("FriendshipLow", fields: [userLowId], references: [id], onDelete: Cascade)
+  high User @relation("FriendshipHigh", fields: [userHighId], references: [id], onDelete: Cascade)
+
+  @@unique([userLowId, userHighId])
+  @@index([userHighId])
+  @@index([requesterId, status])
 }

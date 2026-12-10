@@ -14,5 +14,8 @@
     "dev:api": "pnpm packages && pnpm --filter @stepzero/api dev",
     "dev:web": "pnpm packages && pnpm --filter @stepzero/web dev",
     "dev:mcp": "pnpm packages && pnpm --filter @stepzero/mcp dev"
+  },
+  "devDependencies": {
+    "@types/multer": "^2.3.0"
   }
 }

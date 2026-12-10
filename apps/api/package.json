@@ -27,8 +27,10 @@
     "@stepzero/engine": "workspace:*",
     "argon2": "^0.45.2",
     "dotenv": "^18.0.10",
+    "multer": "^2.5.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
+    "sharp": "^0.35.6",
     "zod": "^4.6.7"
   },
   "devDependencies": {
