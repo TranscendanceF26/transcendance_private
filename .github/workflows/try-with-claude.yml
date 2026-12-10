@@ -30,9 +30,10 @@ jobs:
           curl -fsSL -o cloudflared https://github.com/cloudflare/cloudflared/releases/download/2026.12.0/cloudflared-linux-amd64
           echo "55a73f40dfac9bee4a3bde83d8e8ff9364ba35816c4921adca949dc4fb9ba3ef  cloudflared" | sha256sum -c -
           chmod +x cloudflared
-          nohup ./cloudflared tunnel --no-autoupdate --url https://localhost:8443 --no-tls-verify > tunnel.log 2>&1 &
-          for i in $(seq 60); do url=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' tunnel.log | head -1); [ -n "$url" ] && break; sleep 1; done
-          test -n "$url"
+          # http2: GitHub runners may not let QUIC (UDP 7844) out
+          nohup ./cloudflared tunnel --no-autoupdate --protocol http2 --url https://localhost:8443 --no-tls-verify > tunnel.log 2>&1 &
+          for i in $(seq 120); do url=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' tunnel.log | grep -v '//api\.' | head -1); [ -n "$url" ] && break; sleep 1; done
+          if [ -z "$url" ]; then echo "No address after 2 minutes. cloudflared said:"; cat tunnel.log; exit 1; fi
           echo "URL=$url" >> "$GITHUB_ENV"
       - name: Start Stepzero at that address, demo mode off
         env:
