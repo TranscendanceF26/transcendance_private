@@ -17,7 +17,9 @@ export function isAllowedRedirect(uri: string): boolean {
 export const registerInput = z.object({
   redirect_uris: z.array(z.string().max(500).refine(isAllowedRedirect, 'Redirect URIs must be https, or http on localhost.')).min(1).max(5),
   client_name: z.string().trim().min(1).max(80).optional(),
-  token_endpoint_auth_method: z.literal('none', 'Only public clients (token_endpoint_auth_method "none") are supported.').optional(),
+  // Any requested auth method is accepted and answered with "none": every client is public (PKCE, no secret), as
+  // RFC 7591 lets the server decide; a client asking for client_secret_post then knows it has no secret to send.
+  token_endpoint_auth_method: z.string().max(50).optional(),
 });
 
 const verifier = z.string().regex(/^[A-Za-z0-9._~-]{43,128}$/, 'code_verifier must be 43 to 128 unreserved characters.');
