@@ -2,7 +2,7 @@
 // Every number comes from the engine; this file only loads, maps and saves.
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type {
-  CartLine, ChangeResult, EnginePort, MealBrief, MealDetail, MealsWeek, MenuDish, OnboardingInput, OnboardingResult, PickWeekInput, PlannedExercise, PlannedMeal, ProposedChange, RecipeFilter,
+  CartLine, ChangeResult, EnginePort, MealBrief, MealDetail, MealsWeek, MenuDish, OnboardingInput, OnboardingResult, PickWeekInput, PlanSettings, PlannedExercise, PlannedMeal, ProposedChange, RecipeFilter,
   RecipeSummary, ShoppingList, TodayPlan, WeekMealPlanInput, WeekMealPlanResult, WeekReview } from '@stepzero/contracts';
 import {
   RULES, adaptSession, allowed, applyKcalChange, basket, householdPortions, decide, entryKcal, fromId, kcalFloor, macrosFor, mealTargets, nextInterval, nextSession, plannedJourney, planWeek, portion,
@@ -621,6 +621,32 @@ export class PlanEngine implements EnginePort {
   async addContextNote(userId: string, text: string, source: 'chat' | 'mcp'): Promise<void> {
     await this.profile(userId);
     await this.db.contextNote.create({ data: { userId, source, type: 'free_text', text } });
+  }
+
+  /** Settings > "Your plan". */
+  async getSettings(userId: string): Promise<PlanSettings> {
+    const [p, w, notes] = await Promise.all([
+      this.profile(userId),
+      this.db.dailyLog.findFirst({ where: { userId, weightKg: { not: null } }, orderBy: { date: 'desc' } }),
+      this.db.contextNote.findMany({ where: { userId, active: true }, orderBy: { createdAt: 'desc' }, take: 50 }),
+    ]);
+    return {
+      mealsPerDay: p.mealsPerDay as 1 | 2 | 3, weeklyBudgetEur: Number(p.weeklyBudgetEur), weightKg: w?.weightKg ? Number(w.weightKg) : null,
+      notes: notes.map((n) => ({ id: n.id, text: n.text, createdAt: n.createdAt.toISOString() })),
+    };
+  }
+
+  /** Changes apply to the weeks planned from now on; a week already planned keeps its meals. */
+  async updateSettings(userId: string, i: { mealsPerDay?: number; weeklyBudgetEur?: number }): Promise<PlanSettings> {
+    await this.profile(userId);
+    await this.db.profile.update({ where: { userId }, data: { ...(i.mealsPerDay !== undefined ? { mealsPerDay: i.mealsPerDay } : {}), ...(i.weeklyBudgetEur !== undefined ? { weeklyBudgetEur: i.weeklyBudgetEur } : {}) } });
+    return this.getSettings(userId);
+  }
+
+  /** "Forget this": the coach stops using the note (kept in the export, like every other record). */
+  async forgetNote(userId: string, id: string): Promise<void> {
+    const r = await this.db.contextNote.updateMany({ where: { id, userId, active: true }, data: { active: false } });
+    if (r.count === 0) throw new NotFoundException('Nothing to forget.');
   }
 
   // ---------- the nightly decision ----------

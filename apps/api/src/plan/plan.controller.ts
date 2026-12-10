@@ -1,10 +1,10 @@
 // Owned by plan. The plan API: onboarding, today, logs, meals (planned by Claude, or by the generator), groceries, review, changes.
 // Every route goes through PlanEngine (the real EnginePort), so the web app, the coach chat and the MCP server agree.
-import { Body, Controller, Get, Header, HttpCode, Param, ParseUUIDPipe, Post, Query, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, HttpCode, Param, ParseUUIDPipe, Post, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { z } from 'zod';
 import {
-  addNoteInput, coachAsk, coachThread, proposeChangesInput, finishWorkoutInput, fatigueInput, isoDate, logSetInput, logStepsInput, markMealInput, phaseGoalInput, progressQuery, skipWorkoutInput, logWeightInput, onboardingInput, pickWeekInput, rateDishInput, swapDishInput, weekMealPlanInput, workoutDayQuery, type CoachEvent, type CurrentUser, type OnboardingResult, type PlanStatus, type ProposedChange,
+  addNoteInput, coachAsk, coachThread, proposeChangesInput, finishWorkoutInput, fatigueInput, isoDate, logSetInput, logStepsInput, markMealInput, phaseGoalInput, planSettingsInput, type PlanSettings, progressQuery, skipWorkoutInput, logWeightInput, onboardingInput, pickWeekInput, rateDishInput, swapDishInput, weekMealPlanInput, workoutDayQuery, type CoachEvent, type CurrentUser, type OnboardingResult, type PlanStatus, type ProposedChange,
 } from '@stepzero/contracts';
 import { CurrentUserParam } from '../auth/current-user.decorator';
 import { Coach } from './coach';
@@ -39,6 +39,25 @@ export class PlanController {
   @Get('profile')
   profile(@CurrentUserParam() u: CurrentUser) {
     return this.engine.profile(u.id);
+  }
+
+  /** Settings > "Your plan": weight, meals per day, budget and what the coach remembers. */
+  @Get('settings')
+  settings(@CurrentUserParam() u: CurrentUser): Promise<PlanSettings> {
+    return this.engine.getSettings(u.id);
+  }
+
+  @Post('settings')
+  @HttpCode(200)
+  updateSettings(@CurrentUserParam() u: CurrentUser, @Body() body: unknown): Promise<PlanSettings> {
+    return this.engine.updateSettings(u.id, parse(planSettingsInput, body));
+  }
+
+  @Delete('notes/:id')
+  @HttpCode(200)
+  async forget(@CurrentUserParam() u: CurrentUser, @Param('id', ParseUUIDPipe) id: string) {
+    await this.engine.forgetNote(u.id, id);
+    return { ok: true };
   }
 
   @Get('today')

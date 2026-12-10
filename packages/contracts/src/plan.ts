@@ -337,6 +337,20 @@ export const proposeChangesInput = z.object({ changes: z.array(proposedChangeInp
 /** add_context_note: one thing the plan should remember (an injury, a dislike, a schedule limit). */
 export const addNoteInput = z.object({ text: z.string().trim().min(3).max(500) });
 
+/** Settings > "Your plan": what the user may change after onboarding (the rest is the plan's to decide). */
+export const planSettingsInput = z.object({
+  mealsPerDay: z.number().int().min(1).max(3).optional(),
+  weeklyBudgetEur: z.number().min(10).max(500).optional(),
+}).refine((v) => v.mealsPerDay !== undefined || v.weeklyBudgetEur !== undefined, { message: 'Nothing to change.' });
+export interface PlanSettings {
+  mealsPerDay: 1 | 2 | 3;
+  weeklyBudgetEur: number;
+  /** Latest morning weight, null before the first weigh-in. */
+  weightKg: number | null;
+  /** What the coach remembers (active notes), newest first. */
+  notes: { id: string; text: string; createdAt: string }[];
+}
+
 /** A chat thread is about one workout ("YYYY-MM-DD:gym" or ":no_excuse") or one meal ("YYYY-MM-DD:dinner"): the refId. */
 export const coachThread = z.enum(['workout', 'meal']);
 export type CoachThread = z.infer<typeof coachThread>;
