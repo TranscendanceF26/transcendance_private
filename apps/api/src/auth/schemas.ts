@@ -1,5 +1,4 @@
 // Owned by crew. Same wording as the prototype's welcome screen.
-// TODO: move to packages/contracts (contracts-only PR) so the web uses the very same schemas.
 import { z } from 'zod';
 
 export const emailSchema = z.string().trim().toLowerCase().max(254).email('Enter a valid email address.');
