@@ -16,3 +16,7 @@ export const createApiKeyInput = z.object({
 export type CreateApiKeyInput = z.infer<typeof createApiKeyInput>;
 export interface ApiKeySummary { id: string; name: string; prefix: string; createdAt: string; lastUsedAt: string | null }
 export interface CreatedApiKey extends ApiKeySummary { key: string }
+
+// GDPR (Settings, Your data): deleting the account needs the word DELETE typed in.
+export const deleteAccountInput = z.object({ confirm: z.literal('DELETE', 'Type DELETE to confirm.') });
+export type DeleteAccountInput = z.infer<typeof deleteAccountInput>;
