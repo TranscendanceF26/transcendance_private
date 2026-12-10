@@ -1,5 +1,5 @@
 # Owned by platform. Starts the whole stack on a GitHub runner behind a temporary public https address (a Cloudflare
-# quick tunnel, random *.trycloudflare.com name, no account), so Stepzero can be added to the Claude app or Claude Code,
+# quick tunnel, random *.trycloudflare.com name, or localhost.run when Cloudflare refuses; no account either way), so Stepzero can be added to the Claude app or Claude Code,
 # which can't reach a laptop's localhost. The demo mode is off (DEV_AUTH=false): every visitor has to sign up or sign in.
 # The address is in the run's summary; everything stops after `minutes`, or as soon as the run is cancelled.
 name: try-with-claude
@@ -30,10 +30,38 @@ jobs:
           curl -fsSL -o cloudflared https://github.com/cloudflare/cloudflared/releases/download/2026.12.0/cloudflared-linux-amd64
           echo "55a73f40dfac9bee4a3bde83d8e8ff9364ba35816c4921adca949dc4fb9ba3ef  cloudflared" | sha256sum -c -
           chmod +x cloudflared
-          # http2: GitHub runners may not let QUIC (UDP 7844) out
-          nohup ./cloudflared tunnel --no-autoupdate --protocol http2 --url https://localhost:8443 --no-tls-verify > tunnel.log 2>&1 &
-          for i in $(seq 120); do url=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' tunnel.log | grep -v '//api\.' | head -1); [ -n "$url" ] && break; sleep 1; done
-          if [ -z "$url" ]; then echo "No address after 2 minutes. cloudflared said:"; cat tunnel.log; exit 1; fi
+          # 1. A Cloudflare quick tunnel. Its API often answers 429 to GitHub's shared addresses: try a few times.
+          cloudflare() {
+            for attempt in 1 2 3; do
+              # http2: GitHub runners may not let QUIC (UDP 7844) out
+              nohup ./cloudflared tunnel --no-autoupdate --protocol http2 --url https://localhost:8443 --no-tls-verify > tunnel.log 2>&1 &
+              for i in $(seq 45); do
+                url=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' tunnel.log | grep -v '//api\.' | head -1)
+                [ -n "$url" ] && return 0
+                grep -q 'provisioning failed' tunnel.log && break
+                sleep 1
+              done
+              echo "cloudflared, attempt $attempt: $(grep -E 'failed|ERR' tunnel.log | tail -1)"
+              pkill cloudflared || true
+              sleep $((attempt * 15))
+            done
+            return 1
+          }
+          # 2. Otherwise localhost.run over SSH (no account). It sends plain HTTP, so socat adds the TLS nginx expects.
+          localhost_run() {
+            command -v socat >/dev/null || sudo apt-get install -y -qq socat >/dev/null
+            nohup socat TCP-LISTEN:9080,fork,reuseaddr OPENSSL:127.0.0.1:8443,verify=0 >/dev/null 2>&1 &
+            # stdin stays open, or the SSH session (and the address) ends at once
+            (tail -f /dev/null | ssh -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes -R 80:localhost:9080 nokey@localhost.run > tunnel.log 2>&1) &
+            for i in $(seq 60); do
+              url=$(grep -oE 'https://[a-z0-9]+\.lhr\.life' tunnel.log | head -1)
+              [ -n "$url" ] && return 0
+              sleep 1
+            done
+            echo "localhost.run said:"; tail -5 tunnel.log
+            return 1
+          }
+          cloudflare || localhost_run || { echo "No public address."; exit 1; }
           echo "URL=$url" >> "$GITHUB_ENV"
       - name: Start Stepzero at that address, demo mode off
         env:
@@ -70,4 +98,7 @@ jobs:
         run: |
           docker compose down --volumes || true
           pkill cloudflared || true
+          pkill -f 'nokey@localhost.run' || true
+          pkill -f 'tail -f /dev/null' || true
+          pkill socat || true
           echo "Closed at $(date -u +%H:%M) UTC"
