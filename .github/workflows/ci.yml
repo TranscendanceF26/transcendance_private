@@ -59,12 +59,13 @@ jobs:
           test "$(code $api/v1/today)" = 401
           test "$(code $api/v1/today -H 'Authorization: Bearer sz_wrong')" = 401
           curl -fsS $api/v1/today -H "Authorization: Bearer $KEY" | grep -F '"targets"' >/dev/null
+          curl -fsS $api/v1/meals -H "Authorization: Bearer $KEY" | grep -F '"days":[{' >/dev/null
           curl -fsS -X PUT $api/v1/steps/$(date -u +%F) -H "X-API-Key: $KEY" -H 'Content-Type: application/json' -d '{"steps":8000}' | grep -F '"steps":8000' >/dev/null
           test "$(code -X PUT $api/v1/steps/$(date -u +%F) -H "X-API-Key: $KEY" -H 'Content-Type: application/json' -d '{"steps":-1}')" = 400
           curl -fsS $api/docs | grep -F 'Stepzero API' >/dev/null
           curl -fsS $api/v1/openapi.json | grep -F '"openapi":"3.1.0"' >/dev/null
-          # 60 requests a minute per key: the 3 above and 57 more pass, the next ones are refused
-          for i in $(seq 57); do test "$(code $api/v1/recipes -H "X-API-Key: $KEY")" = 200; done
+          # 60 requests a minute per key: the 4 above and 56 more pass, the next ones are refused
+          for i in $(seq 56); do test "$(code $api/v1/recipes -H "X-API-Key: $KEY")" = 200; done
           test "$(code $api/v1/recipes -H "X-API-Key: $KEY")" = 429
           test "$(code -X DELETE $api/v1/key -H "X-API-Key: $KEY")" = 429
 
