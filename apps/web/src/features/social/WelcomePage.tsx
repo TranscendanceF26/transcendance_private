@@ -86,7 +86,6 @@ export default function WelcomePage() {
             </label>
           )}
 
-          {/* TODO: swap text-red-400 for the design system's error colour if it has one */}
           <div role="alert" className="mb-3 min-h-5 text-sm text-red-400">{error}</div>
 
           <Button primary type="submit" disabled={busy} className="w-full">{busy ? 'Please wait…' : 'Continue'}</Button>
