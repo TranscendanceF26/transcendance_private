@@ -37,6 +37,10 @@ jobs:
       - name: Migrations apply on a clean database
         working-directory: apps/api
         run: pnpm prisma validate && pnpm prisma migrate deploy && pnpm db:seed
+      - name: Migrations match the schema (no drift)
+        working-directory: apps/api
+        # exit code 2 when the migrated database differs from prisma/schema: a model changed without its migration
+        run: pnpm prisma migrate diff --from-config-datasource --to-schema prisma/schema --script --exit-code
       - name: Plan engine against the database
         working-directory: apps/api
         run: pnpm test:db
