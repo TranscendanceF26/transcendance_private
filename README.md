@@ -53,8 +53,9 @@ Open https://localhost:8443 (self-signed certificate: accept it once). Mails sen
 
 Exercise clips (`apps/web/public/video/`, details in `apps/web/public/video/CREDITS.md`):
 
-- `dumbbell-lateral-raise`, `hammer-curl`, `hip-thrust`, `leg-press-feet-low`, `lying-leg-curl` and `triceps-pushdown`: real footage from the [wger exercise database](https://wger.de), author "Goulart", licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Cropped to 9 s, resized to 960x540, audio removed.
+- 13 clips are U.S. Marine Corps ([DVIDS](https://www.dvidshub.net)) and U.S. Army (H2F) exercise demos: works of the U.S. government, public domain. The appearance of U.S. Department of Defense (DoD) visual information does not imply or constitute DoD endorsement.
+- `dumbbell-lateral-raise`, `hammer-curl`, `hip-thrust`, `leg-press-feet-low`, `lying-leg-curl`, `triceps-pushdown`, `neutral-lat-pulldown`, `cable-row`, `neutral-grip-pull-up` and `single-leg-calf-raise`: real footage from the [wger exercise database](https://wger.de), author "Goulart", licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Cropped to 9 s, resized to 960x540, audio removed.
 - `leg-extension`: exercise video by [Your Move](https://ymove.app/exercise-api), a free clip used under their terms (credit line required).
-- The other clips are AI-generated for this project or come from our prototype.
+- The other clips come from our prototype or are still AI-generated.
 
 The final README (modules, points, contributions per person) is written at the end by the platform owner.
