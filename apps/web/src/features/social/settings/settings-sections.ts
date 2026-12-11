@@ -3,19 +3,19 @@
 // `settingsSections: SettingsSection[]` from their features/<pillar>/routes.tsx (a missing file or export is skipped).
 // While a pillar has registered nothing, DEV builds show crew's stub of its sections (prototype sample data, nothing saved).
 import type { SettingsSection } from '../../../app/registry';
-import { DataStub } from './settings-stubs'; // TODO: replace with real settings sections
 import { planSettingsSections } from '../../plan/settings'
+import { YourData } from '../../platform/settings/YourData';
 
 type PillarModule = { settingsSections?: SettingsSection[] };
 
 const collect = (mods: Record<string, PillarModule>) => Object.values(mods).flatMap((m) => m.settingsSections ?? []);
 
-const platformStubs: SettingsSection[] = [{ id: 'stub-data', title: 'Your data', order: 30, element: DataStub }];
+const platformSettingsSections: SettingsSection[] = [{ id: 'data', title: 'Your data', order: 30, element: YourData }];
 
 const dev = import.meta.env.DEV;
 const all: SettingsSection[] = [
   ...planSettingsSections,
-  ...platformStubs,
+  ...platformSettingsSections,
 ].sort((a, b) => a.order - b.order);
 
 export function useSettingsSections(): SettingsSection[] {
