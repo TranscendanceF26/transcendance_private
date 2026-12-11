@@ -1,32 +1,23 @@
-// Owned by crew. "My friends": friend list with online status, requests, and the "Add a friend" dialog.
-// (Groups, the feed and the ranking from the prototype are the next backlog tasks.)
-import { useEffect, useState } from 'react';
+// Owned by crew. "My friends": your groups (tabs, composer, feed) on the left; requests and friends on the right.
+// (The Today board, the week ranking and the notification preferences from the prototype are later backlog tasks.)
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '../../ui/Button';
 import { PageTitle } from '../../ui/PageTitle';
 import { AddFriendDialog } from './friends/AddFriendDialog';
 import { Avatar } from './friends/Avatar';
+import { ConfirmButton } from './groups/ConfirmButton';
 import { acceptRequest, cancelRequest, declineRequest, listFriends, removeFriend } from './friends/friends-api';
 import { onlineSummary } from './friends/friends-validation';
+import { GroupsSection } from './groups/GroupsSection';
 import { PresenceBeacon } from './friends/PresenceBeacon';
 
-const box = 'mt-3 border border-line bg-surface p-5';
+const box = 'border border-line bg-surface p-5';
 
-/** Two clicks to remove someone: no browser confirm() popup. It goes back to normal after 4 seconds. */
-function RemoveButton({ name, onConfirm, disabled }: { name: string; onConfirm: () => void; disabled: boolean }) {
-  const [sure, setSure] = useState(false);
-  useEffect(() => { if (!sure) return; const t = setTimeout(() => setSure(false), 4000); return () => clearTimeout(t); }, [sure]);
-  return sure
-    ? <Button className="border-red-400 text-red-400" disabled={disabled} onClick={() => { setSure(false); onConfirm(); }}>Confirm</Button>
-    : <Button disabled={disabled} aria-label={`Remove ${name}`} onClick={() => setSure(true)}>Remove</Button>;
-}
-
-export default function FriendsPage() {
+function FriendsColumn() {
   const qc = useQueryClient();
-  const [adding, setAdding] = useState(false);
   const [error, setError] = useState('');
   const data = useQuery({ queryKey: ['friends'], queryFn: listFriends, refetchInterval: 30_000 }); // live updates arrive with the WebSocket stretch task
-
   const act = useMutation({
     mutationFn: (fn: () => Promise<unknown>) => fn(),
     onSuccess: () => setError(''),
@@ -38,16 +29,10 @@ export default function FriendsPage() {
   const hasRequests = !!d && (d.incoming.length > 0 || d.outgoing.length > 0);
 
   return (
-    <div className="mx-auto max-w-[860px] px-5 py-6">
-      <PresenceBeacon />
-      <PageTitle title="My friends" word="Crew" />
-      <div className="flex justify-end"><Button primary onClick={() => setAdding(true)}>Add a friend</Button></div>
-      <div role="alert" className="mt-2 min-h-5 text-sm text-red-400">{error}</div>
-
-      {data.isPending && <p className="mt-4 text-ink/60">Loading…</p>}
-      {data.isError && (
-        <div className="mt-4"><p role="alert" className="text-red-400">Could not load your friends.</p><Button className="mt-2" onClick={() => void data.refetch()}>Try again</Button></div>
-      )}
+    <div className="space-y-3">
+      <div role="alert" className="min-h-5 text-sm text-red-400">{error}</div>
+      {data.isPending && <p className="text-ink/60">Loading…</p>}
+      {data.isError && <div><p role="alert" className="text-red-400">Could not load your friends.</p><Button className="mt-2" onClick={() => void data.refetch()}>Try again</Button></div>}
 
       {d && hasRequests && (
         <section className={box} aria-labelledby="fr-req">
@@ -91,14 +76,28 @@ export default function FriendsPage() {
                     <span aria-hidden className={`inline-block h-2.5 w-2.5 rounded-full ${f.online ? 'bg-green-400' : 'border border-ink/40'}`} />
                     {f.online ? 'Online' : 'Offline'}
                   </span>
-                  <RemoveButton name={f.displayName} disabled={busy} onConfirm={() => act.mutate(() => removeFriend(f.id))} />
+                  <ConfirmButton label="Remove" ariaLabel={`Remove ${f.displayName}`} disabled={busy} onConfirm={() => act.mutate(() => removeFriend(f.id))} />
                 </li>
               ))}
             </ul>
           )}
         </section>
       )}
+    </div>
+  );
+}
 
+export default function FriendsPage() {
+  const [adding, setAdding] = useState(false);
+  return (
+    <div className="mx-auto max-w-[1100px] px-5 py-6">
+      <PresenceBeacon />
+      <PageTitle title="My friends" word="Crew" />
+      <div className="mb-3 flex justify-end"><Button primary onClick={() => setAdding(true)}>Add a friend</Button></div>
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <GroupsSection />
+        <FriendsColumn />
+      </div>
       <AddFriendDialog open={adding} onClose={() => setAdding(false)} />
     </div>
   );
