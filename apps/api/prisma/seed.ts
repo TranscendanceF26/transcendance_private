@@ -57,6 +57,9 @@ async function main() {
     'bench-press': 9, 'incline-dumbbell-press': 9, 'barbell-row': 9, 'neutral-lat-pulldown': 9, 'cable-row': 9, 'neutral-grip-pull-up': 9,
     'smith-machine-squat': 9, 'romanian-deadlift': 9,
     'dumbbell-lateral-raise': 9, 'hammer-curl': 9, 'hip-thrust': 9, 'leg-press-feet-low': 9, 'lying-leg-curl': 9, 'triceps-pushdown': 9, 'leg-extension': 9,
+    'seated-leg-curl': 9, 'standing-calf-raise': 9, 'seated-calf-raise': 9, 'cable-lateral-raise': 9, 'overhead-triceps-extension': 9,
+    'chest-supported-row': 9, 'reverse-fly': 9, 'pec-deck': 9, 'hack-squat': 9, 'dumbbell-bench-press': 9,
+    'decline-chest-press-machine': 9, // a flat machine press: closest free clip
     // Still AI clips: no free real footage found yet. The last three are PLACEHOLDERS whose form is not right.
     'pike-push-ups': 6, 'hollow-hold': 6, 'wall-sit': 6, 'bird-dog': 6,
   };

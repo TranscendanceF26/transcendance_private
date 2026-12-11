@@ -47,6 +47,17 @@ Real footage from the wger exercise database (https://wger.de), author "Goulart"
 | `cable-row` | 105 (Seated Cable Row) |
 | `neutral-grip-pull-up` | 244 (Pull-ups) |
 | `single-leg-calf-raise` | 191 (Standing Calf Raises, both legs: closest free clip) |
+| `seated-leg-curl` | 213 (Leg Curls (sitting)) |
+| `standing-calf-raise` | 192 (Standing Calf Raises) |
+| `seated-calf-raise` | 190 (Sitting Calf Raises) |
+| `cable-lateral-raise` | 183 (Lateral Rows on Cable, One Armed) |
+| `overhead-triceps-extension` | 139 (Overhead Cable Tricep Extension) |
+| `chest-supported-row` | 125 (Seated Row (Machine), chest pad) |
+| `reverse-fly` | 124 (Pec deck rear delt fly) |
+| `pec-deck` | 161 (filed under "Pec deck rear delt fly" on wger, but the footage is a pec deck chest fly) |
+| `hack-squat` | 157 (Hack Squats) |
+| `dumbbell-bench-press` | 194 (Benchpress Dumbbells) |
+| `decline-chest-press-machine` | 87 (Flat Machine Press: closest free clip, no decline machine clip found) |
 
 ## Your Move
 
