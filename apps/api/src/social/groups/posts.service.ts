@@ -3,7 +3,7 @@
 import { BadRequestException, HttpException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 import { LoginLimiter } from '../../auth/login-limiter';
 import { PrismaService } from '../../platform/prisma.service';
-import type { PostFields } from './groups.schemas';
+import type { PostFields } from '@stepzero/contracts';
 import { GroupsService } from './groups.service';
 import { PostPhotoStore, processPostPhoto } from './post-photo.store';
 

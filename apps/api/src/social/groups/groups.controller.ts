@@ -7,12 +7,21 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import type { CurrentUser } from '@stepzero/contracts';
 import { CurrentUserParam } from '../../auth/current-user.decorator';
 import { parseBody } from '../../auth/zod';
-import { addMembersSchema, commentSchema, createGroupSchema, feedQuerySchema, postFieldsSchema, readPostFields, renameGroupSchema } from './groups.schemas';
+import { addMembersSchema, commentSchema, createGroupSchema, feedQuerySchema, postFieldsSchema, renameGroupSchema } from '@stepzero/contracts';
 import { GroupsService } from './groups.service';
 import { POST_PHOTO_MAX_BYTES } from './post-photo.store';
 import { PostsService } from './posts.service';
 
 const uuid = () => new ParseUUIDPipe();
+
+function readPostFields(body: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const k of ['text', 'recipeId', 'recipeName'] as const) if (typeof body[k] === 'string' && body[k] !== '') out[k] = body[k];
+  if (typeof body.workout === 'string' && body.workout !== '') {
+    try { out.workout = JSON.parse(body.workout); } catch { out.workout = null; } // null fails the schema: "Invalid input"
+  }
+  return out;
+}
 
 @Controller()
 export class GroupsController {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { commentSchema, createGroupSchema, feedQuerySchema, postFieldsSchema, readPostFields } from '../src/social/groups/groups.schemas';
+import { commentSchema, createGroupSchema, feedQuerySchema, postFieldsSchema, readPostFields } from '@stepzero/contracts';
 
 const U = '00000000-0000-4000-8000-000000000001';
 const msg = (r: { success: boolean; error?: { issues: { message: string }[] } }) => (r.success ? null : r.error!.issues[0]?.message);

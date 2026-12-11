@@ -3,7 +3,7 @@ import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Qu
 import type { CurrentUser } from '@stepzero/contracts';
 import { CurrentUserParam } from '../../auth/current-user.decorator';
 import { parseBody } from '../../auth/zod';
-import { searchSchema, sendRequestSchema } from './friends.schemas';
+import { searchSchema, sendRequestSchema } from '@stepzero/contracts';
 import { FriendsService } from './friends.service';
 import { PresenceService } from './presence.service';
 

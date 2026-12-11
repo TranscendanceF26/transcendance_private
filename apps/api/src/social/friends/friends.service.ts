@@ -4,7 +4,7 @@
 import { BadRequestException, ConflictException, HttpException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 import { LoginLimiter } from '../../auth/login-limiter';
 import { PrismaService } from '../../platform/prisma.service';
-import type { SendRequestInput } from './friends.schemas';
+import type { SendRequestInput } from '@stepzero/contracts';
 
 export const ONLINE_WINDOW_MS = 2 * 60_000;
 export const MAX_PENDING_OUT = 30;

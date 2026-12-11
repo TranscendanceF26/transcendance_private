@@ -6,7 +6,7 @@ import { CurrentUserParam } from './current-user.decorator';
 import { AuthService } from './auth.service';
 import { readCookie } from './cookies';
 import { Public } from './public.decorator';
-import { changePasswordSchema, loginSchema, signupSchema } from './schemas';
+import { changePasswordSchema, loginSchema, signupSchema } from '@stepzero/contracts';
 import { SESSION_COOKIE, SessionService } from './session.service';
 import { parseBody } from './zod';
 
