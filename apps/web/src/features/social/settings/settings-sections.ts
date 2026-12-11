@@ -1,21 +1,13 @@
 // Owned by crew. The Settings page renders every other pillar's SettingsSection.
 // registry.ts only defines the type, so we collect the lists here: plan and platform each export
-// `settingsSections: SettingsSection[]` from their features/<pillar>/routes.tsx (a missing file or export is skipped).
-// While a pillar has registered nothing, DEV builds show crew's stub of its sections (prototype sample data, nothing saved).
+// `settingsSections: SettingsSection[]`.
 import type { SettingsSection } from '../../../app/registry';
 import { planSettingsSections } from '../../plan/settings'
-import { YourData } from '../../platform/settings/YourData';
+import { settingsSections } from '../../platform/routes';
 
-type PillarModule = { settingsSections?: SettingsSection[] };
-
-const collect = (mods: Record<string, PillarModule>) => Object.values(mods).flatMap((m) => m.settingsSections ?? []);
-
-const platformSettingsSections: SettingsSection[] = [{ id: 'data', title: 'Your data', order: 30, element: YourData }];
-
-const dev = import.meta.env.DEV;
 const all: SettingsSection[] = [
   ...planSettingsSections,
-  ...platformSettingsSections,
+  ...settingsSections,
 ].sort((a, b) => a.order - b.order);
 
 export function useSettingsSections(): SettingsSection[] {
