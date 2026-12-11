@@ -1,12 +1,60 @@
 # Exercise clips: where they come from
 
-- Most clips are AI-generated (Hailuo-02 through fal), 6 s, made for this project.
-- `dumbbell-lateral-raise`, `hammer-curl`, `hip-thrust`, `leg-press-feet-low`, `lying-leg-curl` and `triceps-pushdown` are real
-  footage from the wger exercise database (https://wger.de), author "Goulart", licence CC BY-SA 4.0
-  (https://creativecommons.org/licenses/by-sa/4.0/). Cropped to 9 s, resized to 960x540, audio removed.
-  Source video ids on wger: 184, 227, 246, 222, 212, 136.
+All clips are 960x540, muted, and loop in the app. Replacing a file under the same name needs no code change.
+
+## U.S. government works (public domain)
+
+These are works of the U.S. federal government, so they are in the public domain (17 U.S.C. §105).
+The appearance of U.S. Department of Defense (DoD) visual information does not imply or constitute DoD endorsement.
+
+U.S. Marine Corps exercise demos, downloaded from DVIDS (https://www.dvidshub.net), trimmed, cropped and resized:
+
+| Clip | DVIDS video |
+|---|---|
+| `bench-press` | 639911 Barbell Bench Press |
+| `incline-dumbbell-press` | 636927 Dumbbell Incline Bench Press |
+| `barbell-row` | 639914 Barbell Bent Over Row |
+| `romanian-deadlift` | 639927 Barbell Romanian Deadlift |
+| `towel-rows-under-a-table` | 640257 Smith Machine Inverted Row |
+| `smith-machine-squat` | 548426 Barbell Back Squat |
+| `reverse-lunges` | 551833 Stationary Reverse Lunge |
+| `burpees` | 753244 Burpee |
+| `jump-squats` | 549351 Prisoner Squat Jump |
+| `decline-push-ups` | 590985 Follow Me Fitness: Decline Base Push-Up (2nd Marine Division, Cpl. David Delgadillo) |
+
+U.S. Army Holistic Health and Fitness (H2F) exercise demos, cropped and resized:
+
+| Clip | H2F video |
+|---|---|
+| `plank-shoulder-taps` | Plank With Shoulder Tap (https://www.youtube.com/watch?v=syOy4Mk2aIc) |
+| `single-leg-glute-bridge` | Single Leg Glute Bridge (https://www.youtube.com/watch?v=J4UDIYTMpb4) |
+| `archer-push-ups` | Archer Push Up (https://www.youtube.com/watch?v=8Lp075Q3BGg) |
+
+## wger (CC BY-SA 4.0)
+
+Real footage from the wger exercise database (https://wger.de), author "Goulart", licence CC BY-SA 4.0
+(https://creativecommons.org/licenses/by-sa/4.0/). Cropped to 9 s, resized to 960x540, audio removed.
+
+| Clip | wger video id |
+|---|---|
+| `dumbbell-lateral-raise` | 184 |
+| `hammer-curl` | 227 |
+| `hip-thrust` | 246 |
+| `leg-press-feet-low` | 222 |
+| `lying-leg-curl` | 212 |
+| `triceps-pushdown` | 136 |
+| `neutral-lat-pulldown` | 104 (Lat Pull Down) |
+| `cable-row` | 105 (Seated Cable Row) |
+| `neutral-grip-pull-up` | 244 (Pull-ups) |
+| `single-leg-calf-raise` | 191 (Standing Calf Raises, both legs: closest free clip) |
+
+## Your Move
+
 - `leg-extension` is a free clip from Your Move (https://ymove.app/exercise-api): "Exercise video by Your Move". Their free-clip terms allow
   use in an app with a credit line on the credits or licences screen. Cropped to 9 s, black bars to 960x540, audio removed.
+
+## Others
+
 - `push-ups` and `bulgarian-split-squat` come from the prototype.
-- PLACEHOLDERS: `hollow-hold`, `single-leg-glute-bridge`, `wall-sit` and `bird-dog` are AI clips (Hailuo-02) whose form is not right.
-  They stand in until real footage replaces them (same file name, then nothing else to change).
+- Still AI-generated (Hailuo-02 through fal), 6 s, because no free real clip could be downloaded: `pike-push-ups`, `hollow-hold`,
+  `wall-sit` and `bird-dog`. The last three are PLACEHOLDERS whose form is not right.
