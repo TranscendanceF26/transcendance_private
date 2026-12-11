@@ -30,8 +30,9 @@ export function YourData() {
 
   async function remove(e: FormEvent) {
     e.preventDefault();
-    const check = deleteAccountInput.safeParse({ confirm: typed.trim() });
-    if (!check.success) return setTypedError(check.error.issues[0]?.message);
+    // const check = deleteAccountInput.safeParse({ confirm: typed.trim() });
+    // if (!check.success) return setTypedError(check.error.issues[0]?.message);
+    if (typed.trim() !== 'DELETE') return setTypedError('Type DELETE to confirm.');
     setTypedError(undefined);
     setBusy(true);
     try {

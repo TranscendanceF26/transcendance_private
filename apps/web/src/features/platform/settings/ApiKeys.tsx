@@ -39,10 +39,13 @@ export function ApiKeys() {
 
   function onCreate(e: FormEvent) {
     e.preventDefault();
-    const check = createApiKeyInput.safeParse({ name });
-    if (!check.success) return setNameError(check.error.issues[0]?.message);
+    // const check = createApiKeyInput.safeParse({ name });
+    // if (!check.success) return setNameError(check.error.issues[0]?.message);
+    const trimmed = name.trim();
+    if (!trimmed) return setNameError('Give the key a name.');
+    if (trimmed.length > 40) return setNameError('At most 40 characters.');
     setNameError(undefined);
-    create.mutate(check.data.name);
+    create.mutate(trimmed);
   }
 
   const error = create.error ?? revoke.error;
