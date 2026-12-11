@@ -49,16 +49,21 @@ async function main() {
     await prisma.exercise.upsert({ where: { id: e.id }, update: data, create: { id: e.id, ...data } });
   }
   // Demo clips (apps/web/public/video). DEFAULT: one clip per movement, shared by its left/right and gym/home variants.
-  const NEW = [ // 6 s AI clips (see apps/web/public/video/CREDITS.md), plus 6 real gym clips from wger at the end.
-    'decline-push-ups', 'pike-push-ups', 'archer-push-ups', 'plank-shoulder-taps', 'burpees', 'jump-squats', 'reverse-lunges', 'single-leg-calf-raise', 'towel-rows-under-a-table',
-    'bench-press', 'incline-dumbbell-press', 'barbell-row', 'neutral-lat-pulldown', 'cable-row', 'neutral-grip-pull-up', 'smith-machine-squat', 'romanian-deadlift',
-    'dumbbell-lateral-raise', 'hammer-curl', 'hip-thrust', 'leg-press-feet-low', 'lying-leg-curl', 'triceps-pushdown', 'leg-extension',
-    'hollow-hold', 'single-leg-glute-bridge', 'wall-sit', 'bird-dog', // PLACEHOLDERS: AI clips whose form is not right, to be replaced by real footage
-  ];
+  // Clip id -> length in seconds, rounded. Sources and licences: apps/web/public/video/CREDITS.md.
+  const NEW: Record<string, number> = {
+    // Real footage: U.S. Marine Corps and U.S. Army demos (public domain), wger (CC BY-SA 4.0), Your Move.
+    'decline-push-ups': 5, 'archer-push-ups': 4, 'plank-shoulder-taps': 2, 'burpees': 10, 'jump-squats': 9, 'reverse-lunges': 9, 'single-leg-calf-raise': 9,
+    'towel-rows-under-a-table': 9, 'single-leg-glute-bridge': 4,
+    'bench-press': 9, 'incline-dumbbell-press': 9, 'barbell-row': 9, 'neutral-lat-pulldown': 9, 'cable-row': 9, 'neutral-grip-pull-up': 9,
+    'smith-machine-squat': 9, 'romanian-deadlift': 9,
+    'dumbbell-lateral-raise': 9, 'hammer-curl': 9, 'hip-thrust': 9, 'leg-press-feet-low': 9, 'lying-leg-curl': 9, 'triceps-pushdown': 9, 'leg-extension': 9,
+    // Still AI clips: no free real footage found yet. The last three are PLACEHOLDERS whose form is not right.
+    'pike-push-ups': 6, 'hollow-hold': 6, 'wall-sit': 6, 'bird-dog': 6,
+  };
   const clips: [string, string, number][] = [
     ['push-ups', '/video/push-ups.mp4', 5],
     ['bulgarian-split-squat', '/video/bulgarian-split-squat.mp4', 5], ['bulgarian-split-squat-left', '/video/bulgarian-split-squat.mp4', 5], ['bulgarian-split-squat-right', '/video/bulgarian-split-squat.mp4', 5],
-    ...NEW.map((id): [string, string, number] => [id, `/video/${id}.mp4`, 6]),
+    ...Object.entries(NEW).map(([id, s]): [string, string, number] => [id, `/video/${id}.mp4`, s]),
   ];
   await prisma.exerciseVideo.deleteMany({ where: { exerciseId: { in: clips.map((c) => c[0]) } } });
   await prisma.exerciseVideo.createMany({ data: clips.map(([exerciseId, url, durationS]) => ({ exerciseId, url, durationS })) });
