@@ -6,6 +6,10 @@ import { AvatarService } from './settings/avatar.service'
 import { FriendsController } from './friends/friends.controller';
 import { FriendsService } from './friends/friends.service';
 import { PresenceService } from './friends/presence.service';
+import { GroupsController } from './groups/groups.controller';
+import { GroupsService } from './groups/groups.service';
+import { PostsService } from './groups/posts.service';
+import { PostPhotoStore } from './groups/post-photo.store';
 
-@Module({ controllers: [MeController, AvatarController, FriendsController], providers: [AvatarService, FriendsService, PresenceService] })
+@Module({ controllers: [MeController, AvatarController, FriendsController, GroupsController], providers: [AvatarService, FriendsService, PresenceService, GroupsService, PostsService, PostPhotoStore] })
 export class SocialModule {}

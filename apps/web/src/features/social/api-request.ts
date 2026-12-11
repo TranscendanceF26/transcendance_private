@@ -3,7 +3,7 @@ export class ApiError extends Error {
   constructor(message: string, readonly status: number, readonly errors: Record<string, string> = {}) { super(message); }
 }
 
-export async function request<T = void>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, body?: FormData | Record<string, unknown>): Promise<T> {
+export async function request<T = void>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', url: string, body?: FormData | Record<string, unknown>): Promise<T> {
   const isForm = body instanceof FormData;
   const res = await fetch(url, {
     method,
@@ -14,7 +14,7 @@ export async function request<T = void>(method: 'GET' | 'POST' | 'PATCH' | 'DELE
   if (!res.ok) {
     let message = 'Something went wrong. Try again.';
     let errors: Record<string, string> = {};
-    if (res.status === 413) message = 'Image is too large (2 MB max).';
+    if (res.status === 413) message = 'That file is too large.';
     else if (res.status === 429) message = 'Too many attempts. Try again in a few minutes.';
     else {
       try {
