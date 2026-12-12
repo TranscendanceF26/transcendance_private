@@ -464,3 +464,15 @@ dialog.q-preview .q-body{padding:18px}
 dialog.q-preview h2{font:13px/1.6 'Press Start 2P',monospace;color:#fff1dc;margin:6px 0 8px}
 dialog.g-demo{background:transparent;border:0;padding:0;margin:auto;overflow:visible}
 dialog.g-demo::backdrop{background:#120b15b0}
+/* plan: My meals grid, card icon and the week dialog (a native <dialog>, useModal). */
+.q-meal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.q-ticon{display:block;width:48px;height:48px;image-rendering:pixelated}
+dialog.q-dialog{width:min(760px,calc(100vw - 24px));max-height:calc(100svh - 36px);margin:auto;overflow:auto}
+dialog.q-dialog::backdrop{background:#120b15bd}
+.q-dialog-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.q-tabs{display:flex;gap:6px;margin:12px 0 4px}
+.q-tabs .sz-mini[aria-pressed=true]{background:#633624;border-color:#ffbd7f;color:#fff3e1}
+.q-bar{height:6px;background:#3a252d;margin:8px 0}
+.q-bar i{display:block;height:100%;background:#ffc185}
+.q-bar i.over{background:#ff8f7a}
+@media(max-width:740px){.q-meal-grid{grid-template-columns:1fr}}
