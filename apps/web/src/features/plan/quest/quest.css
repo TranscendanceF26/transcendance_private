@@ -686,9 +686,11 @@ dialog.q-coach .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;c
 /* Headings are capitals, as in Fable's reference (h1, h2, h3 uppercase), except the training titles, the session page and dialogs. */
 .q-wrap :is(h1,h2,h3){text-transform:uppercase}
 .q-gym .q-title h1,.q-session :is(h1,h2,h3),.q-wrap dialog :is(h1,h2,h3){text-transform:none}
-/* My data ends on the world: the scene runs down under the shell's footer, whose links sit on the art (WorldHero sets --foot-h). */
-main:has(>.quest-world){padding-bottom:0}
+/* Every Quest Mode page ends on its art: the world or the room runs down under the shell's footer, whose links sit on it
+   (useFooterOnArt sets --foot-h, the footer's height). */
+main:has(>.quest-world,>.q-room){padding-bottom:0}
 main>.quest-world,main>.quest-world.g-static{padding-bottom:0}
 main>.quest-world>.q-dashboard{padding-bottom:calc(40px + var(--foot-h,0px))}
-main:has(>.quest-world)+footer{position:relative;z-index:3;margin-top:calc(-1 * var(--foot-h,0px));border-top-color:#ffd39a33;background:linear-gradient(180deg,#1a0f1700,#1a0f17b3 70%);color:#f3dcc0;text-shadow:0 1px 2px #000}
-main:has(>.quest-world)+footer a:hover{color:#fff1da}
+main>.q-room>.q-room-wrap{padding-bottom:calc(64px + var(--foot-h,0px))}
+main:has(>.quest-world,>.q-room)+footer{position:relative;z-index:3;margin-top:calc(-1 * var(--foot-h,0px));border-top-color:#ffd39a33;background:linear-gradient(180deg,#1a0f1700,#1a0f17b3 70%);color:#f3dcc0;text-shadow:0 1px 2px #000}
+main:has(>.quest-world,>.q-room)+footer a:hover{color:#fff1da}

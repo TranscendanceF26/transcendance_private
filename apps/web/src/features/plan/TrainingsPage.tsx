@@ -1,7 +1,7 @@
 // Owned by plan. My trainings (Quest Mode, the gym room): today's sessions. A training day offers the gym workout and the
 // no-excuse session (time-based, anywhere); the program's own comes first. A rest day offers recovery and an optional
 // no-excuse session. The week opens in "This week's plan" (trainings/WeekDialog.tsx); ?day= still opens another day.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { WorkoutDetail } from '@stepzero/contracts';
 import { useProgress } from './data/api';
@@ -9,8 +9,11 @@ import { WORLDS, worldOf } from './quest/worlds';
 import { useTrainingWeek, useWorkoutDay, type WorkoutType } from './trainings/api';
 import { dayLabel, isoDay, minutes, mondayOf } from './trainings/format';
 import { WeekDialog } from './trainings/WeekDialog';
+import { useFooterOnArt } from './quest/useFooterOnArt';
 
 export function TrainingsPage() {
+  const room = useRef<HTMLElement>(null);
+  useFooterOnArt(room);
   const [params] = useSearchParams();
   const today = isoDay(), day = /^\d{4}-\d{2}-\d{2}$/.test(params.get('day') ?? '') ? params.get('day')! : today;
   const week = useTrainingWeek(mondayOf(day));
@@ -22,7 +25,7 @@ export function TrainingsPage() {
   const isToday = day === today;
   const kicker = `${now ? `${WORLDS[worldOf(now.phase)].title} · ` : ''}GYM`;
   return (
-    <section className="q-room q-gym -mx-4 -mt-6">
+    <section ref={room} className="q-room q-gym -mx-4 -mt-6">
       <div className="q-wrap q-room-wrap">
         {!isToday && <Link className="q-back" to="/trainings">← Today</Link>}
         <header className="q-title">

@@ -1,6 +1,6 @@
 // Owned by plan. My meals (Quest Mode, the kitchen): today's recipes, one card each. The week, next week's plan and the
 // shopping list open in "This week's plan" (meals/WeekDialog.tsx). ?day= still opens another day (links from the week).
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { errorText } from './api';
 import { useMealsWeek } from './meals/api';
@@ -9,8 +9,11 @@ import { WeekDialog } from './meals/WeekDialog';
 import { useProgress } from './data/api';
 import { WORLDS, worldOf } from './quest/worlds';
 import { addDays, dayLabel, isoDay, mondayOf } from './trainings/format';
+import { useFooterOnArt } from './quest/useFooterOnArt';
 
 export function MealsPage() {
+  const room = useRef<HTMLElement>(null);
+  useFooterOnArt(room);
   const [params] = useSearchParams();
   const today = isoDay(), thisWeek = mondayOf(today), nextWeek = addDays(thisWeek, 7);
   const asked = params.get('day') ?? '';
@@ -22,7 +25,7 @@ export function MealsPage() {
   const w = week.data, meals = w?.days.find((d) => d.date === day)?.meals ?? [];
   const isToday = day === today;
   return (
-    <section className="q-room q-kitchen -mx-4 -mt-6">
+    <section ref={room} className="q-room q-kitchen -mx-4 -mt-6">
       <div className="q-wrap q-room-wrap">
         {!isToday && <Link className="q-back" to="/meals">← Today</Link>}
         <header className="q-title">
