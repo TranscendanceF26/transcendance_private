@@ -1,7 +1,7 @@
 // Owned by plan. One meal (docs/prototype/index.html, openRecipe): the recipe with the grams the engine set for the
 // user, nutrition and allergens, swaps that fit their diet, the steps, then cooked / skipped and stars. Quest Mode: the kitchen room.
 // The coach lives on My data only (Hugo's decision), so it's not on this page.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import type { MealDetail, MealSlot } from '@stepzero/contracts';
 import { errorText } from '../api';
@@ -9,18 +9,21 @@ import { addDays, dayLabel, isoDay } from '../trainings/format';
 import { useMarkMeal, useMeal, useRate, useSwap } from './api';
 import { kcal, qty, SLOT_LABEL, stepParts } from './format';
 import { useCheer } from '../quest/useRewards';
+import { useFooterOnArt } from '../quest/useFooterOnArt';
 
 const SLOTS = ['breakfast', 'lunch', 'dinner'] as const;
 const SWAP_LABEL: Record<string, string> = { protein: 'Protein', carb: 'Carbs', veg: 'Vegetables', fruit: 'Fruit', topping: 'Topping' };
 
 export function MealPage() {
+  const room = useRef<HTMLElement>(null);
+  useFooterOnArt(room);
   const { date = '', slot: s = '' } = useParams();
   const slot = (SLOTS as readonly string[]).includes(s) ? (s as MealSlot) : null;
   const valid = /^\d{4}-\d{2}-\d{2}$/.test(date) && slot !== null;
   const m = useMeal(date, slot ?? 'dinner', valid);
   useEffect(() => { document.title = `${m.data?.name ?? 'Meal'} · Stepzero`; }, [m.data?.name]);
   return (
-    <section className="q-room q-kitchen -mx-4 -mt-6">
+    <section ref={room} className="q-room q-kitchen -mx-4 -mt-6">
       <div className="q-wrap q-room-wrap">
         <Link to={date === isoDay() ? '/meals' : `/meals?day=${date}`} className="q-back">← {date === isoDay() ? "Today's recipes" : `${dayLabel(date)}'s recipes`}</Link>
         {!valid ? <div className="q-board"><p>This meal doesn't exist. <Link to="/meals" className="underline">Back to My meals</Link></p></div>
