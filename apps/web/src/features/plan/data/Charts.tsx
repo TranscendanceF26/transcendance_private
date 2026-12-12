@@ -1,13 +1,14 @@
-// Owned by plan. "Over time", the analytics board of My data under the World map, in Quest Mode: a date range (presets)
-// and the weight, calories and steps charts.
-import type { ReactNode } from 'react';
+// Owned by plan. "Over time", the analytics board of My data under the World map, in Quest Mode: a date range (presets),
+// the weight, calories and steps charts, and a quiet "Save this logbook (CSV)" export of the range at the bottom.
+import { useState, type ReactNode } from 'react';
+import { errorText } from '../api';
 import type { Progress } from '@stepzero/contracts';
 import { Button } from '../../../ui/controls';
 import { Chart, Key, type Band } from './Chart';
-import type { Range } from './api';
+import { downloadCsv, type Range } from './api';
 import { fmt, phaseInfo, RANGES, shortDate } from './format';
 
-/** The "Over time" board: kicker with the range, the toolbar, the date presets, then the charts. */
+/** The "Over time" board: kicker with the range, the date presets, the charts, then the export. */
 export function Stats({ p, days, range, loading, error, onPreset }: {
   p: Progress; days: number; range: Range; loading: boolean; error: string | null; onPreset: (d: number) => void;
 }) {
@@ -20,7 +21,26 @@ export function Stats({ p, days, range, loading, error, onPreset }: {
       </div>
       {error && <p role="alert" className="q-error mt-3">{error}</p>}
       <Charts p={p} />
+      <SaveLogbook range={range} />
     </section>
+  );
+}
+
+/** The export, kept quiet: a small text action at the bottom right, so it never competes with the charts. */
+function SaveLogbook({ range }: { range: Range }) {
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const save = () => {
+    setErr(''); setBusy(true);
+    downloadCsv(range).catch((e) => setErr(errorText(e))).finally(() => setBusy(false));
+  };
+  return (
+    <div className="mt-4 flex flex-col items-end gap-1">
+      {err && <p role="alert" className="q-error text-sm">{err}</p>}
+      <button type="button" className="q-save" onClick={save} disabled={busy}>
+        <span aria-hidden="true">↓ </span>{busy ? 'Saving…' : 'Save this logbook (CSV)'}
+      </button>
+    </div>
   );
 }
 

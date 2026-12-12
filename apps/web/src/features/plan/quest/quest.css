@@ -703,3 +703,6 @@ main:has(>.quest-world,>.q-room)+footer a:hover{color:#fff1da}
 .q-panel-h{font:11px/1.6 'Press Start 2P',monospace;color:#ffd8a8;letter-spacing:0;margin:0}
 .q-board .q-panel p{color:var(--q-muted)}
 .q-legend{color:#ebc9b0}
+.q-save{background:none;border:0;padding:4px 0;font:9px/1.6 'Press Start 2P',monospace;color:var(--q-muted);cursor:pointer;text-underline-offset:4px}
+.q-save:hover,.q-save:focus-visible{color:#ffc487;text-decoration:underline}
+.q-save:disabled{cursor:progress;opacity:.7}
