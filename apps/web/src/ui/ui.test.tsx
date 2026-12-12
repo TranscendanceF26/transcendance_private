@@ -10,14 +10,13 @@ import { Field, Input } from './Field';
 import { TabPanel, Tabs } from './Tabs';
 import { ToastProvider } from './Toast';
 import { Toggle } from './Toggle';
-import { WeekStrip } from './WeekStrip';
 
 const html = (el: React.ReactElement) => renderToString(el);
 
 describe('ui', () => {
-  it('Button is a button that never submits by accident, and the main one is white', () => {
+  it('Button is a button that never submits by accident, and the main one is amber', () => {
     expect(html(<Button>Go</Button>)).toContain('type="button"');
-    expect(html(<Button primary>Go</Button>)).toContain('bg-ink');
+    expect(html(<Button primary>Go</Button>)).toContain('bg-[#ffc185]');
     expect(html(<Button type="submit">Go</Button>)).toContain('type="submit"');
   });
 
@@ -28,7 +27,7 @@ describe('ui', () => {
   });
 
   it('Card renders the tag asked for, with an edge when asked', () => {
-    expect(html(<Card as="section" edge="warn">x</Card>)).toMatch(/^<section[^>]*border-warn/);
+    expect(html(<Card as="section" edge="warn">x</Card>)).toMatch(/^<section[^>]*border-l-\[#ff8f7a\]/);
   });
 
   it('Toggle is a switch that says whether it is on', () => {
@@ -55,15 +54,6 @@ describe('ui', () => {
     expect(out).toMatch(/id="t-tab-a"[^>]*aria-selected="false"[^>]*tabindex="-1"/);
     expect(out).toContain("panel-B-text");
     expect(out).not.toContain("panel-A-text"); // the hidden panel renders nothing
-  });
-
-  it('WeekStrip marks the selected day and today, and labels every day', () => {
-    const days = [{ date: '2026-12-07', weekday: 'Mon', label: 'Mon 7: rest day', mark: '' }, { date: '2026-12-08', weekday: 'Tue', label: 'Tue 8: Lower 1', dots: ['done', 'open'] as ('done' | 'open')[] }];
-    const out = html(<WeekStrip label="Week" days={days} value="2026-12-08" today="2026-12-07" onPick={() => {}} />);
-    expect(out).toContain('aria-label="Week"');
-    expect(out).toMatch(/aria-pressed="true"[^>]*aria-label="Tue 8: Lower 1"/);
-    expect(out).toMatch(/aria-current="date"[^>]*aria-label="Mon 7: rest day"/);
-    expect(out).toContain('<b class="display text-lg leading-none">8</b>');
   });
 
   it('Tiles are toggle buttons in the onboarding skin, the none tile first', () => {
