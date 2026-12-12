@@ -50,7 +50,7 @@ export function QuestPanel({ today, progress, meals, training, loading, error, o
       </div>
       <div id="daily-rows">
         {quests.map((q) => (
-          <div className="q-quest" key={q.kind}>
+          <div className="q-quest" key={q.kind} data-quest={q.kind}>
             <div><h3>{q.title}</h3><p>{q.text}</p></div>
             <span className={`q-state${q.done ? ' good' : ''}`}>{q.state}</span>
             {q.kind === 'weight' || q.kind === 'steps'

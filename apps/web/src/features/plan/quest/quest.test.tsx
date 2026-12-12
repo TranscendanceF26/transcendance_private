@@ -7,6 +7,7 @@ import { phaseChange } from './PhaseChange';
 import { QuestPanel, type QuestPanelProps } from './QuestPanel';
 import { QuestRoute } from './QuestRoute';
 import { WorldHero } from './WorldHero';
+import { CoachFab } from './CoachFab';
 
 const T = '2026-12-12';
 const progress = (o: Partial<Progress> = {}): Progress => ({
@@ -104,5 +105,13 @@ describe('phaseChange', () => {
     expect(phaseChange('deficit_down', 'deficit_down')).toBeNull();
     expect(phaseChange('deficit_down', 'deficit_up')).toBeNull(); // climbing back: same world
     expect(phaseChange('pre_prep', 'deficit_down')).toEqual({ from: 'preprep', to: 'grind' });
+  });
+});
+
+describe('coach button', () => {
+  const sub = { thread: 'meal' as const, refId: '2026-12-12:dinner', title: 'Dinner: Soup', sub: '30 min · not cooked' };
+  it('is absent without a plan, and without a page to attach to (server render)', () => {
+    expect(renderToString(<CoachFab subjects={[]} context={null} />)).toBe('');
+    expect(renderToString(<CoachFab subjects={[sub]} context={null} />)).toBe('');
   });
 });
