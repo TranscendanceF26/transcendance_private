@@ -1,9 +1,10 @@
-// Owned by crew. "My friends": your groups (tabs, composer, feed) on the left; requests and friends on the right.
-// (The Today board, the week ranking and the notification preferences from the prototype are later backlog tasks.)
+// Owned by crew. "My friends", in Quest Mode (Fable's reference: the campfire of the current world): your groups (tabs,
+// the group board with the composer, the feed "Around the fire") on the left; friends, requests and points on the right.
+// (The Today board and the notification preferences from the prototype are later backlog tasks.)
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '../../ui/Button';
-import { PageTitle } from '../../ui/PageTitle';
+import { QuestRoom } from '../../ui/QuestRoom';
 import { AddFriendDialog } from './friends/AddFriendDialog';
 import { Avatar } from './friends/Avatar';
 import { ConfirmButton } from './groups/ConfirmButton';
@@ -11,10 +12,10 @@ import { acceptRequest, cancelRequest, declineRequest, listFriends, removeFriend
 import { onlineSummary } from './friends/friends-validation';
 import { GroupsSection } from './groups/GroupsSection';
 import { PresenceBeacon } from './friends/PresenceBeacon';
+import { PointsBoard } from './friends/PointsBoard';
 
-const box = 'border border-line bg-surface p-5';
 
-function FriendsColumn() {
+function FriendsColumn({ onAdd }: { onAdd: () => void }) {
   const qc = useQueryClient();
   const [error, setError] = useState('');
   const data = useQuery({ queryKey: ['friends'], queryFn: listFriends, refetchInterval: 30_000 }); // live updates arrive with the WebSocket stretch task
@@ -35,8 +36,9 @@ function FriendsColumn() {
       {data.isError && <div><p role="alert" className="text-red-400">Could not load your friends.</p><Button className="mt-2" onClick={() => void data.refetch()}>Try again</Button></div>}
 
       {d && hasRequests && (
-        <section className={box} aria-labelledby="fr-req">
-          <h2 id="fr-req" className="display text-xl">Requests</h2>
+        <section className="q-board" aria-labelledby="fr-req">
+          <span className="q-kicker">Waiting at the fire</span>
+          <h2 id="fr-req">Requests</h2>
           <ul className="mt-3 divide-y divide-line">
             {d.incoming.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-3 py-3">
@@ -58,12 +60,10 @@ function FriendsColumn() {
       )}
 
       {d && (
-        <section className={box} aria-labelledby="fr-list">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 id="fr-list" className="display text-xl">Friends</h2>
-            <span className="text-sm text-ink/60">{onlineSummary(d.friends)}</span>
-          </div>
-          <p className="mt-1 text-sm text-ink/60">Nobody sees your weight or calories.</p>
+        <section className="q-board" aria-labelledby="fr-list">
+          <span className="q-kicker">Your crew · {onlineSummary(d.friends)}</span>
+          <h2 id="fr-list">Friends</h2>
+          <Button primary className="mb-2" onClick={onAdd}>+ Add a friend</Button>
           {d.friends.length === 0 ? (
             <p className="mt-4 text-ink/60">No friends yet. Add someone to follow each other&apos;s week.</p>
           ) : (
@@ -81,8 +81,10 @@ function FriendsColumn() {
               ))}
             </ul>
           )}
+          <p className="mt-3 text-sm">Nobody sees your weight or calories.</p>
         </section>
       )}
+      {d && <PointsBoard />}
     </div>
   );
 }
@@ -90,15 +92,13 @@ function FriendsColumn() {
 export default function FriendsPage() {
   const [adding, setAdding] = useState(false);
   return (
-    <div className="mx-auto max-w-[1100px] px-5 py-6">
+    <QuestRoom place="Campfire" title="My Friends" tag="Small groups of friends who follow each other's week. Names and quests only." className="q-friends">
       <PresenceBeacon />
-      <PageTitle title="My friends" word="Crew" />
-      <div className="mb-3 flex justify-end"><Button primary onClick={() => setAdding(true)}>Add a friend</Button></div>
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
         <GroupsSection />
-        <FriendsColumn />
+        <FriendsColumn onAdd={() => setAdding(true)} />
       </div>
       <AddFriendDialog open={adding} onClose={() => setAdding(false)} />
-    </div>
+    </QuestRoom>
   );
 }
