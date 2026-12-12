@@ -1,5 +1,6 @@
 // Owned by plan.
 import type { ComponentType } from 'react';
+import './quest/quest.css';
 import type { FeatureRoutes } from '../../app/registry';
 import { DataPage } from './DataPage';
 import { MealsPage } from './MealsPage';
