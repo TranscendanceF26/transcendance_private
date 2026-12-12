@@ -2,8 +2,8 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '../../../ui/Button';
-import { Avatar } from './../friends/Avatar';
-import { ConfirmButton } from './ConfirmButton';
+import { Avatar } from '../Avatar';
+import { ConfirmButton } from '../ConfirmButton';
 import { addComment, deleteComment, deletePost, likePost, listComments, unlikePost, type FeedPost } from './groups-api';
 import { timeAgo } from './groups-logic';
 
