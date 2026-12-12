@@ -104,7 +104,7 @@ function Gym({ w, onDemo }: { w: WorkoutDetail; onDemo: (e: DemoOf) => void }) {
             <section key={e.exerciseId} className="q-board" aria-label={e.name}>
               <div className="flex items-center gap-3.5">
                 <Thumb ex={e} onOpen={() => onDemo(e)} />
-                <div className="min-w-0"><b className="block font-semibold">{e.name}</b><small className="text-muted">{e.muscle}</small></div>
+                <div className="min-w-0"><b className="block font-semibold">{e.name}</b><small className="text-muted">{e.muscle}{!e.videoUrl && " · animated figure"}</small></div>
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
                 <span><b className="font-semibold">Target</b> {e.sets} sets × {target(e)}</span>
