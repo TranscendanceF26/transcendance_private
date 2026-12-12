@@ -1,81 +1,69 @@
-// Owned by plan. My trainings (docs/prototype/index.html, rTrain): the week strip, then the day's sessions. A training day
-// offers the gym workout and the no-excuse session (time-based, anywhere); the program's own comes first. A rest day
-// offers recovery and an optional no-excuse session.
+// Owned by plan. My trainings (Quest Mode, the gym room): today's sessions. A training day offers the gym workout and the
+// no-excuse session (time-based, anywhere); the program's own comes first. A rest day offers recovery and an optional
+// no-excuse session. The week opens in "This week's plan" (trainings/WeekDialog.tsx); ?day= still opens another day.
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import type { TrainingWeek, WorkoutDetail } from '@stepzero/contracts';
-import { PageTitle } from '../../ui/PageTitle';
+import type { WorkoutDetail } from '@stepzero/contracts';
+import { useProgress } from './data/api';
+import { WORLDS, worldOf } from './quest/worlds';
 import { useTrainingWeek, useWorkoutDay, type WorkoutType } from './trainings/api';
-import { addDays, dayLabel, isoDay, minutes, mondayOf } from './trainings/format';
-
-type Day = TrainingWeek['days'][number];
+import { dayLabel, isoDay, minutes, mondayOf } from './trainings/format';
+import { WeekDialog } from './trainings/WeekDialog';
 
 export function TrainingsPage() {
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const today = isoDay(), day = /^\d{4}-\d{2}-\d{2}$/.test(params.get('day') ?? '') ? params.get('day')! : today;
   const week = useTrainingWeek(mondayOf(day));
-  const pick = (d: string) => setParams({ day: d }, { replace: true });
+  const thisWeek = useTrainingWeek(mondayOf(today));
+  const now = useProgress({ from: today, to: today }).data?.now; // same query as My data: usually cached
+  const [open, setOpen] = useState(false);
+  useEffect(() => { document.title = 'My trainings · Stepzero'; }, []);
   const info = week.data?.days.find((d) => d.date === day);
+  const isToday = day === today;
+  const kicker = `${now ? `${WORLDS[worldOf(now.phase)].title} · ` : ''}GYM`;
   return (
-    <>
-      <PageTitle title="My trainings" word="TRAIN" />
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <span className="label">{dayLabel(day)}</span>
-          <h2 className="display mt-1.5 text-[clamp(24px,3.4vw,36px)] leading-none">{day === today ? "Today's training" : dayLabel(day)}</h2>
-        </div>
-        <div className="flex gap-1.5">
-          <button type="button" onClick={() => pick(addDays(mondayOf(day), -7))} className="border border-line px-3 py-2 text-sm hover:border-ink">‹ Previous week</button>
-          {mondayOf(day) !== mondayOf(today) && <button type="button" onClick={() => pick(today)} className="border border-line px-3 py-2 text-sm hover:border-ink">Today</button>}
-          <button type="button" onClick={() => pick(addDays(mondayOf(day), 7))} className="border border-line px-3 py-2 text-sm hover:border-ink">Next week ›</button>
-        </div>
+    <section className="q-room q-gym -mx-4 -mt-6">
+      <div className="q-wrap q-room-wrap">
+        {!isToday && <Link className="q-back" to="/trainings">← Today</Link>}
+        <header className="q-title">
+          <span className="q-kicker">{isToday ? kicker : dayLabel(day).toUpperCase()}</span>
+          <h1>{isToday ? "Today's training" : dayLabel(day)}</h1>
+          <p>Two ways to train it. Pick one, it counts the same.</p>
+          <button type="button" className="q-btn sz-planbtn mt-4" aria-haspopup="dialog" onClick={() => setOpen(true)}><i aria-hidden="true" />This week's plan</button>
+        </header>
+        {week.isPending && <p className="q-sub" role="status">Loading your week…</p>}
+        {week.isError && <p className="q-error" role="alert">Your week couldn't be loaded. Reload the page to try again.</p>}
+        {week.data && !info && (
+          <div className="q-board">
+            <h2>Your week starts Monday</h2>
+            <p>Your sessions appear here once the plan is built. Until then: walk, sleep, weigh in.</p>
+            <Link className="q-btn mt-3" to="/onboarding">Review my answers</Link>
+          </div>
+        )}
+        {info && (
+          <div className="q-tgrid">
+            {info.rest
+              ? <><RestCard /><SessionCard date={day} type="no_excuse" optional /></>
+              : (info.type === 'no_excuse' ? ['no_excuse', 'gym'] as const : ['gym', 'no_excuse'] as const).map((t) => <SessionCard key={t} date={day} type={t} />)}
+          </div>
+        )}
       </div>
-
-      <ol className="mt-4 grid grid-cols-7 gap-1" aria-label="Week">
-        {(week.data?.days ?? []).map((d) => <DayButton key={d.date} d={d} on={d.date === day} today={d.date === today} onPick={() => pick(d.date)} />)}
-      </ol>
-
-      {week.isError && <p role="alert" className="mt-6 text-warn">Your week couldn't be loaded. Reload the page to try again.</p>}
-      {info && (
-        <div className="mt-6 grid gap-3.5 md:grid-cols-2">
-          {info.rest ? (
-            <>
-              <RestCard />
-              <SessionCard date={day} type="no_excuse" optional />
-            </>
-          ) : (
-            (info.type === 'no_excuse' ? ['no_excuse', 'gym'] as const : ['gym', 'no_excuse'] as const).map((t) => <SessionCard key={t} date={day} type={t} />)
-          )}
-        </div>
-      )}
-    </>
+      <WeekDialog open={open} onClose={() => setOpen(false)} week={thisWeek.data} loading={thisWeek.isPending} today={today} kicker={kicker} />
+    </section>
   );
 }
 
-function DayButton({ d, on, today, onPick }: { d: Day; on: boolean; today: boolean; onPick: () => void }) {
-  const mark = d.status === 'done' ? '✓' : d.status === 'missed' ? '✕' : d.rest ? '' : '•';
+export function RestCard() {
   return (
-    <li>
-      <button type="button" onClick={onPick} aria-pressed={on} aria-current={today ? 'date' : undefined}
-        aria-label={`${dayLabel(d.date)}: ${d.rest && !d.workoutId ? 'rest day' : `${d.name}, ${d.status === 'planned' ? 'planned' : d.status}`}`}
-        className={`flex w-full flex-col items-center gap-0.5 border px-1 py-2 text-xs ${on ? 'border-ink bg-ink text-ground' : 'border-line bg-surface hover:border-ink/50'}`}>
-        <span className="font-semibold uppercase">{dayLabel(d.date).slice(0, 3)}</span>
-        <b className="display text-lg leading-none">{Number(d.date.slice(8))}</b>
-        <span aria-hidden className={`h-4 ${d.status === 'missed' && !on ? 'text-warn' : ''}`}>{mark}</span>
-      </button>
-    </li>
-  );
-}
-
-function RestCard() {
-  return (
-    <section className="flex flex-col bg-paper p-5 text-ground" aria-label="Rest day">
-      <span className="label !text-[#555]">Rest day</span>
-      <h3 className="display mt-2 text-[clamp(22px,2.6vw,30px)] leading-none">Recover and walk</h3>
-      <p className="mt-3 max-w-[40ch] text-sm">Steps are your biggest lever today: they burn energy without adding fatigue. Muscle grows while you recover.</p>
-      <ul className="mt-4 text-sm">
-        <li className="border-t border-black/15 py-2">Sleep 7–9 h, same bedtime</li>
-        <li className="border-t border-black/15 py-2">Same meals as training days</li>
-      </ul>
+    <section className="q-board q-tcard" aria-label="Rest day">
+      <img className="q-ticon" src="/quest/icons/icon-run.svg" alt="" width={48} height={48} />
+      <div>
+        <span className="q-kicker">REST DAY</span>
+        <h2>Recover and walk</h2>
+        <p className="q-tmeta">Steps are your biggest lever today: they burn energy without adding fatigue. Muscle grows while you recover.</p>
+        <ul className="q-tlist"><li><span>Sleep 7–9 h, same bedtime</span></li><li><span>Same meals as training days</span></li></ul>
+        <div className="q-trow"><span className="q-state good">Rest day</span></div>
+      </div>
     </section>
   );
 }
@@ -83,36 +71,32 @@ function RestCard() {
 function SessionCard({ date, type, optional }: { date: string; type: WorkoutType; optional?: boolean }) {
   const w = useWorkoutDay(date, type);
   const gym = type === 'gym';
-  const label = gym ? 'Gym workout' : optional ? 'Optional · anywhere' : 'No-excuse · anywhere';
   return (
-    <Link to={`/trainings/${date}/${type}`}
-      className={`group flex min-h-72 flex-col p-5 ${gym ? 'bg-paper text-ground' : 'border border-line bg-surface hover:border-ink/50'}`}>
-      <span className={`label ${gym ? '!text-[#555]' : ''}`}>{label}</span>
-      {w.data ? <CardBody w={w.data} gym={gym} /> : <p className="mt-3 text-sm opacity-70">{w.isError ? "This session couldn't be loaded." : 'Loading…'}</p>}
-      <span className={`mt-auto inline-flex self-start border px-3.5 py-2 text-sm font-bold uppercase tracking-wide ${gym ? 'border-ground' : 'border-ink'} group-hover:underline`}>
-        {w.data?.status === 'done' ? 'Done · see it' : w.data?.status === 'missed' ? 'Skipped · see it' : gym ? 'Open the workout' : 'Open the session'}
-      </span>
+    <Link to={`/trainings/${date}/${type}`} className="q-board q-tcard" data-open={gym ? 'gym' : 'home'}>
+      <img className="q-ticon" src={gym ? '/quest/icons/icon-dumbbell.svg' : '/quest/icons/icon-run.svg'} alt="" width={48} height={48} />
+      <div>
+        <span className="q-kicker">{gym ? 'GYM WORKOUT' : optional ? 'OPTIONAL · ANYWHERE' : 'NO-EXCUSE · ANYWHERE'}</span>
+        {w.data ? <CardBody w={w.data} gym={gym} /> : <p className="q-tmeta">{w.isError ? "This session couldn't be loaded." : 'Loading…'}</p>}
+      </div>
     </Link>
   );
 }
 
-function CardBody({ w, gym }: { w: WorkoutDetail; gym: boolean }) {
+export function CardBody({ w, gym }: { w: WorkoutDetail; gym: boolean }) {
   return (
     <>
-      <h3 className="display mt-2 text-[clamp(22px,2.6vw,30px)] leading-none">{w.name}</h3>
-      <div className={`mt-2.5 flex flex-wrap gap-x-3 text-sm ${gym ? 'text-black/65' : 'text-muted'}`}>
-        <span>About {minutes(w)} min</span>
-        {!gym && <><span>{w.rounds} rounds</span><span>No equipment</span></>}
-        {w.status !== 'planned' && <b className={`font-semibold ${w.status === 'missed' ? 'text-warn' : ''}`}>{w.status === 'done' ? 'Done ✓' : 'Skipped'}</b>}
-      </div>
-      <ul className="my-4 text-sm">
+      <h2>{w.name}</h2>
+      <p className="q-tmeta">About {minutes(w)} min{!gym && ` · ${w.rounds} rounds · No equipment`}</p>
+      <ul className="q-tlist">
         {w.exercises.slice(0, 5).map((e) => (
-          <li key={e.exerciseId} className={`flex justify-between gap-3 border-t py-1.5 ${gym ? 'border-black/15' : 'border-line'}`}>
-            <span>{e.name}</span><span className="whitespace-nowrap tabular-nums">{gym ? `${e.sets}×${e.repsMin === e.repsMax ? e.repsMin : `${e.repsMin}–${e.repsMax}`}` : `${e.workS} s`}</span>
-          </li>
+          <li key={e.exerciseId}><span>{e.name}</span><b>{gym ? `${e.sets}×${e.repsMin === e.repsMax ? e.repsMin : `${e.repsMin}–${e.repsMax}`}` : `${e.workS} s`}</b></li>
         ))}
-        {w.exercises.length > 5 && <li className="pt-1.5 opacity-70">+{w.exercises.length - 5} more</li>}
+        {w.exercises.length > 5 && <li><span>+{w.exercises.length - 5} more</span></li>}
       </ul>
+      <div className="q-trow">
+        <span className={`q-state${w.status === 'done' ? ' good' : ''}`}>{w.status === 'done' ? 'Done' : w.status === 'missed' ? 'Skipped' : 'Not logged'}</span>
+        <span className="q-tcta">{gym ? 'Open the workout →' : 'Open the session →'}</span>
+      </div>
     </>
   );
 }

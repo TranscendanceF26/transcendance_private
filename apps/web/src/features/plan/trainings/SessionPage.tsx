@@ -1,9 +1,8 @@
 // Owned by plan. One session (docs/prototype/index.html, openGym / openHome): the gym workout logged set by set with
 // the rest timer, or the no-excuse player (rounds of work and rest on a ring timer). Finishing shows what changes next time.
+// Quest Mode: the gym room. The coach lives on My data only (Hugo's decision), so it's not on this page.
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { CoachButton } from '../coach/CoachDrawer';
-import { workoutRef } from '../coach/format';
 import type { WorkoutDetail, WorkoutResult } from '@stepzero/contracts';
 import { Button } from '../../../ui/controls';
 import { errorText } from '../api';
@@ -22,24 +21,26 @@ export function SessionPage() {
   const [demo, setDemo] = useState<DemoOf | null>(null);
   useEffect(() => { document.title = `${type === 'gym' ? 'Gym workout' : 'No-excuse'} · Stepzero`; }, [type]);
   return (
-    <>
-      <Link to={`/trainings?day=${date}`} className="label inline-block py-2 hover:text-ink">‹ My trainings / {valid ? dayLabel(date) : ''}</Link>
-      {!valid || w.data === null ? (
-        <p className="mt-6">There's no session on this day. <Link to="/trainings" className="underline">Back to My trainings</Link></p>
-      ) : w.isError ? (
-        <p role="alert" className="mt-6 text-warn">{errorText(w.error)}</p>
-      ) : !w.data ? (
-        <p className="mt-6 text-muted">Loading…</p>
-      ) : (
-        <>
-          <Hero w={w.data} />
-          {w.data.id === null && <p className="mt-4 border-l-[3px] border-ink bg-surface p-3.5 text-sm">A preview: this session opens on {dayLabel(date)}, with loads set from your latest results.</p>}
-          {w.data.status === 'missed' && <p className="mt-4 border-l-[3px] border-warn bg-surface p-3.5 text-sm">Skipped{w.data.note ? `: ${w.data.note}` : ''}. A skipped session doesn't progress: same plan next time.</p>}
-          {type === 'gym' ? <Gym w={w.data} onDemo={setDemo} /> : <NoExcuse w={w.data} onDemo={setDemo} />}
-        </>
-      )}
+    <section className="q-room q-gym -mx-4 -mt-6">
+      <div className="q-wrap q-room-wrap">
+        <Link to={date === isoDay() ? '/trainings' : `/trainings?day=${date}`} className="q-back">← {date === isoDay() ? "Today's training" : valid ? dayLabel(date) : 'My trainings'}</Link>
+        {!valid || w.data === null ? (
+          <div className="q-board"><p>There's no session on this day. <Link to="/trainings" className="underline">Back to My trainings</Link></p></div>
+        ) : w.isError ? (
+          <p role="alert" className="q-error">{errorText(w.error)}</p>
+        ) : !w.data ? (
+          <p className="q-sub" role="status">Loading the session…</p>
+        ) : (
+          <>
+            <Hero w={w.data} />
+            {w.data.id === null && <div className="q-plan"><p>A preview: this session opens on {dayLabel(date)}, with loads set from your latest results.</p></div>}
+            {w.data.status === 'missed' && <div className="q-plan !border-warn"><p>Skipped{w.data.note ? `: ${w.data.note}` : ''}. A skipped session doesn't progress: same plan next time.</p></div>}
+            {type === 'gym' ? <Gym w={w.data} onDemo={setDemo} /> : <NoExcuse w={w.data} onDemo={setDemo} />}
+          </>
+        )}
+      </div>
       <Demo ex={demo} onClose={() => setDemo(null)} />
-    </>
+    </section>
   );
 }
 
@@ -47,13 +48,11 @@ function Hero({ w }: { w: WorkoutDetail }) {
   const gym = w.type === 'gym';
   return (
     <>
-      <div className="relative mt-2 overflow-hidden border border-line bg-surface px-5 py-8">
-        <span aria-hidden className="display pointer-events-none absolute -right-2 -top-4 select-none text-8xl text-transparent [-webkit-text-stroke:1px_var(--color-line)]">{gym ? 'GYM' : 'NO EXCUSE'}</span>
-        <span className="label relative">{gym ? 'Gym workout' : 'No-excuse · anywhere'} · {dayLabel(w.date)}</span>
-        <h1 tabIndex={-1} className="display relative mt-2 text-[clamp(26px,4vw,40px)] leading-none">{w.name}</h1>
-        <div className="relative mt-4"><CoachButton thread="workout" refId={workoutRef(w.date, w.type)} about={`${w.name} · ${dayLabel(w.date)}`} /></div>
-      </div>
-      <dl className="mt-4 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_minmax(0,1fr)]">
+      <header className="q-title">
+        <span className="q-kicker">{gym ? 'GYM WORKOUT' : 'NO-EXCUSE · ANYWHERE'} · {dayLabel(w.date).toUpperCase()}</span>
+        <h1 tabIndex={-1}>{w.name}</h1>
+      </header>
+      <dl className="q-plan !grid-cols-1 gap-x-6 gap-y-1 text-sm sm:!grid-cols-[auto_minmax(0,1fr)]">
         <dt className="label pt-0.5">Duration</dt><dd>About {minutes(w)} min</dd>
         {gym ? (
           <>
@@ -94,15 +93,15 @@ function Gym({ w, onDemo }: { w: WorkoutDetail; onDemo: (e: DemoOf) => void }) {
 
   return (
     <>
-      <div className="mt-5 border-l-[3px] border-ink bg-surface p-3.5 text-sm">
-        <b className="block font-semibold uppercase">How to log</b>
+      <div className="q-plan mt-3 !block text-sm">
+        <span className="q-kicker">HOW TO LOG</span>
         After each set, write the reps and the kg you really did, then tick. If you did exactly the target, just tick. Ticking starts your rest timer. Tap a picture to watch the movement.
       </div>
       <div className="mt-5 grid gap-3.5 lg:grid-cols-2">
         {w.exercises.map((e) => {
           const rows = Math.max(e.sets, ...e.logged.map((s) => s.setNo), 0) + (extra[e.exerciseId] ?? 0);
           return (
-            <section key={e.exerciseId} className="bg-surface p-4" aria-label={e.name}>
+            <section key={e.exerciseId} className="q-board" aria-label={e.name}>
               <div className="flex items-center gap-3.5">
                 <Thumb ex={e} onOpen={() => onDemo(e)} />
                 <div className="min-w-0"><b className="block font-semibold">{e.name}</b><small className="text-muted">{e.muscle}</small></div>
@@ -110,7 +109,7 @@ function Gym({ w, onDemo }: { w: WorkoutDetail; onDemo: (e: DemoOf) => void }) {
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
                 <span><b className="font-semibold">Target</b> {e.sets} sets × {target(e)}</span>
                 <span className="text-muted">RIR {e.rir}</span>
-                <button type="button" onClick={() => timer.start(e.restS)} className="ml-auto border border-line px-2.5 py-1 hover:border-ink">Rest {mmss(e.restS)}</button>
+                <button type="button" onClick={() => timer.start(e.restS)} className="q-btn sz-mini ml-auto">Rest {mmss(e.restS)}</button>
               </div>
               <div className="mt-3 grid grid-cols-[28px_minmax(0,1fr)_64px_64px_44px] gap-1.5 text-[11px] font-semibold uppercase text-muted" aria-hidden>
                 <span>Set</span><span>Target</span><span>Reps</span><span>kg</span><span>Done</span>
@@ -125,12 +124,12 @@ function Gym({ w, onDemo }: { w: WorkoutDetail; onDemo: (e: DemoOf) => void }) {
                     <span className="truncate text-muted">{e.repsMin === e.repsMax ? e.repsMin : `${e.repsMin}–${e.repsMax}`} × {e.loadKg ?? 'BW'}{low ? ' · low' : ''}</span>
                     <input inputMode="numeric" disabled={!can} aria-label={`${e.name}, reps done, set ${setNo}`} placeholder={String(e.repsMin)}
                       value={d?.reps ?? s?.repsDone?.toString() ?? ''} onChange={(ev) => field('reps', ev.target.value.replace(/\D/g, '').slice(0, 3))}
-                      className="h-10 w-full border border-line bg-ground px-2 text-center tabular-nums disabled:opacity-40" />
+                      className="q-input h-10 w-full text-center tabular-nums disabled:opacity-40" />
                     <input inputMode="decimal" disabled={!can} aria-label={`${e.name}, kg, set ${setNo}`} placeholder={e.loadKg?.toString() ?? '–'}
                       value={d?.kg ?? s?.loadKg?.toString() ?? ''} onChange={(ev) => field('kg', ev.target.value.replace(/[^\d.,]/g, '').slice(0, 6))}
-                      className="h-10 w-full border border-line bg-ground px-2 text-center tabular-nums disabled:opacity-40" />
+                      className="q-input h-10 w-full text-center tabular-nums disabled:opacity-40" />
                     <button type="button" disabled={!can || log.isPending} aria-pressed={!!s} aria-label={`${e.name}, set ${setNo} done`} onClick={() => tick(e, setNo)}
-                      className={`grid h-10 place-items-center border ${s ? 'border-ink bg-ink text-ground' : 'border-line hover:border-ink'} disabled:opacity-40`}>✓</button>
+                      className={`q-btn h-10 !min-h-10 !p-0 ${s ? 'q-primary' : ''} disabled:opacity-40`}>✓</button>
                   </div>
                 );
               })}
@@ -145,7 +144,7 @@ function Gym({ w, onDemo }: { w: WorkoutDetail; onDemo: (e: DemoOf) => void }) {
       </div>
       {log.isError && <p role="alert" className="mt-3 text-sm text-warn">{errorText(log.error)}</p>}
       {can && (
-        <div className="mt-6 flex flex-wrap items-center gap-3">
+        <div className="q-board mt-5 flex flex-wrap items-center gap-3">
           <Button primary disabled={!done || finish.isPending} onClick={() => finish.mutate({ id: w.id!, input: {} })}>{w.status === 'done' ? 'Log the workout again' : 'Finish and log workout'}</Button>
           <span className="text-sm text-muted">{done ? `${done} sets logged. What you log sets next session's loads.` : 'Tick at least one set to finish.'}</span>
         </div>
@@ -163,12 +162,12 @@ function SkipBox({ w }: { w: WorkoutDetail }) {
   const [open, setOpen] = useState(false);
   if (!open) return <button type="button" onClick={() => setOpen(true)} className="mt-4 text-sm text-muted underline-offset-2 hover:text-ink hover:underline">Can't train today?</button>;
   return (
-    <div className="mt-4 bg-surface p-4">
-      <b className="block text-sm font-semibold uppercase">Skip this session: why?</b>
+    <div className="q-board mt-4">
+      <span className="q-kicker">SKIP THIS SESSION: WHY?</span>
       <p className="mt-1 text-sm text-muted">Your weekly review reads it. Missing is fine: the plan adapts.</p>
       <div className="mt-3 flex flex-wrap gap-1.5">
         {['No time', 'Sick', 'Injured', 'Travelling', 'Too tired'].map((r) => (
-          <button key={r} type="button" disabled={skip.isPending} onClick={() => w.id && skip.mutate({ id: w.id, input: { reason: r } })} className="border border-line px-3 py-2 text-sm hover:border-ink">{r}</button>
+          <button key={r} type="button" disabled={skip.isPending} onClick={() => w.id && skip.mutate({ id: w.id, input: { reason: r } })} className="q-btn sz-mini">{r}</button>
         ))}
         <button type="button" onClick={() => setOpen(false)} className="px-3 py-2 text-sm text-muted">Cancel</button>
       </div>
@@ -181,11 +180,11 @@ function ResultDialog({ r, gym, onClose }: { r: WorkoutResult | null; gym: boole
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { if (r && ref.current && !ref.current.open) ref.current.showModal(); }, [r]);
   return (
-    <dialog ref={ref} onClose={onClose} aria-labelledby="res-title" className="m-auto w-[min(720px,calc(100vw-24px))] border border-line bg-surface p-5 text-ink backdrop:bg-black/75">
+    <dialog ref={ref} onClose={onClose} aria-labelledby="res-title" className="q-dialog q-board">
       {r && (
         <>
           <div className="flex items-start justify-between gap-3">
-            <h2 id="res-title" className="display text-xl">{gym ? 'Workout logged' : 'Session logged'}</h2>
+            <h2 id="res-title">{gym ? 'Workout logged' : 'Session logged'}</h2>
             <Button onClick={() => ref.current?.close()}>Close</Button>
           </div>
           <p className="mt-2 text-sm text-muted">Here's what changes next session.</p>
@@ -230,20 +229,20 @@ function NoExcuse({ w, onDemo }: { w: WorkoutDetail; onDemo: (e: DemoOf) => void
   }); // re-armed every second while running
 
   const frac = Math.max(0, left / step.s), a = frac * Math.PI * 2, x = 100 + 80 * Math.sin(a), y = 100 - 80 * Math.cos(a);
-  const color = step.kind === 'work' ? 'var(--color-ink)' : 'var(--color-muted)';
+  const color = step.kind === 'work' ? 'var(--color-accent)' : 'var(--color-muted)';
   return (
     <>
-      <section aria-label="Player" className="mt-5 grid items-center gap-5 bg-surface p-5 md:grid-cols-[200px_minmax(0,1fr)_minmax(0,1fr)]">
+      <section aria-label="Player" className="q-board mt-5 grid items-center gap-5 md:grid-cols-[200px_minmax(0,1fr)_minmax(0,1fr)]">
         <svg viewBox="0 0 200 200" className="mx-auto w-44 md:w-full" role="img" aria-label={`${mmss(left)} left`}>
           <circle cx="100" cy="100" r="80" fill="none" stroke="var(--color-line)" strokeWidth="12" />
           {frac > 0.999 ? <circle cx="100" cy="100" r="80" fill="none" stroke={color} strokeWidth="12" />
             : <path d={`M100 20A80 80 0 ${a > Math.PI ? 1 : 0} 1 ${x.toFixed(1)} ${y.toFixed(1)}`} fill="none" stroke={color} strokeWidth="12" />}
-          <text x="100" y="108" textAnchor="middle" className="display fill-ink text-[36px]">{mmss(left)}</text>
+          <text x="100" y="110" textAnchor="middle" className="pixel fill-ink text-[24px]">{mmss(left)}</text>
           <text x="100" y="134" textAnchor="middle" className="fill-muted text-[12px] font-semibold">{step.kind === 'work' ? 'WORK' : 'REST'}</text>
         </svg>
         <div aria-live="polite">
           <span className="label">{over ? 'Finished' : `Round ${step.round} of ${w.rounds ?? 4}`}</span>
-          <div className="display mt-1.5 text-[clamp(22px,3vw,32px)] leading-none">{over ? 'Session done' : step.kind === 'work' ? ex.name : step.kind === 'round' ? 'Round rest' : 'Rest'}</div>
+          <div className="pixel mt-1.5 text-[clamp(15px,2vw,22px)] leading-snug">{over ? 'Session done' : step.kind === 'work' ? ex.name : step.kind === 'round' ? 'Round rest' : 'Rest'}</div>
           <p className="mt-2 text-sm text-muted">{over ? 'How did it feel?' : step.kind === 'work' ? ex.cue : step.kind === 'round' ? `Breathe. Round ${step.round} is next.` : `Next up: ${ex.name}`}</p>
           {!over && nextUp && step.kind === 'work' && <p className="mt-1 text-sm text-muted">Next: {w.exercises[nextUp.k]!.name}</p>}
           {can && !over && (
@@ -253,15 +252,15 @@ function NoExcuse({ w, onDemo }: { w: WorkoutDetail; onDemo: (e: DemoOf) => void
             </div>
           )}
         </div>
-        <div className="relative aspect-video overflow-hidden bg-black">
+        <div className="relative aspect-video overflow-hidden border border-[#a9704b] bg-[#120b15]">
           {ex.videoUrl ? <video key={ex.videoUrl} src={ex.videoUrl} muted autoPlay loop playsInline aria-hidden className="size-full object-cover" />
-            : <span aria-hidden className="display grid size-full place-items-center p-4 text-center text-2xl text-muted">{ex.name}</span>}
+            : <span aria-hidden className="pixel grid size-full place-items-center p-4 text-center text-sm text-muted">{ex.name}</span>}
         </div>
       </section>
 
       {can && (over || w.status === 'done') && (
-        <div className="mt-4 bg-surface p-4">
-          <b className="block text-sm font-semibold uppercase">{w.status === 'done' ? `Logged${w.feltEasy === null ? '' : w.feltEasy ? ': felt easy' : ': hard enough'}. Change your answer?` : 'How did it feel?'}</b>
+        <div className="q-board mt-4">
+          <b className="block text-sm font-semibold">{w.status === 'done' ? `Logged${w.feltEasy === null ? '' : w.feltEasy ? ': felt easy' : ': hard enough'}. Change your answer?` : 'How did it feel?'}</b>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button primary={!w.feltEasy} disabled={finish.isPending} onClick={() => finish.mutate({ id: w.id!, input: { easy: false } })}>Hard enough · same next time</Button>
             <Button disabled={finish.isPending} onClick={() => finish.mutate({ id: w.id!, input: { easy: true } })}>Easy · +5 s next time</Button>
@@ -274,7 +273,7 @@ function NoExcuse({ w, onDemo }: { w: WorkoutDetail; onDemo: (e: DemoOf) => void
       {can && w.status === 'planned' && <SkipBox w={w} />}
       {finish.isError && <p role="alert" className="mt-3 text-sm text-warn">{errorText(finish.error)}</p>}
 
-      <div className="mt-6 overflow-x-auto">
+      <div className="q-board mt-5 overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead><tr className="text-[11px] uppercase text-muted"><th className="py-2 pr-3 font-semibold">Exercise</th><th className="py-2 pr-3 font-semibold">Work</th><th className="py-2 pr-3 font-semibold">Rest</th><th className="py-2 font-semibold">How</th></tr></thead>
           <tbody>
