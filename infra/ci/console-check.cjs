@@ -24,7 +24,9 @@ async function visit(context, path, problems) {
   const say = (what) => open && problems.push(`${path}: ${what}`);
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') say(`console.${m.type()}: ${m.text()}`); });
   page.on('pageerror', (e) => say(`uncaught: ${e.message}`));
-  page.on('requestfailed', (r) => say(`request failed: ${r.method()} ${r.url()} (${r.failure()?.errorText})`));
+  // Chrome cancels a video's first request and loads it again in ranges (net::ERR_ABORTED): normal, not a failure.
+  const mediaAbort = (r) => r.resourceType() === 'media' && r.failure()?.errorText === 'net::ERR_ABORTED';
+  page.on('requestfailed', (r) => { if (!mediaAbort(r)) say(`request failed: ${r.method()} ${r.url()} (${r.failure()?.errorText})`); });
   const res = await page.goto(base + path, { waitUntil: 'networkidle' });
   if (!res || !res.ok()) say(`HTTP ${res ? res.status() : 'no answer'}`);
   await page.waitForTimeout(500); // effects that run after the last request
