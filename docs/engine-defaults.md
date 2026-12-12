@@ -113,7 +113,7 @@ The coach's priority for food: **the daily calorie total is the goal; macros are
 
 | Choice | Default | Why |
 |---|---|---|
-| Eating-disorder "yes" | no calorie, macro or weight numbers anywhere (`showNumbers: false`), and pre-prep is followed by **Step Zero** whatever the goal | product.md §4 and §8: no deficit phase. Lean bulk is left out too: its reset phase is a deficit. |
+| Eating-disorder "yes" | **nothing changes in the plan**: the same numbers, phases and screens as everyone. The screen shows a message (not medical advice, see a professional) and asks to tick "I understand, and I choose to follow the program" | product decision, December 2026: the program is the same for everyone. The answer is not stored. Older accounts flagged `noNumbers` keep their old behaviour until the column is removed. |
 | "Prefer not to say" | treated as no | We only change the plan on an explicit answer; the user can redo onboarding. |
 | "Anything to avoid" | allergen names: Gluten, Milk, Eggs, Fish, Crustaceans + Molluscs (shellfish), Nuts, Peanuts; pork → disliked products | The names the catalog and Open Food Facts use. |
 | Thumbs down on a protein | every catalog product of that family becomes a dislike (beef → minced beef and steak; fish → salmon, cod, tuna; lentils & beans → lentils, chickpeas, kidney beans) | The generator filters by product id. |
