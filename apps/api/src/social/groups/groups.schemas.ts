@@ -30,9 +30,12 @@ export const commentSchema = z.object({ text: z.string().trim().min(1, 'Write a 
 
 export const feedQuerySchema = z.object({
   author: uuid.optional(),
-  cursor: uuid.optional(),
+  cursor: z.string().max(100).optional(), // "<ISO time>|<id>", checked by the service
+  kind: z.enum(['all', 'post', 'event']).default('all'),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
+
+export const sharingSchema = z.object({ shareMisses: z.boolean() });
 
 /** Multipart form fields arrive as strings: "workout" is a JSON string. Bad JSON is a 400, never a crash. */
 export function readPostFields(body: Record<string, unknown>): Record<string, unknown> {
