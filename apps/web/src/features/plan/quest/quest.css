@@ -591,6 +591,8 @@ dialog.q-dialog::backdrop{background:#120b15bd}
 .q-demo .q-cues{list-style:none;margin:14px 0 0;padding:0;counter-reset:c;display:grid;gap:4px}
 .q-demo .q-cues li{counter-increment:c;display:grid;grid-template-columns:26px minmax(0,1fr);gap:8px;padding:6px 0;font-size:15px;color:#fff1dc;border-top:1px solid #865f4e60}
 .q-demo .q-cues li::before{content:counter(c);color:#ffc487;font:11px/1.6 'Press Start 2P',monospace}
+@media(max-width:480px){.q-video .q-lp{display:none}}
+.q-demo .q-cues li.on{background:#ffc18514;box-shadow:inset 3px 0 0 #ffc185}.q-demo .q-cues li.on::before{color:#ffe3bd}
 .q-demo .q-plan{margin-top:14px}.q-demo .q-plan+.q-plan{margin-top:8px;border-left-color:#ff8f7a}
 .q-demo .q-plan p{margin:2px 0 0;font-size:14px;color:#f4d6b6}
 /* exercise rows with thumbnails (session page context) */
