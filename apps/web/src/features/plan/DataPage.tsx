@@ -1,7 +1,7 @@
 // Owned by plan. My data (Quest Mode; docs/prototype/index.html, rData; docs/product.md "My data"): the world of the open phase
 // with Today's quests (the two daily logs live there, once), the world map, then the journey (tap a phase for its goal, rules and exit),
 // weight, calories and steps over a date range with the phase bands behind, the engine's decision log, a table view and CSV export.
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useOnline } from '../../pwa/OfflineBanner';
 import { Button } from '../../ui/controls';
@@ -11,11 +11,15 @@ import { Journey } from './data/Journey';
 import { downloadCsv, useProgress, type Range } from './data/api';
 import { RANGES } from './data/format';
 import { useMealsWeek } from './meals/api';
+import { subjectsOf } from './coach/format';
+import { CoachFab } from './quest/CoachFab';
 import { PhaseChange } from './quest/PhaseChange';
 import { QuestPanel } from './quest/QuestPanel';
 import { QuestRoute } from './quest/QuestRoute';
 import { WorldHero, type WorldHeroHandle } from './quest/WorldHero';
-import { heroOf } from './quest/quests';
+import { heroOf, questsOf } from './quest/quests';
+import { useRewards } from './quest/useRewards';
+import { WORLDS } from './quest/worlds';
 import { addDays, isoDay, mondayOf } from './trainings/format';
 import { useTrainingWeek } from './trainings/api';
 
@@ -35,6 +39,9 @@ export function DataPage() {
   const p = dayQ.data, c = q.data;
   const hero = heroOf(p ?? { path: [], journey: [], now: null });
   const heroRef = useRef<WorldHeroHandle>(null);
+  const todayMeals = meals.data?.days.find((d) => d.date === today), todayTraining = week.data?.days.find((d) => d.date === today);
+  const quests = useMemo(() => (p ? questsOf(today, p, todayMeals, todayTraining) : null), [today, p, todayMeals, todayTraining]);
+  const onLogged = useRewards(heroRef, quests, today);
   const onPhaseChange = useCallback(() => {
     heroRef.current?.cheer();
     heroRef.current?.light(true);
@@ -44,9 +51,10 @@ export function DataPage() {
   return (
     <WorldHero ref={heroRef} {...hero}>
       <PhaseChange phase={p?.now?.phase} onShow={onPhaseChange} />
-      <QuestPanel today={today} progress={p} meals={meals.data?.days.find((d) => d.date === today)} training={week.data?.days.find((d) => d.date === today)}
+      <QuestPanel today={today} progress={p} meals={todayMeals} training={todayTraining} onLogged={onLogged}
         loading={dayQ.isPending && !p} error={dayQ.isError && !p ? errorText(dayQ.error) : null} onRetry={() => void dayQ.refetch()} />
       {p && <QuestRoute p={p} today={today} />}
+      <CoachFab subjects={subjectsOf(todayTraining, todayMeals)} context={p?.now ? `${WORLDS[hero.world].n} · week ${p.now.week}` : null} />
       {!c && q.isPending && !online && <p role="status" className="q-sub mt-4">My data needs a connection: your weight and calories are never saved on this device. Reconnect to see them.</p>}
       {q.isError && !c && <p role="alert" className="q-error mt-4">Your data couldn't be loaded: {errorText(q.error)} Reload the page to try again.</p>}
       {c && (

@@ -673,3 +673,13 @@ dialog.q-dialog::backdrop{background:#120b15bd}
 #ob-main .note.health .ok input{width:20px;height:20px;accent-color:#ffc185;flex:none;margin-top:1px}
 .ob-foot .btn:disabled,.ob-foot .btn[aria-disabled="true"]{opacity:.45;cursor:not-allowed;box-shadow:none}
 
+/* plan: the coach panel is a native modal <dialog> (focus trap, Escape, focus return): undo the dialog defaults. */
+dialog.q-coach{margin:0;padding:0;inset:var(--shell-h,64px) 0 0 auto;max-width:none;max-height:none;height:auto;border:0;border-left:2px solid #dab278}
+dialog.q-coach::backdrop{background:#120b1580}
+dialog.q-coach .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.q-about>button:disabled{cursor:default;opacity:1}
+.q-coach .chips .q-btn:disabled{opacity:.45}
+.q-coach .q-primary:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+@media(max-width:740px){dialog.q-coach{inset:auto 0 0 0;width:100%;border-left:0;border-top:2px solid #dab278}}
+@media(prefers-reduced-motion:reduce){#quest-coach{animation:none}}
+.g-pop{animation:g-pop .5s cubic-bezier(.2,1.4,.4,1)}

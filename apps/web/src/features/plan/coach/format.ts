@@ -1,5 +1,5 @@
 // Owned by plan. Pure helpers for Ask the coach (tested in format.test.ts).
-import type { CoachEvent, CoachThread } from '@stepzero/contracts';
+import type { CoachEvent, CoachThread, MealsWeek, TrainingWeek } from '@stepzero/contracts';
 
 /**
  * Splits what has arrived of a Server-Sent Events stream into events. A message ends at a blank line; the last piece may be
@@ -31,3 +31,18 @@ export const workoutRef = (date: string, type: string) => `${date}:${type}`;
 
 /** What to tell the user when a refused change comes back (the engine's reason, as a sentence). */
 export const refusal = (reason: string) => (/[.!?]$/.test(reason) ? reason : `${reason}.`);
+
+/** One thing the coach can talk about: today's workout or one of today's meals. */
+export interface Subject { thread: CoachThread; refId: string; title: string; sub: string }
+
+const SLOT: Record<string, string> = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner' };
+
+/** Today's subjects, the workout first (none on a rest day), then the meals in the day's order. */
+export function subjectsOf(training: TrainingWeek['days'][number] | undefined, meals: MealsWeek['days'][number] | undefined): Subject[] {
+  const out: Subject[] = [];
+  if (training && !training.rest && training.type)
+    out.push({ thread: 'workout', refId: workoutRef(training.date, training.type), title: training.name, sub: `Today's workout · ${training.type === 'gym' ? 'gym' : 'no equipment'}` });
+  for (const m of meals?.meals ?? [])
+    out.push({ thread: 'meal', refId: mealRef(meals!.date, m.slot), title: `${SLOT[m.slot] ?? m.slot}: ${m.name}`, sub: `${m.minutes} min · ${m.eaten ? 'cooked' : 'not cooked'}` });
+  return out;
+}
