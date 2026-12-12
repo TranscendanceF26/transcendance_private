@@ -651,3 +651,7 @@ dialog.q-dialog::backdrop{background:#120b15bd}
 .q-video.msg .q-vchip.tr{display:none}
 .q-video .wait{padding:40px 16px 12px;align-content:center}
 @media(max-width:740px){.q-video.msg{aspect-ratio:4/3}.q-video .wait p{font-size:13px}}
+/* plan: session inputs (from the .q-quest input rule). */
+.q-input{border-radius:0;background:#1b1320;border:1px solid #925f52;color:#fff1dc;padding:8px 9px}
+.q-input::placeholder{color:#b08a7a}
+.q-input:focus{border-color:#ffd39a}
