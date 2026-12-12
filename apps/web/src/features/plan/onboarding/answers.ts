@@ -19,7 +19,7 @@ export interface Answers {
   proteins: Thumbs<(typeof PROTEINS)[number]>; dinners: Thumbs<(typeof DINNER_STYLES)[number]>; flavours: Thumbs<(typeof FLAVOURS)[number]>;
   cookMin: 15 | 30 | 45; batchCook: boolean | null;
   adults: number; kids: number; budget: number; shop: 'drive' | 'delivery' | 'self' | null;
-  adult: boolean; medical: 'no' | 'yes' | null; ed: 'no' | 'yes' | 'skip' | null; consent: boolean; terms: boolean;
+  adult: boolean; medical: 'no' | 'yes' | null; ed: 'no' | 'yes' | 'skip' | null; edAck: boolean; consent: boolean; terms: boolean;
 }
 
 export const DEFAULTS: Answers = {
@@ -27,7 +27,7 @@ export const DEFAULTS: Answers = {
   experience: null, place: null, days: [0, 1, 3, 4], sessionMin: 60, priorities: [], pain: [], noPain: false,
   meals: 2, diet: null, avoid: [], avoidNothing: false, proteins: {}, dinners: {}, flavours: {},
   cookMin: 30, batchCook: null, adults: 1, kids: 0, budget: 80, shop: null,
-  adult: false, medical: null, ed: null, consent: false, terms: false,
+  adult: false, medical: null, ed: null, edAck: false, consent: false, terms: false,
 };
 
 /** Proteins the diet already excludes are not asked. */
@@ -51,6 +51,7 @@ export const checks = {
   health: (a: Answers) =>
     !a.adult ? 'Stepzero is for adults: confirm you are 18 or older.'
       : !a.medical || !a.ed ? 'Answer both health questions.'
+        : a.ed === 'yes' && !a.edAck ? 'Tick the box to confirm you understand.'
         : !a.consent ? 'We need your consent to use your health data.'
           : !a.terms ? 'Accept the Terms and the Privacy Policy.' : '',
 } satisfies Record<string, (a: Answers) => string>;

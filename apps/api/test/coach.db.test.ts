@@ -88,8 +88,9 @@ describe('Ask the coach', () => {
     expect(llm.seen!.system).toContain('Prefers dinners under 30 minutes on weekdays.');
   });
 
-  it('a user who chose no numbers is never told them, and the model is told never to say them', async () => {
-    const u = await user({ health: { adult: true, medicalCondition: false, eatingDisorder: 'yes', consent: true, terms: true } });
+  it('a profile flagged noNumbers (an older account) is never told them, and the model is told never to say them', async () => {
+    const u = await user();
+    await db.profile.update({ where: { userId: u }, data: { noNumbers: true } });
     await ask(u, 'How is this session?');
     expect(llm.seen!.system).not.toMatch(/\d+ kcal/);
     expect(llm.seen!.system).toContain('never state calories');

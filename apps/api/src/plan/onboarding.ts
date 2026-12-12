@@ -31,7 +31,6 @@ export function onboardingRecords(userId: string, a: OnboardingInput, today: str
   const floorKcal = kcalFloor(body);
   const m = macrosFor(a.weightKg, Math.max(kcal, floorKcal), a.goal);
   const stepCap = initialStepCap(a.usualSteps);
-  const noNumbers = a.health.eatingDisorder === 'yes';
 
   const allergens = uniq([...a.allergens, ...a.avoid.flatMap((x) => AVOID_ALLERGENS[x] ?? [])]);
   const dislikes = uniq([...a.dislikes, ...rated(a.proteins, -1).flatMap(familyIds), ...(a.avoid.includes('pork') ? familyIds('pork') : [])]);
@@ -48,18 +47,16 @@ export function onboardingRecords(userId: string, a: OnboardingInput, today: str
 
   const { weightKg: _w, avoid: _a, proteins: _p, dinners: _d, flavours: _f, health, allergens: _al, dislikes: _di, ...rest } = a;
   return {
-    profile: { userId, ...rest, allergens, dislikes, stepCap, medicalCondition: health.medicalCondition, noNumbers, healthConsentAt: new Date() },
+    profile: { userId, ...rest, allergens, dislikes, stepCap, medicalCondition: health.medicalCondition, healthConsentAt: new Date() },
     weighIn: { userId, date: new Date(`${today}T00:00:00Z`), weightKg: a.weightKg },
     phase: { userId, phase: 'pre_prep' as const },
     target: {
       userId, ...m, floorKcal, kcalDelta: 0,
-      reason: noNumbers
-        ? 'Starting point: your meals are portioned for your maintenance. Your plan has no deficit phase.'
-        : `Starting point: ${m.kcal} kcal (your BMR × your activity). Pre-prep raises it until your weight stops going down.`,
+      reason: `Starting point: ${m.kcal} kcal (your BMR × your activity). Pre-prep raises it until your weight stops going down.`,
     },
     decision: {
       userId, kind: 'onboarding', after: { kcal: m.kcal, stepCap, phase: 'pre_prep' },
-      reason: noNumbers ? 'Plan created: pre-prep, then Step Zero (no deficit).' : `Plan created: pre-prep at ${m.kcal} kcal, ${stepCap.toLocaleString('en-GB')} steps a day on average.`,
+      reason: `Plan created: pre-prep at ${m.kcal} kcal, ${stepCap.toLocaleString('en-GB')} steps a day on average.`,
     },
     notes,
   };

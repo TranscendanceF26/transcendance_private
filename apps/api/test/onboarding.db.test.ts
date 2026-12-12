@@ -67,14 +67,13 @@ describe('onboarding with the app answers', () => {
     }
   });
 
-  it('after an eating-disorder "yes": no numbers, no deficit in the journey, and Claude is told', async () => {
+  it('after an eating-disorder "yes": the same program as everyone else (numbers shown, a fat-loss phase planned)', async () => {
     const r = await engine.onboard(lea, onboardingInput.parse({ ...answers, goal: 'lose', health: { ...answers.health, eatingDisorder: 'yes' } }));
-    expect(r.showNumbers).toBe(false);
-    expect(r.journey.map((j) => j.phase)).toEqual(['pre_prep', 'step_zero']);
-    expect(r.reason).not.toMatch(/\d/);
-    expect((await db.profile.findUniqueOrThrow({ where: { userId: lea } })).noNumbers).toBe(true);
-    expect((await engine.getMealBrief(lea, today())).showNumbers).toBe(false);
-    expect((await engine.getProgress(lea, today(), today())).showNumbers).toBe(false);
+    expect(r.showNumbers).toBe(true);
+    expect(r.journey.map((j) => j.phase)).toContain('deficit_down');
+    expect((await db.profile.findUniqueOrThrow({ where: { userId: lea } })).noNumbers).toBe(false);
+    expect((await engine.getMealBrief(lea, today())).showNumbers).toBe(true);
+    expect((await engine.getProgress(lea, today(), today())).showNumbers).toBe(true);
   });
 
   it('refuses without the adult check and both consents', () => {

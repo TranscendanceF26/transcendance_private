@@ -249,7 +249,12 @@ export const QUESTIONS: Question[] = [
         </Block>
         <Block label="Have you ever had an eating disorder?">
           <Pills label="Eating disorder" value={a.ed} onChange={(ed) => set({ ed })} options={[{ value: 'no', title: 'No' }, { value: 'yes', title: 'Yes' }, { value: 'skip', title: 'Prefer not to say' }]} />
-          {a.ed === 'yes' && <p className="mt-2.5 text-sm text-muted">Thank you for telling us. You won't see calorie numbers and there will be no deficit phase. We recommend following the plan with a professional.</p>}
+          {a.ed === 'yes' && (
+            <div className="mt-2.5">
+              <p className="text-sm text-muted">Thank you for telling us. Stepzero is not medical advice and not a treatment: the program is the same for everyone, with calories, weight and the fat-loss phase. If food or weight is hard for you right now, please talk to a doctor or another professional before you start.</p>
+              <Checkbox checked={a.edAck} onChange={(edAck) => set({ edAck })}>I understand, and I choose to follow the program.</Checkbox>
+            </div>
+          )}
         </Block>
         <div className="mt-5">
           <Checkbox checked={a.consent} onChange={(consent) => set({ consent })}>

@@ -150,10 +150,10 @@ export class PlanEngine implements EnginePort {
     ]);
     const t = r.target;
     return {
-      showNumbers: !r.profile.noNumbers,
+      showNumbers: true,
       targets: { kcal: t.kcal, proteinG: t.proteinG, fatG: t.fatG, carbsG: t.carbsG, fibreG: t.fibreG },
       stepCap: r.profile.stepCap,
-      journey: plannedJourney(a.goal, r.profile.noNumbers),
+      journey: plannedJourney(a.goal),
       reason: t.reason,
       dinners: dinners.map((m) => ({ date: iso(m.date), name: m.recipe.name, recipeId: m.recipeId })),
       basketEur: basket.totalEur,
