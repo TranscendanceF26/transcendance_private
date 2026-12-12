@@ -47,12 +47,16 @@ export function GroupsSection({ sidebar }: { sidebar: ReactNode }) {
           {groups.isPending && <p className="text-ink/60">Loading…</p>}
           {groups.isError && <div><p role="alert" className="text-red-400">Could not load your groups.</p><Button className="mt-2" onClick={() => void groups.refetch()}>Try again</Button></div>}
           {groups.data && list.length === 0 && (
-            <p className="border border-line bg-surface p-5 text-ink/60">No group yet. Create one with your friends to share posts and follow each other&apos;s week.</p>
+            <section className="q-board"><span className="q-kicker">No group yet</span><h2>Light the fire</h2><p>Create a group with your friends to share posts and follow each other&apos;s week.</p></section>
           )}
           {current && me && (
             <>
-              <div className="mb-3 flex justify-end"><Button className="min-h-10 px-3 text-xs" onClick={() => setInfo(true)}>Members and settings</Button></div>
-              <Composer groupId={current.id} />
+              <section className="q-board" aria-labelledby="gr-name">
+                <span className="q-kicker">Group · {current.memberCount} {current.memberCount === 1 ? 'member' : 'members'}</span>
+                <h2 id="gr-name">{current.name}</h2>
+                <Button className="mb-4 min-h-10 px-3 text-xs" onClick={() => setInfo(true)}>Members and settings</Button>
+                <Composer groupId={current.id} />
+              </section>
               <GroupFeed
                 groupId={current.id} groupName={current.name} meId={me.id} canModerate={current.role === 'OWNER'}
                 filter={filter} onFilter={setFilter} author={author} authorName={authorName} onAuthor={setAuthor}

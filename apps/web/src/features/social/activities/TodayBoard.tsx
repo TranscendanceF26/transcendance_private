@@ -14,11 +14,9 @@ export function TodayBoard({ groupId, selected, onSelect }: { groupId: string; s
   const shown = all ? rows : rows.slice(0, SHOWN);
 
   return (
-    <section className="border border-line bg-surface p-5" aria-labelledby="tb-title">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 id="tb-title" className="display text-xl">Today</h2>
-        {board.data && <span className="text-sm text-ink/60">{rows.length} members</span>}
-      </div>
+    <section className="q-board" aria-labelledby="tb-title">
+      <span className="q-kicker">Around the campfire{board.data ? ` · ${rows.length} members` : ''}</span>
+      <h2 id="tb-title">Today</h2>
       <p className="mt-1 text-sm text-ink/60">Tap someone to see only their posts. Nobody sees your weight or calories.</p>
 
       {board.isPending && <p className="mt-3 text-ink/60">Loading…</p>}
@@ -36,7 +34,7 @@ export function TodayBoard({ groupId, selected, onSelect }: { groupId: string; s
               </span>
               <span className="w-16 text-right text-xs text-ink/60">
                 {m.day?.steps != null ? <><b className="block text-sm text-ink">{formatSteps(m.day.steps)}</b>steps</> : <span aria-label="No steps shown">–</span>}
-                <span aria-hidden className="mt-1 block h-1 w-full bg-ink/15"><i className="block h-1 bg-ink" style={{ width: `${stepsPercent(m.day?.steps ?? null, m.day?.stepsTarget ?? null)}%` }} /></span>
+                <span aria-hidden className="mt-1 block h-1 w-full bg-ink/15"><i className="block h-1 bg-[#ffc487]" style={{ width: `${stepsPercent(m.day?.steps ?? null, m.day?.stepsTarget ?? null)}%` }} /></span>
               </span>
               <span className="w-12 text-right text-xs text-ink/60"><b className="block text-sm text-ink">{mealsText(m.day)}</b>meals</span>
             </button>

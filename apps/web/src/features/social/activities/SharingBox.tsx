@@ -14,8 +14,9 @@ export function SharingBox() {
     },
   });
   return (
-    <section className="border border-line bg-surface p-5" aria-labelledby="sh-title">
-      <h2 id="sh-title" className="display text-xl">Privacy</h2>
+    <section className="q-board" aria-labelledby="sh-title">
+      <span className="q-kicker">What the crew sees</span>
+      <h2 id="sh-title">Privacy</h2>
       <label className="mt-3 flex cursor-pointer items-start justify-between gap-4">
         <span>
           <span className="block">Share my missed targets with my groups</span>
