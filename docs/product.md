@@ -111,7 +111,7 @@ Long term: alternate D and E. Consistency beats perfection. Going over calories 
 4. **Training**: experience, days available (which weekdays), session length, gym access (full / basic / none), home equipment, **pain or injuries**, muscle priorities (max 3).
 5. **Food**: meals per day (1/2/3), diet (omnivore / pescatarian / vegetarian / vegan / halal), allergies, dislikes, cooking time per day, batch cooking OK?
 6. **Budget & shopping**: weekly food budget (€), store (Carrefour drive / delivery), household size.
-7. **Health check & consent**: 18+, medical conditions, **history of eating disorders** (if yes → no calorie numbers, no deficit phase, recommend a professional), explicit consent to process health data (GDPR art. 9).
+7. **Health check & consent**: 18+, medical conditions, **history of eating disorders** (if yes → the same program as everyone, after a clear message that Stepzero is not medical advice, a recommendation to see a professional, and a box to tick: "I understand, and I choose to follow the program"), explicit consent to process health data (GDPR art. 9).
 
 After onboarding the context keeps growing through the AI chats and daily logs.
 
@@ -277,7 +277,7 @@ Frameworks (2) come with any code: 18 planned for 14 required. The three builder
 ## 12. Safety & legal (non-negotiable)
 
 - Not medical advice; shown in onboarding, Terms, and near calorie targets.
-- 18+ only. Eating-disorder answer → no calorie numbers, no deficit, suggest a professional.
+- 18+ only. Eating-disorder answer → the same program as everyone (product decision, December 2026): a clear message (not medical advice, see a professional) and a tick box to confirm, nothing hidden and no different phases.
 - Calorie floor: never below the BMR estimate; the LLM can never override the engine on numbers.
 - Health data = special category (GDPR art. 9): explicit consent, export, deletion, minimal retention, no selling, no ads.
 - Coach's program: used with the coach's permission (keep the written OK in `docs/`). Don't publish the PDF.

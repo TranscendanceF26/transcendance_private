@@ -36,6 +36,10 @@ describe('question checks', () => {
     expect(checks.health({ ...filled, adult: false })).toContain('18 or older');
     expect(checks.health({ ...filled, ed: null })).toBe('Answer both health questions.');
     expect(checks.health({ ...filled, consent: false })).toContain('consent');
+    // "yes" to the eating-disorder question: same program, but the person must confirm they understand
+    expect(checks.health({ ...filled, ed: 'yes', edAck: false })).toBe('Tick the box to confirm you understand.');
+    expect(checks.health({ ...filled, ed: 'yes', edAck: true })).toBe('');
+    expect(checks.health({ ...filled, ed: 'no', edAck: false })).toBe('');
     expect(checks.health(filled)).toBe('');
   });
   it('every question passes its check once answered', () => {
