@@ -456,3 +456,11 @@ canvas.g-layer{image-rendering:pixelated}
 .q-input::placeholder{color:#b08a7a}.q-input:focus-visible{outline:2px solid #ffda9b;outline-offset:3px;border-color:#ffd39a}
 /* The floating coach button is rendered by My data only (React decides), so it is simply visible. */
 #quest-coach{display:flex}
+/* plan: the world map preview and the phase-change card are native <dialog>s (useModal: focus trap, Escape, focus return). */
+dialog.q-preview{border:2px solid var(--q-border);color:var(--q-ink)}
+dialog.q-preview>div{position:relative}
+dialog.q-preview .q-close{position:absolute;top:8px;right:8px;z-index:2}
+dialog.q-preview .q-body{padding:18px}
+dialog.q-preview h2{font:13px/1.6 'Press Start 2P',monospace;color:#fff1dc;margin:6px 0 8px}
+dialog.g-demo{background:transparent;border:0;padding:0;margin:auto;overflow:visible}
+dialog.g-demo::backdrop{background:#120b15b0}

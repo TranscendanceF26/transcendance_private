@@ -3,7 +3,9 @@ import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
 import type { Progress } from '@stepzero/contracts';
+import { phaseChange } from './PhaseChange';
 import { QuestPanel, type QuestPanelProps } from './QuestPanel';
+import { QuestRoute } from './QuestRoute';
 import { WorldHero } from './WorldHero';
 
 const T = '2026-12-12';
@@ -75,5 +77,32 @@ describe('WorldHero', () => {
     expect(h).toContain('class="g-climb"');
     expect(h).toContain('href="#today-quests"');
     expect(h).toContain('<p>board</p>');
+  });
+});
+
+const FAT = [{ phase: 'pre_prep', title: 'Pre-prep', text: 'a' }, { phase: 'deficit_down', title: 'Fat loss', text: 'b' }, { phase: 'reverse', title: 'Reverse diet', text: 'c' }, { phase: 'step_zero', title: 'Step Zero', text: 'd' }];
+const MUSCLE = [{ phase: 'pre_prep', title: 'Pre-prep', text: 'a' }, { phase: 'lean_bulk', title: 'Lean bulk', text: 'e' }, { phase: 'reset', title: 'Reset', text: 'f' }, { phase: 'lean_bulk', title: 'Lean bulk', text: 'e' }, { phase: 'reset', title: 'Reset', text: 'f' }];
+const route = (o: Partial<Progress>) => renderToString(<QuestRoute p={progress(o)} today={T} />);
+
+describe('QuestRoute', () => {
+  it('shows the fat-loss road with the current world and Disneyland last', () => {
+    const h = route({ path: FAT, journey: [{ phase: 'pre_prep', from: '2026-11-01', to: '2026-11-21' }, { phase: 'deficit_down', from: '2026-11-22', to: null }] });
+    expect(h.match(/aria-haspopup="dialog"/g)).toHaveLength(5);
+    expect(h.match(/aria-current="step"/g)).toHaveLength(1);
+    for (const w of ['Completed', 'Current world · W.3', 'Locked', 'Final destination']) expect(h).toContain(w);
+    expect(h).toMatch(/without leaving (<!-- -->)?The Grind/);
+  });
+  it('marks the muscle cycle worlds as repeating', () => {
+    const h = route({ path: MUSCLE, journey: [], now: null });
+    expect(h.match(/↺ repeats/g)).toHaveLength(2);
+  });
+});
+
+describe('phaseChange', () => {
+  it('celebrates only a new world, never the first visit', () => {
+    expect(phaseChange(null, 'deficit_down')).toBeNull();
+    expect(phaseChange('deficit_down', 'deficit_down')).toBeNull();
+    expect(phaseChange('deficit_down', 'deficit_up')).toBeNull(); // climbing back: same world
+    expect(phaseChange('pre_prep', 'deficit_down')).toEqual({ from: 'preprep', to: 'grind' });
   });
 });
