@@ -1,26 +1,27 @@
-// Owned by crew. Settings: the prototype's #v-settings. Crew's sections (profile, avatar, language, password) first,
-// then every other pillar's registered SettingsSection.
+// Owned by crew. Settings: the prototype's #v-settings, in Quest Mode (Fable's reference: the lodge). Crew's boards
+// (your character, your profile, password) first, then every other pillar's registered SettingsSection, each a board.
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import type { CurrentUser } from '@stepzero/contracts';
 import { useCurrentUser } from '../../app/session';
 import { Button } from '../../ui/Button';
-import { PageTitle } from '../../ui/PageTitle';
+import { QuestRoom } from '../../ui/QuestRoom';
 import { changePassword, logout, removeAvatar, updateProfile, uploadAvatar } from './settings/settings-api';
 import { useSettingsSections } from './settings/settings-sections';
 import { validateAvatarFile, validateDisplayName, validatePasswordChange } from './settings/settings-validation';
 import { clearOfflineData } from '../../pwa/register';
 
-const field = 'w-full border border-line bg-ground px-3 py-3 text-ink placeholder:text-ink/40 focus:border-ink focus:outline-none';
+const field = 'w-full border border-line bg-ground px-3 py-3 text-ink placeholder:text-ink/40 focus:border-ink';
 const label = 'mb-1 block text-xs uppercase tracking-wider text-ink/60';
 const LANGS: { code: CurrentUser['locale']; name: string }[] = [{ code: 'en', name: 'English' }, { code: 'fr', name: 'Français' }, { code: 'es', name: 'Español' }];
 
-function Box({ title, children }: { title: string; children: ReactNode }) {
+function Box({ kicker, title, children }: { kicker?: string; title: string; children: ReactNode }) {
   return (
-    <section className="mt-3 border border-line bg-surface p-5">
-      <h2 className="display text-xl">{title}</h2>
-      <div className="mt-4">{children}</div>
+    <section className="q-board">
+      {kicker && <span className="q-kicker">{kicker}</span>}
+      <h2>{title}</h2>
+      <div className="mt-2">{children}</div>
     </section>
   );
 }
@@ -58,37 +59,43 @@ function ProfileBox({ me }: { me: CurrentUser }) {
   }
 
   return (
-    <Box title="Profile">
-      <div className="mb-5 flex items-center gap-4">
-        {me.avatarUrl ? (
-          <img src={me.avatarUrl} alt="Your photo" className="h-20 w-20 border border-line object-cover" />
-        ) : (
-          <div aria-hidden className="display grid h-20 w-20 place-items-center border border-line text-3xl">{(me.displayName || '?').slice(0, 1).toUpperCase()}</div>
-        )}
-        <div className="flex flex-wrap gap-2">
-          <input ref={fileRef} id="s-photo" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => pickFile(e.target.files?.[0])} />
+    <>
+      <Box kicker="Your character" title={me.avatarUrl ? 'Your photo' : 'Default athlete'}>
+        <div className="flex items-center gap-4">
+          {me.avatarUrl ? (
+            <img src={me.avatarUrl} alt="Your photo" className="h-20 w-20 shrink-0 border-2 border-[#985e48] object-cover" />
+          ) : (
+            <img src="/quest/ui/avatar-default.svg" alt="" className="h-20 w-20 shrink-0 border-2 border-[#985e48] bg-[#34242b] [image-rendering:pixelated]" />
+          )}
+          <p className="text-sm">One athlete for now. Your look evolves as you progress through the worlds. You can also use your own photo.</p>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <input ref={fileRef} id="s-photo" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => pickFile(e.target.files?.[0])} />
           <Button disabled={busy} onClick={() => fileRef.current?.click()}>{me.avatarUrl ? 'Change photo' : 'Add a photo'}</Button>
           {me.avatarUrl && <Button disabled={busy} onClick={() => void run(removeAvatar, 'Photo removed.')}>Remove</Button>}
+          <Link to="/data" className="q-btn">Back to My Data</Link>
         </div>
-      </div>
+      </Box>
 
-      <form onSubmit={saveName} noValidate>
-        <label htmlFor="s-name" className={label}>First name</label>
-        <div className="flex gap-2">
-          <input id="s-name" autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} className={field} />
-          <Button primary type="submit" disabled={busy}>Save</Button>
+      <Box kicker="Profile" title="Your profile">
+        <form onSubmit={saveName} noValidate>
+          <label htmlFor="s-name" className={label}>First name</label>
+          <div className="flex gap-2">
+            <input id="s-name" autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} className={field} />
+            <Button primary type="submit" disabled={busy}>Save</Button>
+          </div>
+        </form>
+
+        <div className="mt-4">
+          <label htmlFor="s-lang" className={label}>Language</label>
+          <select id="s-lang" value={me.locale} disabled={busy} className={field}
+            onChange={(e) => void run(() => updateProfile({ locale: e.target.value as CurrentUser['locale'] }), 'Language saved.')}>
+            {LANGS.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}
+          </select>
         </div>
-      </form>
-
-      <div className="mt-4">
-        <label htmlFor="s-lang" className={label}>Language</label>
-        <select id="s-lang" value={me.locale} disabled={busy} className={field}
-          onChange={(e) => void run(() => updateProfile({ locale: e.target.value as CurrentUser['locale'] }), 'Language saved.')}>
-          {LANGS.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}
-        </select>
-      </div>
-      <Status {...msg} />
-    </Box>
+        <Status {...msg} />
+      </Box>
+    </>
   );
 }
 
@@ -114,7 +121,7 @@ function PasswordBox() {
   }
 
   return (
-    <Box title="Password">
+    <Box kicker="Security" title="Password">
       <form onSubmit={submit} noValidate aria-busy={busy}>
         <div className="grid gap-3 md:grid-cols-3">
           <div><label htmlFor="s-pw0" className={label}>Current password</label><input id="s-pw0" type="password" autoComplete="current-password" value={v.current} onChange={set('current')} className={field} /></div>
@@ -143,20 +150,20 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[860px] px-5 py-6">
-      <PageTitle title="Settings" word="Profile" />
-      <div className="flex justify-end"><Button onClick={() => void onLogout()}>Log out</Button></div>
-      {me.isPending && <p className="mt-4 text-ink/60">Loading…</p>}
-      {me.isError && <p role="alert" className="mt-4 text-red-400">Could not load your profile. Reload the page.</p>}
-      {me.data && (
-        <>
-          <ProfileBox key={me.data.id} me={me.data} />
-          <PasswordBox />
-        </>
-      )}
-      {[...sections].sort((a, b) => a.order - b.order).map((s) => (
-        <Box key={s.id} title={s.title}><s.element /></Box>
-      ))}
-    </div>
+    <QuestRoom place="Lodge" title="Settings" art="lodge" actions={<Button onClick={() => void onLogout()}>Log out</Button>}>
+      {me.isPending && <p className="q-sub" role="status">Loading…</p>}
+      {me.isError && <p role="alert" className="q-error">Could not load your profile. Reload the page.</p>}
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        {me.data && (
+          <>
+            <ProfileBox key={me.data.id} me={me.data} />
+            <PasswordBox />
+          </>
+        )}
+        {[...sections].sort((a, b) => a.order - b.order).map((s) => (
+          <Box key={s.id} title={s.title}><s.element /></Box>
+        ))}
+      </div>
+    </QuestRoom>
   );
 }
