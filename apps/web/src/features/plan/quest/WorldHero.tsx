@@ -1,7 +1,8 @@
 // Owned by plan. The hero of My data: one world per phase. As the page scrolls, the camera follows the athlete up the world's
 // path to the foot of the stairs, where Today's quests sit (quest/scene.ts draws it; it reads nothing from the plan).
 // With prefers-reduced-motion the scene is static (g-static): the athlete waits at the arrival point, no particles.
-// -mx-4 -mt-6 cancels the shell's page padding: the world runs edge to edge under the header.
+// -mx-4 -mt-6 cancels the shell's page padding: the world runs edge to edge under the header. The world also runs down
+// under the shell's footer: --foot-h is the footer's height, so the page ends on the world, not on a black band.
 import { forwardRef, useEffect, useImperativeHandle, useRef, type ReactNode } from 'react';
 import { createScene, type Scene } from './scene';
 import { LAVA_MASK, SPRITE, worldArt, type WorldId } from './worlds';
@@ -30,6 +31,15 @@ export const WorldHero = forwardRef<WorldHeroHandle, WorldHeroProps>(function Wo
       strong: first.current.strong, headerPx: shellHeight() });
     sceneRef.current = s;
     return () => { s.destroy(); sceneRef.current = null; };
+  }, []);
+  useEffect(() => {
+    const main = root.current?.closest('main'), shell = main?.parentElement, foot = main?.nextElementSibling;
+    if (!shell || !(foot instanceof HTMLElement) || foot.tagName !== 'FOOTER') return;
+    const set = () => shell.style.setProperty('--foot-h', `${foot.offsetHeight}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(foot);
+    return () => { ro.disconnect(); shell.style.removeProperty('--foot-h'); };
   }, []);
   useEffect(() => { if (world !== first.current.world) sceneRef.current?.setWorld(world); }, [world]);
   useEffect(() => { sceneRef.current?.setStrong(!!strong); }, [strong]);
