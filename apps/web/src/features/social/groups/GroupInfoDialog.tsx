@@ -2,8 +2,8 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '../../../ui/Button';
-import { Avatar } from './../friends/Avatar';
-import { ConfirmButton } from './ConfirmButton';
+import { Avatar } from '../Avatar';
+import { ConfirmButton } from '../ConfirmButton';
 import { listFriends } from './../friends/friends-api';
 import { addMembers, deleteGroup, getGroup, leaveGroup, removeMember, renameGroup } from './groups-api';
 import { validateGroupName } from './groups-logic';

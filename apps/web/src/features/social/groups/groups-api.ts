@@ -1,4 +1,4 @@
-import { request } from './../api-request';
+import { request } from '../api-request';
 
 export interface AuthorView { id: string; displayName: string; avatarUrl: string | null }
 export interface GroupView { id: string; name: string; role: 'OWNER' | 'MEMBER'; memberCount: number }
@@ -10,7 +10,13 @@ export interface FeedPost {
   recipe: { id: string; name: string } | null; workout: WorkoutAttachment | null;
   likes: number; likedByMe: boolean; commentCount: number;
 }
-export interface FeedPage { items: FeedPost[]; nextCursor: string | null }
+export interface FeedEvent {
+  id: string; kind: 'event'; groupId: string; ev: 'done' | 'miss' | 'info';
+  author: AuthorView; at: string; text: string;
+  cheers: number; cheeredByMe: boolean; canCheer: boolean;
+}
+export type FeedItem = FeedPost | FeedEvent;
+export interface FeedPage { items: FeedItem[]; nextCursor: string | null }
 export interface CommentView { id: string; author: AuthorView; at: string; text: string }
 
 export const listGroups = () => request<GroupView[]>('GET', '/api/groups');
@@ -22,8 +28,9 @@ export const addMembers = (id: string, memberIds: string[]) => request('POST', `
 export const removeMember = (id: string, userId: string) => request('DELETE', `/api/groups/${id}/members/${userId}`);
 export const leaveGroup = (id: string) => request('POST', `/api/groups/${id}/leave`);
 
-export function getFeed(groupId: string, p: { cursor?: string; author?: string }) {
+export function getFeed(groupId: string, p: { cursor?: string; author?: string; kind?: 'all' | 'post' | 'event' }) {
   const q = new URLSearchParams();
+  if (p.kind && p.kind !== 'all') q.set('kind', p.kind);
   if (p.cursor) q.set('cursor', p.cursor);
   if (p.author) q.set('author', p.author);
   const qs = q.toString();
@@ -43,3 +50,20 @@ export interface TodayPlanLike {
   workout?: { name: string; exercises: { sets: number }[] } | null;
 }
 export const getTodayPlan = () => request<TodayPlanLike>('GET', '/api/plan/today');
+
+export const cheerActivity = (id: string) => request('PUT', `/api/activity/${encodeURIComponent(id)}/cheer`);
+export const uncheerActivity = (id: string) => request('DELETE', `/api/activity/${encodeURIComponent(id)}/cheer`);
+
+export interface DayView {
+  workout: { name: string; done: boolean } | null;
+  steps: number | null; stepsTarget: number | null; stepsHit: boolean;
+  meals: { followed: number; planned: number } | null;
+  streakDays: number;
+}
+export interface BoardRow extends AuthorView { you: boolean; shares: boolean; day: DayView | null }
+export interface RankRow extends AuthorView { you: boolean; score: number }
+export interface Board { date: string; weekStart: string; youShare: boolean; members: BoardRow[]; ranking: RankRow[] }
+export const getBoard = (groupId: string) => request<Board>('GET', `/api/groups/${groupId}/board`);
+
+export const getSharing = () => request<{ shareMisses: boolean }>('GET', '/api/me/sharing');
+export const setSharing = (shareMisses: boolean) => request<{ shareMisses: boolean }>('PUT', '/api/me/sharing', { shareMisses });

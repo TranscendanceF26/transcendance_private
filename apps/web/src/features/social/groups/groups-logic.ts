@@ -1,5 +1,5 @@
 // Pure rules of the groups screen: the same words as the prototype, the same limits as the API.
-import type { TodayPlanLike, WorkoutAttachment } from './groups-api';
+import type { BoardRow, TodayPlanLike, WorkoutAttachment } from './groups-api';
 
 export const POST_PHOTO_MAX_BYTES = 4 * 1024 * 1024;
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -61,3 +61,31 @@ export function timeAgo(iso: string, now: number = Date.now()): string {
 }
 
 export type FeedFilter = 'all' | 'post' | 'event';
+
+/** 8200 -> "8.2k", 950 -> "950" */
+export function formatSteps(n: number): string {
+  return n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n);
+}
+/** Width of the little step bar, 0 to 100. */
+export function stepsPercent(steps: number | null, target: number | null): number {
+  if (steps === null || !target || target <= 0) return 0;
+  return Math.max(0, Math.min(100, Math.round((steps / target) * 100)));
+}
+/** The line under a name on the Today board. A hidden part (someone who does not share missed targets) is simply absent. */
+export function dayLine(row: Pick<BoardRow, 'you' | 'shares' | 'day'>): string {
+  const d = row.day;
+  if (!d) return 'No data yet';
+  const parts: string[] = [];
+  if (d.workout) parts.push(`${d.workout.done ? '✓ ' : ''}${d.workout.name}`);
+  else if (row.you || row.shares) parts.push('Rest day');
+  if (d.streakDays > 0) parts.push(`${d.streakDays}-day streak`);
+  return parts.join(' · ');
+}
+export function mealsText(d: { meals: { followed: number; planned: number } | null } | null): string {
+  return d?.meals ? `${d.meals.followed}/${d.meals.planned}` : '–';
+}
+/** "5 nudges" / "1 cheer" for the person who receives them. */
+export function reactionCount(n: number, miss: boolean): string {
+  const w = miss ? 'nudge' : 'cheer';
+  return `${n} ${w}${n === 1 ? '' : 's'}`;
+}

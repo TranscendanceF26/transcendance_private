@@ -1,12 +1,12 @@
 // Owned by crew. "My friends": your groups (tabs, composer, feed) on the left; requests and friends on the right.
-// (The Today board, the week ranking and the notification preferences from the prototype are later backlog tasks.)
+// (The notification preferences panel from the prototype is a later backlog task.)
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '../../ui/Button';
 import { PageTitle } from '../../ui/PageTitle';
 import { AddFriendDialog } from './friends/AddFriendDialog';
-import { Avatar } from './friends/Avatar';
-import { ConfirmButton } from './groups/ConfirmButton';
+import { Avatar } from './Avatar';
+import { ConfirmButton } from './ConfirmButton';
 import { acceptRequest, cancelRequest, declineRequest, listFriends, removeFriend } from './friends/friends-api';
 import { onlineSummary } from './friends/friends-validation';
 import { GroupsSection } from './groups/GroupsSection';
@@ -94,10 +94,7 @@ export default function FriendsPage() {
       <PresenceBeacon />
       <PageTitle title="My friends" word="Crew" />
       <div className="mb-3 flex justify-end"><Button primary onClick={() => setAdding(true)}>Add a friend</Button></div>
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <GroupsSection />
-        <FriendsColumn />
-      </div>
+      <GroupsSection sidebar={<FriendsColumn />} />
       <AddFriendDialog open={adding} onClose={() => setAdding(false)} />
     </div>
   );
