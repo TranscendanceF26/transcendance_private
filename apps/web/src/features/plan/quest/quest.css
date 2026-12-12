@@ -311,7 +311,6 @@ canvas.g-layer{image-rendering:pixelated}
 .ob-top .logo{display:flex;align-items:center;gap:8px;text-decoration:none;color:#fff1dc;font:11px/1.4 'Press Start 2P',monospace}
 .ob-top .logo img{width:27px;height:24px;image-rendering:pixelated}
 .ob-top .back{width:44px;height:44px;border:1px solid #a77558;background:#3d272c;color:#fff0dc;display:grid;place-items:center}
-.ob-top .back[hidden]{display:grid!important;visibility:hidden}
 .ob-stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .ob-stages .stage .bar{height:5px;background:#3a252d;border:1px solid #6b4a46;position:relative}
 .ob-stages .stage .bar i{position:absolute;inset:0 auto 0 0;background:#ffc185;transition:width .35s}
@@ -409,7 +408,9 @@ canvas.g-layer{image-rendering:pixelated}
 #ob-main .build li i{width:22px;height:22px;border:2px solid #6b4a46;display:grid;place-items:center;font-style:normal;font-size:12px}
 #ob-main .build li.on{color:#fff1dc}
 #ob-main .build li.on i{background:#ffc185;border-color:#ffc185;color:#2b1721}
-#ob-main .build li.go i{border-color:#ffc185;border-right-color:transparent;animation:spin .8s linear infinite}
+#ob-main .build li.go i{border-color:#ffc185;border-right-color:transparent;animation:q-spin .8s linear infinite}
+@keyframes q-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#ob-main .build li.go i{animation:none}}
 #ob-main .lg-hero{display:none}
 #ob-main .plan{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;margin-top:24px;align-items:start}
 #ob-main .box{background:var(--q-inset);border:2px solid var(--q-border);box-shadow:6px 6px #110913b0;padding:20px}
@@ -422,9 +423,10 @@ canvas.g-layer{image-rendering:pixelated}
 #ob-main .journey,#ob-main .wk{display:grid;gap:6px;margin-top:14px}
 #ob-main .journey{grid-template-columns:repeat(4,minmax(0,1fr))}
 #ob-main .wk{grid-template-columns:repeat(7,minmax(0,1fr))}
-#ob-main .journey div,#ob-main .wk div{background:#34242b;border:1px solid #8a5e52;padding:9px 8px;font-size:12px;color:#e0c3ae;min-height:70px}
-#ob-main .journey div b,#ob-main .wk div b{display:block;font:8px/1.6 'Press Start 2P',monospace;color:#fff1dc;margin-bottom:4px}
-#ob-main .journey div.now,#ob-main .wk div.tr{background:#633624;border-color:#ffbd7f;color:#ffd5a5}
+#ob-main .journey,#ob-main .wk{list-style:none;padding:0;margin-bottom:0}
+#ob-main .journey li,#ob-main .wk li{background:#34242b;border:1px solid #8a5e52;padding:9px 8px;font-size:12px;color:#e0c3ae;min-height:70px}
+#ob-main .journey li b,#ob-main .wk li b{display:block;font:8px/1.6 'Press Start 2P',monospace;color:#fff1dc;margin-bottom:4px}
+#ob-main .journey li.now,#ob-main .wk li.tr{background:#633624;border-color:#ffbd7f;color:#ffd5a5}
 #ob-main .din{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:14px}
 #ob-main .din figure{margin:0;border:1px solid #8a5e52;background:#34242b}
 #ob-main .din img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
@@ -442,6 +444,12 @@ canvas.g-layer{image-rendering:pixelated}
 #ob-dlg h2{font:14px/1.5 'Press Start 2P',monospace;text-transform:none;color:#fff1dc;margin:0}
 #ob-dlg .btn{min-height:40px;background:#3d272c;border:1px solid #a77558;color:#fff0dc;font:650 13px Inter,system-ui,sans-serif;text-transform:none;padding:8px 14px;display:inline-flex;align-items:center}
 #ob-dlg .btn.pri{background:#ffc185;color:#2b1721;border-color:#ffc185}
+/* onboarding base rules (from the reference onboarding.css) */
+#v-onboarding{position:relative;isolation:isolate;min-height:100svh;background:#342025;padding:0}
+#ob-main .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:24px}
+#ob-main .steps{max-width:560px;margin-top:22px}
+.ob-foot{position:fixed;left:0;right:0;bottom:0;z-index:10;background:#1d1012f2;border-top:1px solid #88402e}
+#ob-main .build{max-width:620px;margin:6vh auto 0;background:var(--q-inset);border:2px solid var(--q-border);box-shadow:6px 6px #110913b0;padding:clamp(18px,2.4vw,30px)}
 @media(max-width:860px){#ob-main .split{grid-template-columns:minmax(0,1fr)}#ob-main .hero{aspect-ratio:16/9;max-height:200px;order:-1}#ob-main .plan{grid-template-columns:minmax(0,1fr)}#ob-main .side{position:static}.ob-top .in{grid-template-columns:44px minmax(0,1fr);gap:10px}.ob-top .logo{display:none}#ob-main .din,#ob-main .wk{grid-template-columns:repeat(4,minmax(0,1fr))}.ob-stages .stage span{font-size:7px}}
 @media(max-width:520px){#ob-main .kpis{grid-template-columns:minmax(0,1fr)}#ob-main .journey{grid-template-columns:repeat(2,minmax(0,1fr))}#ob-main .cards{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#ob-main .pc .t span{display:none}#ob-main .pc .t{padding:10px}#ob-main .pc .t b{font-size:9px}#ob-main .thumbs,#ob-main .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
@@ -657,3 +665,11 @@ dialog.q-dialog::backdrop{background:#120b15bd}
 .q-input{border-radius:0;background:#1b1320;border:1px solid #925f52;color:#fff1dc;padding:8px 9px}
 .q-input::placeholder{color:#b08a7a}
 .q-input:focus{border-color:#ffd39a}
+
+/* v6 health step: after an eating-disorder answer, the message and the explicit choice (Next disabled until ticked) */
+#ob-main .note.health{display:block;margin-top:14px;border-left-color:#ffb37a;background:#3b2229;color:#fff0da;max-width:640px}
+#ob-main .note.health>span{display:block}#ob-main .note.health b{margin-bottom:6px}
+#ob-main .note.health .ok{display:flex;gap:12px;align-items:flex-start;margin-top:12px;padding-top:12px;border-top:1px solid #865f4e60;cursor:pointer;font-weight:600;color:#fff3e1}
+#ob-main .note.health .ok input{width:20px;height:20px;accent-color:#ffc185;flex:none;margin-top:1px}
+.ob-foot .btn:disabled,.ob-foot .btn[aria-disabled="true"]{opacity:.45;cursor:not-allowed;box-shadow:none}
+

@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { Button } from './Button';
 import { Card } from './Card';
 import { Chip } from './Chip';
+import { Tiles } from './controls';
 import { Field, Input } from './Field';
 import { TabPanel, Tabs } from './Tabs';
 import { ToastProvider } from './Toast';
@@ -63,6 +64,12 @@ describe('ui', () => {
     expect(out).toMatch(/aria-pressed="true"[^>]*aria-label="Tue 8: Lower 1"/);
     expect(out).toMatch(/aria-current="date"[^>]*aria-label="Mon 7: rest day"/);
     expect(out).toContain('<b class="display text-lg leading-none">8</b>');
+  });
+
+  it('Tiles are toggle buttons in the onboarding skin, the none tile first', () => {
+    const out = html(<Tiles options={[{ value: 'a', title: 'A' }, { value: 'b', title: 'B' }]} isOn={(v) => v === 'b'} onPick={() => {}} none={{ label: 'None', on: false, onPick: () => {} }} />);
+    expect(out).toMatch(/^<div class="tiles"><button type="button" class="tile skip" aria-pressed="false">None/);
+    expect(out).toMatch(/class="tile" aria-pressed="true"><span>B/);
   });
 
   it('Toast puts a polite live region on the page', () => {
