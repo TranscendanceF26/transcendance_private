@@ -43,17 +43,13 @@ export function GroupsSection() {
       {groups.isPending && <p className="mt-4 text-ink/60">Loading…</p>}
       {groups.isError && <div className="mt-4"><p role="alert" className="text-red-400">Could not load your groups.</p><Button className="mt-2" onClick={() => void groups.refetch()}>Try again</Button></div>}
       {groups.data && list.length === 0 && (
-        <section className="q-board mt-4"><span className="q-kicker">No group yet</span><h2>Light the fire</h2><p>Create a group with your friends to share posts and follow each other&apos;s week.</p></section>
+        <p className="mt-4 border border-line bg-surface p-5 text-ink/60">No group yet. Create one with your friends to share posts and follow each other&apos;s week.</p>
       )}
 
       {current && me && (
-        <div className="mt-4">
-          <section className="q-board" aria-labelledby="gr-name">
-            <span className="q-kicker">Group · {current.memberCount} {current.memberCount === 1 ? 'member' : 'members'}</span>
-            <h2 id="gr-name">{current.name}</h2>
-            <Button className="mb-4 min-h-10 px-3 text-xs" onClick={() => setInfo(true)}>Members and settings</Button>
-            <Composer groupId={current.id} />
-          </section>
+        <div className="mt-3">
+          <div className="mb-3 flex justify-end"><Button className="min-h-10 px-3 text-xs" onClick={() => setInfo(true)}>Members and settings</Button></div>
+          <Composer groupId={current.id} />
           <GroupFeed
             groupId={current.id} groupName={current.name} meId={me.id} canModerate={current.role === 'OWNER'}
             filter={filter} onFilter={setFilter} author={author} authorName={authorName} onAuthor={setAuthor}
