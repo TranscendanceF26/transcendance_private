@@ -14,11 +14,11 @@ export function Tabs<V extends string>({ id, label, tabs, value, onChange }: { i
     document.getElementById(`${id}-tab-${tabs[to]!.value}`)?.focus();
   };
   return (
-    <div role="tablist" aria-label={label} className="flex overflow-x-auto border-b border-line">
+    <div role="tablist" aria-label={label} className="flex overflow-x-auto border-b border-[#88402e]">
       {tabs.map((t, i) => (
         <button key={t.value} id={`${id}-tab-${t.value}`} type="button" role="tab" aria-selected={t.value === value} aria-controls={`${id}-panel-${t.value}`}
           tabIndex={t.value === value ? 0 : -1} onClick={() => onChange(t.value)} onKeyDown={(e) => key(e, i)}
-          className={cx('min-h-12 flex-none whitespace-nowrap border-b-2 px-4 text-sm font-bold uppercase tracking-wide', t.value === value ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink')}>
+          className={cx('pixel min-h-12 flex-none whitespace-nowrap border-b-2 px-4 text-[9px] uppercase tracking-wide', t.value === value ? 'border-[#ffc185] text-[#fff1dc]' : 'border-transparent text-[#e0c3ae] hover:text-[#fff1dc]')}>
           {t.label}
         </button>
       ))}
