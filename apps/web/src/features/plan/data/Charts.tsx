@@ -1,32 +1,29 @@
-// Owned by plan. "Over time" and "Decisions", the analytics boards of My data under the World map, in Quest Mode: the range
-// picker (presets or from/to), Export CSV, the weight / calories / steps charts or a day table, and the engine's decision log.
+// Owned by plan. "Over time", the analytics board of My data under the World map, in Quest Mode: a date range (presets),
+// Export CSV, and the weight, calories and steps charts.
 import { useState, type ReactNode } from 'react';
 import { errorText } from '../api';
 import type { Progress } from '@stepzero/contracts';
 import { Button } from '../../../ui/controls';
 import { Chart, Key, type Band } from './Chart';
 import { downloadCsv, type Range } from './api';
-import { daysBetween, fmt, phaseInfo, RANGES, shortDate } from './format';
-
-const ISO = /^\d{4}-\d{2}-\d{2}$/;
+import { fmt, phaseInfo, RANGES, shortDate } from './format';
 
 /** The "Over time" board: kicker with the range, the toolbar, then the charts (or the table). */
-export function Stats({ p, days, range, today, loading, error, onPreset, onCustom }: {
-  p: Progress; days: number | null; range: Range; today: string; loading: boolean; error: string | null;
-  onPreset: (d: number) => void; onCustom: (from: string, to: string) => void;
+export function Stats({ p, days, range, loading, error, onPreset }: {
+  p: Progress; days: number; range: Range; loading: boolean; error: string | null; onPreset: (d: number) => void;
 }) {
-  const [table, setTable] = useState(false);
   return (
     <section className="q-board q-stats mt-5" aria-labelledby="stats-h">
       <span className="q-kicker" aria-live="polite">The logbook · {shortDate(range.from)} to {shortDate(range.to)}{loading ? ' · updating…' : ''}</span>
       <h2 id="stats-h">Over time</h2>
-      <RangePicker key={`${range.from}${range.to}`} days={days} range={range} today={today} onPreset={onPreset} onCustom={onCustom} />
-      {error && <p role="alert" className="q-error mt-3">{error}</p>}
-      <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-        <Button aria-pressed={table} onClick={() => setTable(!table)}>{table ? 'Show charts' : 'Show as table'}</Button>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div role="group" aria-label="Date range" className="flex flex-wrap gap-1">
+          {RANGES.map((r) => <Button key={r.value} primary={days === r.value} aria-pressed={days === r.value} onClick={() => onPreset(r.value)}>{r.title}</Button>)}
+        </div>
         <ExportButton range={range} />
       </div>
-      {table ? <DayTable p={p} /> : <Charts p={p} />}
+      {error && <p role="alert" className="q-error mt-3">{error}</p>}
+      <Charts p={p} />
     </section>
   );
 }
@@ -38,26 +35,6 @@ function ExportButton({ range }: { range: Range }) {
       {err && <p role="alert" className="q-error text-sm">{err}</p>}
       <Button onClick={() => { setErr(''); downloadCsv(range).catch((e) => setErr(errorText(e))); }}>Export CSV</Button>
     </>
-  );
-}
-
-function RangePicker({ days, range, today, onPreset, onCustom }: {
-  days: number | null; range: Range; today: string; onPreset: (d: number) => void; onCustom: (from: string, to: string) => void;
-}) {
-  const [f, setF] = useState(range.from), [t, setT] = useState(range.to);
-  const bad = !ISO.test(f) || !ISO.test(t) || f > t ? 'Pick a start before the end.' : daysBetween(f, t) >= 366 ? 'At most one year at a time.' : '';
-  return (
-    <div className="flex flex-wrap items-end gap-3">
-      <div role="group" aria-label="Date range" className="flex flex-wrap gap-1">
-        {RANGES.map((r) => <Button key={r.value} primary={days === r.value} aria-pressed={days === r.value} onClick={() => onPreset(r.value)}>{r.title}</Button>)}
-      </div>
-      <form className="flex flex-wrap items-end gap-1.5" noValidate onSubmit={(e) => { e.preventDefault(); if (!bad) onCustom(f, t); }}>
-        <label className="q-field-label">From<input type="date" value={f} max={today} onChange={(e) => setF(e.target.value)} className="q-date" /></label>
-        <label className="q-field-label">To<input type="date" value={t} max={today} onChange={(e) => setT(e.target.value)} className="q-date" /></label>
-        <Button type="submit" disabled={!!bad}>Show</Button>
-      </form>
-      {bad && <p role="alert" className="q-error w-full text-sm">{bad}</p>}
-    </div>
   );
 }
 
@@ -110,59 +87,3 @@ function Box({ title, note, legend, className = '', children }: { title: string;
 }
 
 const Empty = ({ children }: { children: ReactNode }) => <p className="mt-3 grid min-h-40 place-items-center border border-dashed border-[#865f4e] px-4 text-center text-sm">{children}</p>;
-
-function DayTable({ p }: { p: Progress }) {
-  const c = (v: number | null, f: (n: number) => string = String) => (v === null ? '–' : f(v));
-  return (
-    <div className="q-panel mt-3 max-h-[480px] overflow-auto !p-0">
-      <table className="w-full text-sm">
-        <caption className="sr-only">Your days from {shortDate(p.from)} to {shortDate(p.to)}</caption>
-        <thead className="sticky top-0 bg-[#34242b] text-left text-[#ffd8a8]">
-          <tr>
-            <th scope="col" className="p-2.5">Day</th><th scope="col" className="p-2.5 text-right">Weight</th><th scope="col" className="p-2.5 text-right">7-day avg</th>
-            <th scope="col" className="p-2.5 text-right">Steps</th>
-            <><th scope="col" className="p-2.5 text-right">Target kcal</th><th scope="col" className="p-2.5 text-right">Eaten kcal</th></>
-            <th scope="col" className="p-2.5">Workout</th>
-          </tr>
-        </thead>
-        <tbody>
-          {[...p.days].reverse().map((d) => (
-            <tr key={d.date} className="border-t border-[#865f4e66]">
-              <th scope="row" className="p-2.5 text-left font-normal">{shortDate(d.date)}</th>
-              <td className="p-2.5 text-right tabular-nums">{c(d.weightKg)}</td><td className="p-2.5 text-right tabular-nums">{c(d.weightAvg7Kg)}</td>
-              <td className="p-2.5 text-right tabular-nums">{c(d.steps, fmt)}</td>
-              <td className="p-2.5 text-right tabular-nums">{c(d.kcalTarget, fmt)}</td><td className="p-2.5 text-right tabular-nums">{c(d.kcalEaten, fmt)}</td>
-              <td className="p-2.5">{d.workout ?? '–'}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-const KIND: Record<string, string> = { daily_decision: 'Nightly check', onboarding: 'Plan created' };
-
-export function Decisions({ p }: { p: Progress }) {
-  const [all, setAll] = useState(false);
-  const list = all ? p.decisions : p.decisions.slice(0, 6);
-  return (
-    <section className="q-board mt-5" aria-labelledby="dec-h">
-      <span className="q-kicker">Engine log</span>
-      <h2 id="dec-h">Decisions</h2>
-      <p>Every change the engine made, or chose not to make, and why.</p>
-      {list.length ? (
-        <ol className="mt-3">
-          {list.map((d, i) => (
-            <li key={i} className="grid gap-1 border-t border-[#865f4e66] py-3 sm:grid-cols-[190px_minmax(0,1fr)_auto] sm:gap-4">
-              <span className="text-sm text-[#ebc9b0]">{shortDate(d.at)} · {KIND[d.kind] ?? d.kind.replace(/_/g, ' ')}</span>
-              <span className="text-sm">{d.reason}</span>
-              <span className={`q-pill justify-self-start sm:justify-self-auto ${d.applied ? 'q-pill-on' : ''}`}>{d.applied ? 'Applied' : 'No change'}</span>
-            </li>
-          ))}
-        </ol>
-      ) : <p className="mt-3 text-sm">No decisions in this range.</p>}
-      {p.decisions.length > 6 && <button type="button" className="mt-2 text-sm underline" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${p.decisions.length}`}</button>}
-    </section>
-  );
-}

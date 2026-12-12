@@ -1,12 +1,10 @@
 // Owned by plan. My data (Quest Mode): the world of the open phase, Today's quests (the two daily logs live there, once), the
-// world map, then the analytics boards in the same skin: Your journey (tap a phase; fatigue check-in, goal reached), Over time
-// (date range, weight / calories / steps charts or a table, Export CSV) and the engine's Decisions.
+// world map, then "Over time" in the same skin: weight, calories and steps over a date range, with Export CSV.
 import { useCallback, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router';
 import { useOnline } from '../../pwa/OfflineBanner';
 import { errorText } from './api';
-import { Decisions, Stats } from './data/Charts';
-import { Journey } from './data/Journey';
+import { Stats } from './data/Charts';
 import { useProgress, type Range } from './data/api';
 import { RANGES } from './data/format';
 import { useMealsWeek } from './meals/api';
@@ -22,15 +20,11 @@ import { WORLDS } from './quest/worlds';
 import { addDays, isoDay, mondayOf } from './trainings/format';
 import { useTrainingWeek } from './trainings/api';
 
-const ISO = /^\d{4}-\d{2}-\d{2}$/;
-
 export function DataPage() {
   const today = isoDay(), monday = mondayOf(today);
   const [params, setParams] = useSearchParams();
-  const from = params.get('from') ?? '', to = params.get('to') ?? '';
-  const custom = ISO.test(from) && ISO.test(to) && from <= to;
   const days = RANGES.some((r) => r.value === Number(params.get('days'))) ? Number(params.get('days')) : 30;
-  const range: Range = custom ? { from, to } : { from: addDays(today, -(days - 1)), to: today };
+  const range: Range = { from: addDays(today, -(days - 1)), to: today };
   const q = useProgress(range);
   const dayQ = useProgress({ from: today, to: today }); // today's row, independent of the chart range
   const meals = useMealsWeek(monday), week = useTrainingWeek(monday);
@@ -59,13 +53,8 @@ export function DataPage() {
       {!c && q.isPending && !online && <p role="status" className="q-sub mt-4">My data needs a connection: your weight and calories are never saved on this device. Reconnect to see them.</p>}
       {q.isError && !c && <p role="alert" className="q-error mt-4">Your data couldn't be loaded: {errorText(q.error)} Reload the page to try again.</p>}
       {c && (
-        <>
-          <Journey p={c} today={today} />
-          <Stats p={c} days={custom ? null : days} range={range} today={today} loading={q.isFetching} error={q.isError ? errorText(q.error) : null}
-            onPreset={(d) => setParams({ days: String(d) }, { replace: true })}
-            onCustom={(f, t) => setParams({ from: f, to: t }, { replace: true })} />
-          <Decisions p={c} />
-        </>
+          <Stats p={c} days={days} range={range} loading={q.isFetching} error={q.isError ? errorText(q.error) : null}
+            onPreset={(d) => setParams({ days: String(d) }, { replace: true })} />
       )}
     </WorldHero>
   );
