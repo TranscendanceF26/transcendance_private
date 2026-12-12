@@ -1,7 +1,7 @@
 // Owned by plan. The My data API from the web app (React Query).
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { FatigueSignal, Progress } from '@stepzero/contracts';
-import { api, ApiError } from '../../../app/api';
+import { api } from '../../../app/api';
 
 const post = <T,>(path: string, body: unknown) => api<T>(path, { method: 'POST', body: JSON.stringify(body) });
 
@@ -20,14 +20,3 @@ export const useLogWeight = () => useLog((i: { date: string; kg: number }) => po
 export const useFatigue = () => useLog((i: { date: string; signals: FatigueSignal[] }) => post('/plan/fatigue', i));
 export const usePhaseGoal = () => useLog((reached: boolean) => post('/plan/phase/goal', { reached }));
 
-/** Downloads the range as CSV (the cookie goes with the request, so a plain link would also work; this keeps errors visible). */
-export async function downloadCsv(r: Range) {
-  const res = await fetch(`/api/plan/progress/export?from=${r.from}&to=${r.to}`, { credentials: 'include' });
-  if (!res.ok) throw new ApiError(res.status, (await res.text()) || res.statusText);
-  const url = URL.createObjectURL(await res.blob());
-  const a = Object.assign(document.createElement('a'), { href: url, download: `stepzero-${r.from}-to-${r.to}.csv` });
-  document.body.append(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
-}
