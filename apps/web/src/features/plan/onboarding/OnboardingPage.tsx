@@ -3,9 +3,7 @@
 // localStorage (szob-) so a reload doesn't lose them.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { Logo } from '../../../app/Logo';
 import { useCurrentUser } from '../../../app/session';
-import { Button } from '../../../ui/controls';
 import { errorText, useOnboard, usePlanStatus } from '../api';
 import { restore, toInput, type Answers } from './answers';
 import { QUESTIONS, STAGES } from './questions';
@@ -38,6 +36,7 @@ export function OnboardingPage() {
   const me = useCurrentUser();
   const title = useRef<HTMLHeadingElement>(null);
   const q = QUESTIONS[i]!;
+  const blocked = q.gate?.(a) === false;
 
   useEffect(() => keep('a', a), [a]);
   useEffect(() => keep('i', i), [i]);
@@ -63,44 +62,44 @@ export function OnboardingPage() {
 
   const done = building && shown && onboard.isSuccess;
   return (
-    <div className="min-h-dvh">
-      <header className="sticky top-0 z-10 border-b border-line bg-ground/95">
-        <div className="mx-auto grid max-w-295 grid-cols-[44px_minmax(0,1fr)] items-center gap-2.5 px-4 py-3 md:grid-cols-[auto_44px_minmax(0,1fr)] md:gap-4 md:px-[3vw]">
-          <Link to="/" aria-label="Stepzero, home" className="hidden md:block"><Logo /></Link>
-          <button type="button" onClick={() => goTo(i - 1)} aria-label="Previous question"
-            className={`grid size-11 place-items-center ${i === 0 || building ? 'invisible' : ''}`}>
+    <div id="v-onboarding" data-stage={building ? 3 : q.stage}>
+      <header className="ob-top">
+        <div className="in">
+          <Link to="/" className="logo" aria-label="Stepzero, home"><img src="/quest/ui/logo-pixel.png" alt="" />STEPZERO</Link>
+          <button type="button" className="back" onClick={() => goTo(i - 1)} aria-label="Previous question"
+            style={i === 0 || building ? { visibility: 'hidden' } : undefined}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
           </button>
           <Stages stage={building ? 3 : q.stage} progress={building ? 1 : stageProgress(i)} />
         </div>
       </header>
 
-      <main className="mx-auto max-w-295 px-4 pb-36 pt-[clamp(24px,4vw,48px)] md:px-[3vw]">
+      <main id="ob-main">
         {done ? (
           <Results r={onboard.data} a={a} name={me.data?.displayName ?? null} onEdit={goTo} />
         ) : building ? (
           <BuildingPlan name={me.data?.displayName ?? null} ready={onboard.isSuccess} onShown={onShown} error={onboard.isError ? errorText(onboard.error) : null}
             onRetry={() => onboard.mutate(toInput(a, new Date().getFullYear()))} onBack={() => goTo(QUESTIONS.length - 1)} />
         ) : (
-          <div className={q.hero ? 'grid items-start gap-[clamp(24px,4vw,56px)] md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]' : ''}>
-            <div>
-              <span className="label mb-3 block">Question {i + 1} of {QUESTIONS.length}</span>
-              <h1 ref={title} tabIndex={-1} className="display text-balance text-[clamp(28px,4.4vw,50px)] leading-none outline-none">{q.title}</h1>
-              {q.sub && <p className="mt-3.5 max-w-155 text-muted">{q.sub}</p>}
-              {i === 0 && status.data?.onboarded && <p className="mt-3.5 max-w-155 border-l-[3px] border-warn pl-3 text-sm">You already have a plan. Finishing these questions again starts a new one.</p>}
+          <div className={q.hero ? 'split' : undefined}>
+            <div className="q">
+              <span className="count">Question {i + 1} of {QUESTIONS.length}</span>
+              <h1 ref={title} tabIndex={-1}>{q.title}</h1>
+              {q.sub && <p className="sub">{q.sub}</p>}
+              {i === 0 && status.data?.onboarded && <p className="note !block">You already have a plan. Finishing these questions again starts a new one.</p>}
               {q.body(a, set)}
-              <p role="alert" className="mt-3.5 min-h-[1.3em] text-sm text-warn">{err}</p>
+              <p role="alert" className="err">{err}</p>
             </div>
-            {q.hero && <div className="relative order-first aspect-video max-h-55 overflow-hidden bg-black md:order-none md:aspect-[4/5] md:max-h-140"><img src={q.hero} alt="" className="size-full object-cover" /></div>}
+            {q.hero && <div className="hero"><img src={q.hero} alt="" /></div>}
           </div>
         )}
       </main>
 
       {!building && (
-        <nav aria-label="Questions" className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-ground/95">
-          <div className="mx-auto grid max-w-190 grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)] gap-3 px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3">
-            {i > 0 ? <Button onClick={() => goTo(i - 1)}>Back</Button> : <Button onClick={startOver}>Start over</Button>}
-            <Button primary onClick={next}>{i === QUESTIONS.length - 1 ? 'Build my plan' : 'Next'}</Button>
+        <nav aria-label="Questions" className="ob-foot">
+          <div className="in">
+            {i > 0 ? <button type="button" className="btn" onClick={() => goTo(i - 1)}>Back</button> : <button type="button" className="btn" onClick={startOver}>Start over</button>}
+            <button type="button" className="btn pri" onClick={next} disabled={blocked} aria-disabled={blocked}>{i === QUESTIONS.length - 1 ? 'Build my plan' : 'Next'}</button>
           </div>
         </nav>
       )}
@@ -116,11 +115,11 @@ function stageProgress(i: number) {
 
 function Stages({ stage, progress }: { stage: number; progress: number }) {
   return (
-    <div aria-hidden className="grid grid-cols-4 gap-2">
+    <div aria-hidden className="ob-stages">
       {STAGES.map((s, k) => (
-        <div key={s}>
-          <div className="relative h-1 bg-surface-3"><i className="absolute inset-y-0 left-0 bg-ink transition-[width] duration-300" style={{ width: `${(k < stage ? 1 : k > stage ? 0 : progress) * 100}%` }} /></div>
-          <span className={`mt-1.5 block truncate text-[11px] font-semibold md:text-xs ${k === stage ? 'text-ink' : 'text-muted'}`}>{s}</span>
+        <div key={s} className={k === stage ? 'stage on' : 'stage'}>
+          <div className="bar"><i style={{ width: `${(k < stage ? 1 : k > stage ? 0 : progress) * 100}%` }} /></div>
+          <span>{s}</span>
         </div>
       ))}
     </div>
