@@ -64,7 +64,7 @@ export function Composer({ groupId }: { groupId: string }) {
   const label = attachment?.kind === 'cooked' ? `Cooked · ${attachment.recipeName}` : attachment?.kind === 'workout' ? `Workout · ${attachment.workout.name}` : '';
 
   return (
-    <form onSubmit={(e) => { e.preventDefault(); submit(); }} noValidate aria-busy={post.isPending} className="border border-line bg-surface p-4">
+    <form onSubmit={(e) => { e.preventDefault(); submit(); }} noValidate aria-busy={post.isPending} className="border border-line bg-ground/40 p-4">
       <div className="flex items-start gap-3">
         <Avatar name={me?.displayName ?? ''} url={me?.avatarUrl ?? null} />
         <textarea rows={2} maxLength={500} value={text} onChange={(e) => setText(e.target.value)} aria-label="Write a post" placeholder="Share something with the group"
