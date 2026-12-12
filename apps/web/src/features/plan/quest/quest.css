@@ -683,3 +683,6 @@ dialog.q-coach .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;c
 @media(max-width:740px){dialog.q-coach{inset:auto 0 0 0;width:100%;border-left:0;border-top:2px solid #dab278}}
 @media(prefers-reduced-motion:reduce){#quest-coach{animation:none}}
 .g-pop{animation:g-pop .5s cubic-bezier(.2,1.4,.4,1)}
+/* Headings are capitals, as in Fable's reference (h1, h2, h3 uppercase), except the training titles, the session page and dialogs. */
+.q-wrap :is(h1,h2,h3){text-transform:uppercase}
+.q-gym .q-title h1,.q-session :is(h1,h2,h3),.q-wrap dialog :is(h1,h2,h3){text-transform:none}

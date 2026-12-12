@@ -22,7 +22,7 @@ export function SessionPage() {
   const [demo, setDemo] = useState<DemoOf | null>(null);
   useEffect(() => { document.title = `${type === 'gym' ? 'Gym workout' : 'No-excuse'} · Stepzero`; }, [type]);
   return (
-    <section className="q-room q-gym -mx-4 -mt-6">
+    <section className="q-room q-gym q-session -mx-4 -mt-6">
       <div className="q-wrap q-room-wrap">
         <Link to={date === isoDay() ? '/trainings' : `/trainings?day=${date}`} className="q-back">← {date === isoDay() ? "Today's training" : valid ? dayLabel(date) : 'My trainings'}</Link>
         {!valid || w.data === null ? (

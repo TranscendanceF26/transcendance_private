@@ -40,7 +40,9 @@ export function DataPage() {
   const hero = heroOf(p ?? { path: [], journey: [], now: null });
   const heroRef = useRef<WorldHeroHandle>(null);
   const todayMeals = meals.data?.days.find((d) => d.date === today), todayTraining = week.data?.days.find((d) => d.date === today);
-  const quests = useMemo(() => (p ? questsOf(today, p, todayMeals, todayTraining) : null), [today, p, todayMeals, todayTraining]);
+  // Only once the meals and the week have answered: a partial list (3 of 5 quests) would look complete and celebrate too early.
+  const settled = !meals.isPending && !week.isPending;
+  const quests = useMemo(() => (p && settled ? questsOf(today, p, todayMeals, todayTraining) : null), [today, p, settled, todayMeals, todayTraining]);
   const onLogged = useRewards(heroRef, quests, today);
   const onPhaseChange = useCallback(() => {
     heroRef.current?.cheer();
