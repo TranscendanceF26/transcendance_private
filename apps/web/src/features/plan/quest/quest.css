@@ -694,3 +694,7 @@ main>.quest-world>.q-dashboard{padding-bottom:calc(40px + var(--foot-h,0px))}
 main>.q-room>.q-room-wrap{padding-bottom:calc(64px + var(--foot-h,0px))}
 main:has(>.quest-world,>.q-room)+footer{position:relative;z-index:3;margin-top:calc(-1 * var(--foot-h,0px));border-top-color:#ffd39a33;background:linear-gradient(180deg,#1a0f1700,#1a0f17b3 70%);color:#f3dcc0;text-shadow:0 1px 2px #000}
 main:has(>.quest-world,>.q-room)+footer a:hover{color:#fff1da}
+/* Board kickers are capitals everywhere, whatever case the page writes them in (Fable: "YOUR CHARACTER", "LEADERBOARD"). */
+.q-kicker{text-transform:uppercase}
+/* Boards in a grid never grow wider than their column (a long address or a wide table scrolls inside instead). */
+.q-room-wrap .grid>*{min-width:0}
