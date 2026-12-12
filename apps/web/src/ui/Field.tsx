@@ -11,11 +11,11 @@ export function Field({ label, hint, error, children, className }: { label: stri
     <div className={className}>
       <label htmlFor={id} className="label mb-1.5 block">{label}</label>
       {children({ id, 'aria-invalid': !!error, 'aria-describedby': note })}
-      {error ? <p id={note} role="alert" className="mt-1 text-sm text-warn">{error}</p> : hint && <p id={note} className="mt-1 text-sm text-muted">{hint}</p>}
+      {error ? <p id={note} role="alert" className="mt-1 text-sm text-[#ff8f7a]">{error}</p> : hint && <p id={note} className="mt-1 text-sm text-[#e0c3ae]">{hint}</p>}
     </div>
   );
 }
 
 export function Input({ className, ...p }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...p} className={cx('min-h-11 w-full min-w-0 border bg-ground px-2.5 text-base text-ink disabled:opacity-40', p['aria-invalid'] ? 'border-warn' : 'border-ink/30', className)} />;
+  return <input {...p} className={cx('min-h-11 w-full min-w-0 rounded-none border bg-[#1b1320] px-2.5 text-base text-[#fff1dc] placeholder:text-[#b08a7a] focus:border-[#ffd39a] disabled:opacity-40', p['aria-invalid'] ? 'border-[#ff8f7a]' : 'border-[#925f52]', className)} />;
 }
