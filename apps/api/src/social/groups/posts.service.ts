@@ -49,25 +49,29 @@ export class PostsService {
     return { id: post.id };
   }
 
-  async feed(me: string, groupId: string, q: { author?: string; cursor?: string; limit: number }): Promise<{ items: FeedPost[]; nextCursor: string | null }> {
-    await this.groups.requireMember(me, groupId);
+  /**
+   * One page of posts of a group, newest first, strictly before `before` (time + id, so equal timestamps never skip or repeat).
+   * The caller (FeedService) has already checked that the user is a member.
+   */
+  async listPosts(me: string, groupId: string, q: { author?: string; before?: { at: Date; id: string }; take: number }): Promise<FeedPost[]> {
     const rows = await this.prisma.post.findMany({
-      where: { groupId, ...(q.author ? { authorId: q.author } : {}) },
+      where: {
+        groupId,
+        ...(q.author ? { authorId: q.author } : {}),
+        ...(q.before ? { OR: [{ createdAt: { lt: q.before.at } }, { createdAt: q.before.at, id: { lt: q.before.id } }] } : {}),
+      },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      take: q.limit + 1,
-      ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
+      take: q.take,
     });
-    const page = rows.slice(0, q.limit);
-    const ids = page.map((p) => p.id);
-    const [authors, likeCounts, mine, commentCounts] = ids.length
-      ? await Promise.all([
-          this.prisma.user.findMany({ where: { id: { in: [...new Set(page.map((p) => p.authorId))] } }, select: authorSelect }),
-          this.prisma.postLike.groupBy({ by: ['postId'], where: { postId: { in: ids } }, _count: { _all: true } }),
-          this.prisma.postLike.findMany({ where: { postId: { in: ids }, userId: me } }),
-          this.prisma.postComment.groupBy({ by: ['postId'], where: { postId: { in: ids } }, _count: { _all: true } }),
-        ])
-      : [[], [], [], []];
-    const items = page.map((p): FeedPost => ({
+    const ids = rows.map((p) => p.id);
+    if (!ids.length) return [];
+    const [authors, likeCounts, mine, commentCounts] = await Promise.all([
+      this.prisma.user.findMany({ where: { id: { in: [...new Set(rows.map((p) => p.authorId))] } }, select: authorSelect }),
+      this.prisma.postLike.groupBy({ by: ['postId'], where: { postId: { in: ids } }, _count: { _all: true } }),
+      this.prisma.postLike.findMany({ where: { postId: { in: ids }, userId: me } }),
+      this.prisma.postComment.groupBy({ by: ['postId'], where: { postId: { in: ids } }, _count: { _all: true } }),
+    ]);
+    return rows.map((p): FeedPost => ({
       id: p.id, kind: 'post', groupId: p.groupId,
       author: authors.find((a) => a.id === p.authorId) ?? { id: p.authorId, displayName: '', avatarUrl: null },
       at: p.createdAt.toISOString(), text: p.body, photoUrl: p.hasPhoto ? `/api/posts/${p.id}/photo` : null,
@@ -77,7 +81,6 @@ export class PostsService {
       likedByMe: mine.some((l) => l.postId === p.id),
       commentCount: commentCounts.find((c) => c.postId === p.id)?._count._all ?? 0,
     }));
-    return { items, nextCursor: rows.length > q.limit ? page[page.length - 1]!.id : null };
   }
 
   /** The author deletes their post; the group owner can delete anyone's (moderation). */

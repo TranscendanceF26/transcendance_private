@@ -19,6 +19,10 @@ model User {
   postLikes        PostLike[]    // social
   postComments     PostComment[] // social
 
+  shareMisses   Boolean        @default(false) // "Share my missed targets with my groups": off = friends only see what you did
+  activityItems ActivityItem[] // social
+  cheers        ActivityCheer[] // social
+
   // back-relations (one line per pillar):
   profile Profile? // plan
 }
@@ -129,4 +133,36 @@ model PostComment {
   author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
 
   @@index([postId, createdAt])
+}
+
+// An automatic activity published by plan (ActivityEvent, docs/contracts.md), kept to show in the groups' feeds.
+// `id` is the event's own id, so receiving the same event twice stores it once.
+model ActivityItem {
+  id        String   @id
+  userId    String   @db.Uuid
+  at        DateTime
+  kind      String // workout_done | workout_missed | meals_on_target | meals_off_target | steps_target_hit | phase_changed | week_plan_ready
+  label     String // ready to show: "finished Lower 2". Never a weight or a calorie number.
+  isMiss    Boolean
+  workoutId String?
+  recipeId  String?
+  createdAt DateTime @default(now())
+
+  user   User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cheers ActivityCheer[]
+
+  @@index([userId, at(sort: Desc)])
+}
+
+// A cheer (on something done) or a nudge (on a miss): one per person and item.
+model ActivityCheer {
+  itemId    String
+  userId    String   @db.Uuid
+  createdAt DateTime @default(now())
+
+  item ActivityItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([itemId, userId])
+  @@index([userId])
 }
