@@ -54,7 +54,7 @@ export function createScene(els: SceneEls, opts: SceneOptions): Scene {
   const sheet = new Image(); sheet.src = SP.src;
   const mask = new Image(); mask.src = opts.lavaMask;
   const ctx = els.canvas.getContext('2d')!;
-  const S = { W: 0, H: 0, dpr: 1, cam: { s: 1, ox: 0, oy: 0 }, pT: 0, p: 0, pShown: -1, climbPx: 800, top: 0, run: false, raf: 0, last: 0, dist: 0, idleT: 0, mood: 'walk' as 'walk' | 'cheer', moodUntil: 0,
+  const S = { W: 0, H: 0, dpr: 1, cam: { s: 1, ox: 0, oy: 0 }, pT: 0, p: 0, past: false, pShown: -1, climbPx: 800, top: 0, run: false, raf: 0, last: 0, dist: 0, idleT: 0, mood: 'walk' as 'walk' | 'cheer', moodUntil: 0,
     embers: [] as Particle[], mist: [] as Mist[], visible: !document.hidden, onScreen: true };
   const LV: { off: HTMLCanvasElement | null; noise: HTMLCanvasElement | null } = { off: null, noise: null };
 
@@ -82,6 +82,7 @@ export function createScene(els: SceneEls, opts: SceneOptions): Scene {
   }
   function onScroll(force?: boolean) {
     const s = scrollY - (S.top - header); S.pT = reduce ? 1 : clamp(s / S.climbPx, 0, 1);
+    S.past = s > S.climbPx + S.H * 0.4; // well below the arrival: the board covers the banner's spot
     if (force || reduce) { S.p = S.pT; draw(0); }
     wake();
   }
@@ -209,7 +210,7 @@ export function createScene(els: SceneEls, opts: SceneOptions): Scene {
     els.hero.style.opacity = fade.toFixed(3); els.hero.classList.toggle('g-gone', fade < 0.03 && !reduce);
     els.trail.classList.toggle('on', S.p > 0.02 && S.p < 0.995 && !reduce);
     const bar = els.trail.querySelector('i'); if (bar) bar.style.width = `${(S.p * 100).toFixed(1)}%`;
-    els.arrive.classList.toggle('on', S.p > 0.985 && !reduce);
+    els.arrive.classList.toggle('on', S.p > 0.985 && !S.past && !reduce);
   }
 
   // ---- wiring ----

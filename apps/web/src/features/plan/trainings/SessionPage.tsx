@@ -11,10 +11,13 @@ import { Demo, Thumb, type DemoOf } from './Demo';
 import { circuit, dayLabel, isoDay, lastTimeText, minutes, mmss, target } from './format';
 import { RestTimer, useRestTimer } from './RestTimer';
 import { useCheer } from '../quest/useRewards';
+import { useFooterOnArt } from '../quest/useFooterOnArt';
 
 type Ex = WorkoutDetail['exercises'][number];
 
 export function SessionPage() {
+  const room = useRef<HTMLElement>(null);
+  useFooterOnArt(room);
   const { date = '', type: t = '' } = useParams();
   const type: WorkoutType = t === 'no_excuse' ? 'no_excuse' : 'gym';
   const valid = /^\d{4}-\d{2}-\d{2}$/.test(date);
@@ -22,7 +25,7 @@ export function SessionPage() {
   const [demo, setDemo] = useState<DemoOf | null>(null);
   useEffect(() => { document.title = `${type === 'gym' ? 'Gym workout' : 'No-excuse'} · Stepzero`; }, [type]);
   return (
-    <section className="q-room q-gym -mx-4 -mt-6">
+    <section ref={room} className="q-room q-gym q-session -mx-4 -mt-6">
       <div className="q-wrap q-room-wrap">
         <Link to={date === isoDay() ? '/trainings' : `/trainings?day=${date}`} className="q-back">← {date === isoDay() ? "Today's training" : valid ? dayLabel(date) : 'My trainings'}</Link>
         {!valid || w.data === null ? (
