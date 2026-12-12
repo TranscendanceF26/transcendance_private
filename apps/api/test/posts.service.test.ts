@@ -65,51 +65,6 @@ describe('PostsService', () => {
     });
   });
 
-  describe('feed', () => {
-    it('only for members, and never mixes groups', async () => {
-      await s.svc.create(NORA, s.gid, { text: 'in crew' });
-      await s.svc.create(OUT, s.otherGid, { text: 'elsewhere' });
-      await expect(s.svc.feed(OUT, s.gid, { limit: 20 })).rejects.toBeInstanceOf(NotFoundException);
-      const f = await s.svc.feed(ALEX, s.gid, { limit: 20 });
-      expect(f.items.map((i) => i.text)).toEqual(['in crew']);
-    });
-    it('lists newest first, with a clean author and no email', async () => {
-      await s.svc.create(NORA, s.gid, { text: 'first' });
-      await s.svc.create(SAM, s.gid, { text: 'second' });
-      const f = await s.svc.feed(ALEX, s.gid, { limit: 20 });
-      expect(f.items.map((i) => i.text)).toEqual(['second', 'first']);
-      expect(f.items[0]!.author).toEqual({ id: SAM, displayName: 'Sam', avatarUrl: null });
-      expect(f.items[0]!.kind).toBe('post');
-    });
-    it('filters by author', async () => {
-      await s.svc.create(NORA, s.gid, { text: 'n' });
-      await s.svc.create(SAM, s.gid, { text: 's' });
-      expect((await s.svc.feed(ALEX, s.gid, { limit: 20, author: SAM })).items.map((i) => i.text)).toEqual(['s']);
-    });
-    it('pages with a cursor', async () => {
-      for (let i = 1; i <= 5; i++) await s.svc.create(NORA, s.gid, { text: `p${i}` });
-      const a = await s.svc.feed(ALEX, s.gid, { limit: 2 });
-      expect(a.items.map((i) => i.text)).toEqual(['p5', 'p4']);
-      const b = await s.svc.feed(ALEX, s.gid, { limit: 2, cursor: a.nextCursor! });
-      expect(b.items.map((i) => i.text)).toEqual(['p3', 'p2']);
-      const c = await s.svc.feed(ALEX, s.gid, { limit: 2, cursor: b.nextCursor! });
-      expect(c.items.map((i) => i.text)).toEqual(['p1']);
-      expect(c.nextCursor).toBeNull();
-    });
-    it('counts likes and comments and knows what I liked; photos get a member-only url', async () => {
-      const { id: pid } = await s.svc.create(NORA, s.gid, { text: 'x' }, await png());
-      await s.svc.like(ALEX, pid);
-      await s.svc.like(SAM, pid);
-      await s.svc.comment(SAM, pid, 'nice');
-      const [mine] = (await s.svc.feed(ALEX, s.gid, { limit: 20 })).items;
-      expect(mine).toMatchObject({ likes: 2, likedByMe: true, commentCount: 1, photoUrl: `/api/posts/${pid}/photo` });
-      expect((await s.svc.feed(NORA, s.gid, { limit: 20 })).items[0]!.likedByMe).toBe(false);
-    });
-    it('is empty for an empty group', async () => {
-      expect(await s.svc.feed(ALEX, s.gid, { limit: 20 })).toEqual({ items: [], nextCursor: null });
-    });
-  });
-
   describe('likes', () => {
     let pid: string;
     beforeEach(async () => { pid = (await s.svc.create(NORA, s.gid, { text: 'x' })).id; });

@@ -1,19 +1,17 @@
 // Owned by crew. "My friends", in Quest Mode (Fable's reference: the campfire of the current world): your groups (tabs,
-// the group board with the composer, the feed "Around the fire") on the left; friends, requests and points on the right.
-// (The Today board and the notification preferences from the prototype are later backlog tasks.)
+// the group board with the composer, the feed "Around the fire") on the left; the Today board, week ranking, sharing,
+// requests and friends on the right. (The notification preferences panel from the prototype is a later backlog task.)
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '../../ui/Button';
 import { QuestRoom } from '../../ui/QuestRoom';
 import { AddFriendDialog } from './friends/AddFriendDialog';
-import { Avatar } from './friends/Avatar';
-import { ConfirmButton } from './groups/ConfirmButton';
+import { Avatar } from './Avatar';
+import { ConfirmButton } from './ConfirmButton';
 import { acceptRequest, cancelRequest, declineRequest, listFriends, removeFriend } from './friends/friends-api';
 import { onlineSummary } from './friends/friends-validation';
 import { GroupsSection } from './groups/GroupsSection';
 import { PresenceBeacon } from './friends/PresenceBeacon';
-import { PointsBoard } from './friends/PointsBoard';
-
 
 function FriendsColumn({ onAdd }: { onAdd: () => void }) {
   const qc = useQueryClient();
@@ -84,7 +82,6 @@ function FriendsColumn({ onAdd }: { onAdd: () => void }) {
           <p className="mt-3 text-sm">Nobody sees your weight or calories.</p>
         </section>
       )}
-      {d && <PointsBoard />}
     </div>
   );
 }
@@ -94,10 +91,7 @@ export default function FriendsPage() {
   return (
     <QuestRoom place="Campfire" title="My Friends" tag="Small groups of friends who follow each other's week. Names and quests only." className="q-friends">
       <PresenceBeacon />
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <GroupsSection />
-        <FriendsColumn onAdd={() => setAdding(true)} />
-      </div>
+      <GroupsSection sidebar={<FriendsColumn onAdd={() => setAdding(true)} />} />
       <AddFriendDialog open={adding} onClose={() => setAdding(false)} />
     </QuestRoom>
   );

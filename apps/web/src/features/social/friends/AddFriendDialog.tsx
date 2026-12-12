@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '../../../ui/Button';
-import { Avatar } from './Avatar';
+import { Avatar } from '../Avatar';
 import { searchUsers, sendRequest, type Relation } from './friends-api';
 import { parseFriendQuery, requestMessage } from './friends-validation';
 

@@ -5,15 +5,19 @@ import { randomUUID } from 'node:crypto';
 type Row = Record<string, any>;
 export const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
+const eq = (a: unknown, b: unknown) => (a instanceof Date && b instanceof Date ? a.getTime() === b.getTime() : a === b);
+
 export function match(row: Row, where: Row = {}): boolean {
   return Object.entries(where).every(([k, v]) => {
     if (k === 'OR') return (v as Row[]).some((w) => match(row, w));
+    if (k === 'AND') return (v as Row[]).every((w) => match(row, w));
     if (v && typeof v === 'object' && !(v instanceof Date)) {
       if ('not' in v) return row[k] !== v.not;
       if ('in' in v) return (v.in as unknown[]).includes(row[k]);
       if ('contains' in v) return String(row[k]).toLowerCase().includes(String(v.contains).toLowerCase());
+      if ('lt' in v) return row[k] < v.lt; // works for strings and Dates
     }
-    return row[k] === v;
+    return eq(row[k], v);
   });
 }
 
@@ -27,15 +31,15 @@ const flatten = (where: Row): Row => {
 };
 
 const keyOf = (name: string, r: Row) =>
-  name === 'groupMember' ? `${r.groupId}|${r.userId}` : name === 'postLike' ? `${r.postId}|${r.userId}` : name === 'friendship' ? `${r.userLowId}|${r.userHighId}` : r.id;
+  name === 'groupMember' ? `${r.groupId}|${r.userId}` : name === 'postLike' ? `${r.postId}|${r.userId}` : name === 'activityCheer' ? `${r.itemId}|${r.userId}` : name === 'friendship' ? `${r.userLowId}|${r.userHighId}` : r.id;
 
 export function createFakeDb(seed: { users: Row[]; friendships?: Row[] }) {
   let clock = Date.UTC(2026, 11, 9, 10, 0, 0);
   const tick = () => new Date((clock += 1000));
   const tables: Record<string, Row[]> = {
-    user: seed.users.map((u) => ({ avatarUrl: null, ...u })),
+    user: seed.users.map((u) => ({ avatarUrl: null, shareMisses: false, ...u })),
     friendship: seed.friendships ?? [],
-    group: [], groupMember: [], post: [], postLike: [], postComment: [],
+    group: [], groupMember: [], post: [], postLike: [], postComment: [], activityItem: [], activityCheer: [],
   };
 
   const order = (rows: Row[], orderBy?: Row | Row[]) => {
@@ -115,7 +119,7 @@ export function createFakeDb(seed: { users: Row[]; friendships?: Row[] }) {
   const db: Record<string, any> = {
     tables,
     user: model('user'), friendship: model('friendship'), group: model('group'), groupMember: model('groupMember'),
-    post: model('post'), postLike: model('postLike'), postComment: model('postComment'),
+    post: model('post'), postLike: model('postLike'), postComment: model('postComment'), activityItem: model('activityItem'), activityCheer: model('activityCheer'),
     $transaction: async (fn: (tx: unknown) => unknown) => fn(db),
   };
   return db;

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '../../../ui/Button';
 import { useCurrentUser } from '../../../app/session';
-import { Avatar } from './../friends/Avatar';
+import { Avatar } from '../Avatar';
 import { createPost, getTodayPlan } from './groups-api';
 import { buildPostForm, mealChoices, validatePost, validatePostPhoto, workoutAttachment, type Attachment } from './groups-logic';
 import { Modal } from './Modal';
