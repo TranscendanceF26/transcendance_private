@@ -11,6 +11,7 @@ Changing a contract = a PR that only changes `packages/contracts/` and this file
 | `CurrentUser` + `AuthGuard` | crew | everyone | gets the seeded dev user (`DEV_USER_ID` in `.env`) from platform's dev guard |
 | `EnginePort` | plan | platform (public API, MCP) | merged: `PlanEngine` (`apps/api/src/plan/plan-engine.ts`) is bound to `ENGINE_PORT` in `PlanModule` |
 | `ActivityEvent` (event bus) | plan | crew (feed, notifications) | emits fake events from a dev endpoint on their side |
+| `AdherencePort` | plan | crew (Today board, week ranking) | uses `NoAdherence` (empty) or `FakeAdherence` (sample data, `DEV_ADHERENCE=true`) on their side |
 | `UserDataProvider` (GDPR) | each pillar | platform (export, deletion) | aggregates whatever providers are registered |
 | `SettingsSection` (web) | plan, platform | crew (Settings page) | shows only crew's own sections |
 | `routes` registry (web) | each pillar | platform (app shell) | shows a placeholder page |
@@ -141,6 +142,27 @@ export interface ActivityEvent {
   ref?: { workoutId?: string; recipeId?: string };
 }
 // Published on the NestJS EventEmitter as 'activity.created'. Crew subscribes, turns it into a feed item and/or a notification.
+
+// ---------- plan → crew: adherence (Today board, week ranking) ----------
+// How someone is doing: done vs planned, never a weight or a calorie number. Crew applies the sharing rule.
+export interface DayAdherence {
+  userId: string;
+  workout: { name: string; done: boolean } | null; // null = rest day
+  steps: number; stepsTarget: number;              // steps 0 when not logged
+  mealsFollowed: number; mealsPlanned: number;
+  streakDays: number;                              // perfect days in a row (steps, every meal, the workout or a rest day)
+}
+export interface WeekAdherence {
+  userId: string;
+  workoutsDone: number; workoutsPlanned: number;   // this week up to the day asked
+  stepDaysHit: number; stepDaysPlanned: number;
+  mealsFollowed: number; mealsPlanned: number;
+}
+export interface AdherencePort {
+  getDay(userIds: string[], date: ISODate): Promise<DayAdherence[]>;          // users without a plan are left out
+  getWeek(userIds: string[], weekStart: ISODate): Promise<WeekAdherence[]>;   // weekStart: the Monday
+}
+// NestJS injection token: ADHERENCE_PORT. Plan binds PlanAdherence to it in PlanModule and exports it.
 
 // ---------- every pillar → platform: GDPR ----------
 export interface UserDataProvider {

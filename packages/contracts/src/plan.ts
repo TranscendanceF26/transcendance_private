@@ -403,3 +403,33 @@ export interface ActivityEvent {
 }
 /** Event name on the NestJS EventEmitter. */
 export const ACTIVITY_CREATED = 'activity.created';
+
+// ---------- plan → crew: adherence (the Today board and the week ranking) ----------
+// How someone is doing, never a weight or a calorie number. Plan provides it (bound to ADHERENCE_PORT in PlanModule);
+// crew's board reads it and applies the sharing rule (someone who hides missed targets is not ranked).
+export interface DayAdherence {
+  userId: string;
+  workout: { name: string; done: boolean } | null; // null = rest day (no workout planned)
+  steps: number;            // 0 when not logged
+  stepsTarget: number;
+  mealsFollowed: number;    // meals marked eaten
+  mealsPlanned: number;
+  streakDays: number;       // perfect days in a row up to this day (today counts once it is perfect)
+}
+export interface WeekAdherence {
+  userId: string;
+  workoutsDone: number;
+  workoutsPlanned: number;  // workouts of this week up to the day asked
+  stepDaysHit: number;
+  stepDaysPlanned: number;  // days of this week up to the day asked
+  mealsFollowed: number;
+  mealsPlanned: number;
+}
+export interface AdherencePort {
+  /** One row per user who has a plan (users without one are left out). date: 'YYYY-MM-DD'. */
+  getDay(userIds: string[], date: ISODate): Promise<DayAdherence[]>;
+  /** weekStart: the Monday. Counts the days of that week up to today (all 7 for a past week). */
+  getWeek(userIds: string[], weekStart: ISODate): Promise<WeekAdherence[]>;
+}
+// NestJS injection token. Plan binds PlanAdherence to it in PlanModule and exports it.
+export const ADHERENCE_PORT = 'ADHERENCE_PORT';
