@@ -67,8 +67,14 @@ describe('commentSchema and feedQuerySchema', () => {
     expect(feedQuerySchema.safeParse({ limit: '51' }).success).toBe(false);
     expect(feedQuerySchema.safeParse({ limit: '0' }).success).toBe(false);
   });
-  it('validates the cursor and the author filter as ids', () => {
-    expect(feedQuerySchema.safeParse({ cursor: 'nope' }).success).toBe(false);
-    expect(feedQuerySchema.safeParse({ author: U, cursor: U }).success).toBe(true);
+  it('validates the author filter as an id; the cursor is checked by the service', () => {
+    expect(feedQuerySchema.safeParse({ author: 'nope' }).success).toBe(false);
+    expect(feedQuerySchema.safeParse({ author: U, cursor: '2026-12-09T10:00:00.000Z|abc' }).success).toBe(true);
+    expect(feedQuerySchema.safeParse({ cursor: 'x'.repeat(101) }).success).toBe(false);
+  });
+  it('filters by kind, all by default', () => {
+    expect(feedQuerySchema.parse({}).kind).toBe('all');
+    expect(feedQuerySchema.parse({ kind: 'event' }).kind).toBe('event');
+    expect(feedQuerySchema.safeParse({ kind: 'photo' }).success).toBe(false);
   });
 });

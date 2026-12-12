@@ -1,6 +1,6 @@
 // Owned by crew. Groups, group feed, posts, likes, comments. Everything needs a session (global AuthGuard).
 import {
-  BadRequestException, Body, Controller, Delete, Get, Header, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query,
+  BadRequestException, Body, Controller, Delete, Get, Header, HttpCode, Inject, Param, ParseUUIDPipe, Patch, Post, Put, Query,
   StreamableFile, UploadedFile, UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -11,6 +11,7 @@ import { addMembersSchema, commentSchema, createGroupSchema, feedQuerySchema, po
 import { GroupsService } from './groups.service';
 import { POST_PHOTO_MAX_BYTES } from './post-photo.store';
 import { PostsService } from './posts.service';
+import { FeedService } from '../activities/feed.service';
 
 const uuid = () => new ParseUUIDPipe();
 
@@ -25,7 +26,7 @@ function readPostFields(body: Record<string, unknown>): Record<string, unknown> 
 
 @Controller()
 export class GroupsController {
-  constructor(private readonly groups: GroupsService, private readonly posts: PostsService) {}
+  constructor(private readonly groups: GroupsService, private readonly posts: PostsService, private readonly feeds: FeedService) {}
 
   // ---- groups ----
   @Get('groups') list(@CurrentUserParam() me: CurrentUser) { return this.groups.list(me.id); }
@@ -49,7 +50,7 @@ export class GroupsController {
 
   // ---- feed and posts ----
   @Get('groups/:id/feed')
-  feed(@CurrentUserParam() me: CurrentUser, @Param('id', uuid()) id: string, @Query() query: unknown) { return this.posts.feed(me.id, id, parseBody(feedQuerySchema, query)); }
+  feed(@CurrentUserParam() me: CurrentUser, @Param('id', uuid()) id: string, @Query() query: unknown) { return this.feeds.feed(me.id, id, parseBody(feedQuerySchema, query)); }
 
   @Post('groups/:id/posts')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: POST_PHOTO_MAX_BYTES, files: 1 } }))
