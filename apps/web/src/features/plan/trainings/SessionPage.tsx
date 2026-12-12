@@ -10,6 +10,7 @@ import { useFinish, useLogSet, useSkip, useWorkoutDay, type WorkoutType } from '
 import { Demo, Thumb, type DemoOf } from './Demo';
 import { circuit, dayLabel, isoDay, lastTimeText, minutes, mmss, target } from './format';
 import { RestTimer, useRestTimer } from './RestTimer';
+import { useCheer } from '../quest/useRewards';
 
 type Ex = WorkoutDetail['exercises'][number];
 
@@ -75,7 +76,7 @@ function Hero({ w }: { w: WorkoutDetail }) {
 type Draft = Record<string, { reps: string; kg: string }>;
 
 function Gym({ w, onDemo }: { w: WorkoutDetail; onDemo: (e: DemoOf) => void }) {
-  const log = useLogSet(w.date, 'gym'), finish = useFinish(w.date, 'gym');
+  const log = useLogSet(w.date, 'gym'), finish = useFinish(w.date, 'gym'), cheer = useCheer();
   const timer = useRestTimer();
   const [draft, setDraft] = useState<Draft>({});
   const [extra, setExtra] = useState<Record<string, number>>({});
@@ -145,7 +146,7 @@ function Gym({ w, onDemo }: { w: WorkoutDetail; onDemo: (e: DemoOf) => void }) {
       {log.isError && <p role="alert" className="mt-3 text-sm text-warn">{errorText(log.error)}</p>}
       {can && (
         <div className="q-board mt-5 flex flex-wrap items-center gap-3">
-          <Button primary disabled={!done || finish.isPending} onClick={() => finish.mutate({ id: w.id!, input: {} })}>{w.status === 'done' ? 'Log the workout again' : 'Finish and log workout'}</Button>
+          <Button primary disabled={!done || finish.isPending} onClick={(e) => { const b = e.currentTarget; finish.mutate({ id: w.id!, input: {} }, { onSuccess: () => cheer(b, logged(w.date)) }); }}>{w.status === 'done' ? 'Log the workout again' : 'Finish and log workout'}</Button>
           <span className="text-sm text-muted">{done ? `${done} sets logged. What you log sets next session's loads.` : 'Tick at least one set to finish.'}</span>
         </div>
       )}
@@ -211,7 +212,7 @@ function ResultDialog({ r, gym, onClose }: { r: WorkoutResult | null; gym: boole
 // ---------- no-excuse ----------
 
 function NoExcuse({ w, onDemo }: { w: WorkoutDetail; onDemo: (e: DemoOf) => void }) {
-  const steps = circuit(w), finish = useFinish(w.date, 'no_excuse');
+  const steps = circuit(w), finish = useFinish(w.date, 'no_excuse'), cheer = useCheer();
   const [i, setI] = useState(0), [left, setLeft] = useState(steps[0]?.s ?? 0), [run, setRun] = useState(false), [over, setOver] = useState(false);
   const can = w.id !== null && w.status !== 'missed' && w.date <= isoDay();
   const step = steps[i]!, ex = w.exercises[step.kind === 'round' ? 0 : step.kind === 'rest' ? Math.min(step.k + 1, w.exercises.length - 1) : step.k]!;
@@ -262,8 +263,8 @@ function NoExcuse({ w, onDemo }: { w: WorkoutDetail; onDemo: (e: DemoOf) => void
         <div className="q-board mt-4">
           <b className="block text-sm font-semibold">{w.status === 'done' ? `Logged${w.feltEasy === null ? '' : w.feltEasy ? ': felt easy' : ': hard enough'}. Change your answer?` : 'How did it feel?'}</b>
           <div className="mt-3 flex flex-wrap gap-2">
-            <Button primary={!w.feltEasy} disabled={finish.isPending} onClick={() => finish.mutate({ id: w.id!, input: { easy: false } })}>Hard enough · same next time</Button>
-            <Button disabled={finish.isPending} onClick={() => finish.mutate({ id: w.id!, input: { easy: true } })}>Easy · +5 s next time</Button>
+            <Button primary={!w.feltEasy} disabled={finish.isPending} onClick={(e) => { const b = e.currentTarget; finish.mutate({ id: w.id!, input: { easy: false } }, { onSuccess: () => cheer(b, logged(w.date)) }); }}>Hard enough · same next time</Button>
+            <Button disabled={finish.isPending} onClick={(e) => { const b = e.currentTarget; finish.mutate({ id: w.id!, input: { easy: true } }, { onSuccess: () => cheer(b, logged(w.date)) }); }}>Easy · +5 s next time</Button>
           </div>
         </div>
       )}
@@ -292,3 +293,5 @@ function NoExcuse({ w, onDemo }: { w: WorkoutDetail; onDemo: (e: DemoOf) => void
     </>
   );
 }
+
+const logged = (date: string) => (date === isoDay() ? "Workout logged · in Today's quests" : 'Workout logged');

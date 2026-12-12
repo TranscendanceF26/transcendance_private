@@ -8,6 +8,7 @@ import { errorText } from '../api';
 import { addDays, dayLabel, isoDay } from '../trainings/format';
 import { useMarkMeal, useMeal, useRate, useSwap } from './api';
 import { kcal, qty, SLOT_LABEL, stepParts } from './format';
+import { useCheer } from '../quest/useRewards';
 
 const SLOTS = ['breakfast', 'lunch', 'dinner'] as const;
 const SWAP_LABEL: Record<string, string> = { protein: 'Protein', carb: 'Carbs', veg: 'Vegetables', fruit: 'Fruit', topping: 'Topping' };
@@ -110,7 +111,7 @@ function Swaps({ m }: { m: MealDetail }) {
 }
 
 function AfterMeal({ m }: { m: MealDetail }) {
-  const mark = useMarkMeal(), rate = useRate();
+  const mark = useMarkMeal(), rate = useRate(), cheer = useCheer();
   const [why, setWhy] = useState(false);
   const can = m.date <= isoDay();
   const soon = m.date === addDays(isoDay(), 1) ? 'tomorrow' : dayLabel(m.date);
@@ -124,7 +125,7 @@ function AfterMeal({ m }: { m: MealDetail }) {
               ? <p className="mt-2"><span className="q-state good">✓ Cooked</span> <span className="q-sub">Logged in Today's quests.</span></p>
               : <p className="mt-2 text-sm">{m.eaten === false ? `Skipped${m.note ? `: ${m.note}` : ''}` : 'Not marked yet.'}</p>}
             <div className="mt-3 flex flex-wrap gap-2">
-              {!m.eaten && <button type="button" className="q-btn q-primary" id="cook-toggle" disabled={mark.isPending} onClick={() => mark.mutate({ date: m.date, slot: m.slot, eaten: true })}>I cooked it</button>}
+              {!m.eaten && <button type="button" className="q-btn q-primary" id="cook-toggle" disabled={mark.isPending} onClick={(e) => { const b = e.currentTarget; mark.mutate({ date: m.date, slot: m.slot, eaten: true }, { onSuccess: () => cheer(b, m.date === isoDay() ? "Cooked · logged in Today's quests" : 'Cooked · logged') }); }}>I cooked it</button>}
               <button type="button" className="q-btn" aria-expanded={why} disabled={mark.isPending} onClick={() => setWhy(!why)}>Skipped</button>
             </div>
             {why && (

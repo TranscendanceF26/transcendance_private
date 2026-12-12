@@ -681,3 +681,4 @@ dialog.q-coach .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;c
 .q-coach .chips .q-btn:disabled{opacity:.45}
 @media(max-width:740px){dialog.q-coach{inset:auto 0 0 0;width:100%;border-left:0;border-top:2px solid #dab278}}
 @media(prefers-reduced-motion:reduce){#quest-coach{animation:none}}
+.g-pop{animation:g-pop .5s cubic-bezier(.2,1.4,.4,1)}
