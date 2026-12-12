@@ -106,13 +106,3 @@ export function parseKg(s: string): number | null {
   const v = Number(s.trim().replace(',', '.'));
   return s.trim() && Number.isFinite(v) && v >= 30 && v <= 300 ? Math.round(v * 10) / 10 : null;
 }
-
-/** A decision's reason without calorie numbers, for users who asked not to see them (eating-disorder answer). */
-export const withoutNumbers = (reason: string) =>
-  reason
-    .replace(/\s*\(carbs [^)]*\)/g, '')
-    .replace(/\+200 kcal/g, 'a little more food')
-    .replace(/−200 kcal/g, 'a little less food')
-    .replace(/ (at|starts at) \d[\d,]* kcal/g, (_, w: string) => (w === 'at' ? '' : ' starts'))
-    .replace(/\s*\(?\d[\d,]* kcal\)?/g, '')
-    .replace(/\s+([.:,])/g, '$1');

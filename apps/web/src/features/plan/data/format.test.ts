@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { journeyTiles, parseKg, parseSteps, signed, span, withoutNumbers } from './format';
+import { journeyTiles, parseKg, parseSteps, signed, span } from './format';
 
 const path = [
   { phase: 'pre_prep', title: 'Pre-prep', text: '' },
@@ -60,11 +60,3 @@ describe('inputs and numbers', () => {
   });
 });
 
-describe('withoutNumbers', () => {
-  it('takes the calories out of a reason and keeps the sense', () => {
-    expect(withoutNumbers('Weight flat (0 kg/week) in pre-prep. Looking for your highest maintenance: +200 kcal (carbs +50 g).'))
-      .toBe('Weight flat (0 kg/week) in pre-prep. Looking for your highest maintenance: a little more food.');
-    expect(withoutNumbers('Weight going up. Maintenance found at 2250 kcal: Step Zero starts at 2250 kcal.')).toBe('Weight going up. Maintenance found: Step Zero starts.');
-    expect(withoutNumbers('Not applied: it would go under your safe minimum (1500 kcal).')).toBe('Not applied: it would go under your safe minimum.');
-  });
-});
