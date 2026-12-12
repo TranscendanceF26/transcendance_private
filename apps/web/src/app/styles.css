@@ -1,26 +1,40 @@
-/* Owned by platform. Design tokens from docs/product.md §2b; plan's ui/ components build on them. */
+/* Owned by platform. Design tokens (Quest Mode, the designer's pack TOKENS.md); plan's ui/ components build on them. */
 @import 'tailwindcss';
 
 @theme {
-  --color-ground: #0b0b0b;
-  --color-surface: #151515;
-  --color-surface-2: #1e1e1e;
-  --color-surface-3: #2a2a2a;
-  --color-ink: #f3f3f1;
-  --color-muted: #9a9a96;
-  --color-paper: #ecebe8;
-  --color-line: rgb(243 243 241 / 0.14);
-  --color-warn: #ff6b5b; /* errors, a thumbs-down, a miss */
+  --color-ground: #140f17;
+  --color-surface: #22141c;
+  --color-surface-2: #34242b;
+  --color-surface-3: #3a252d;
+  --color-ink: #fff1dc;
+  --color-muted: #e0c3ae;
+  --color-paper: #ffc185; /* primary surfaces are amber; text on them uses --color-accent-ink */
+  --color-line: #985e48;
+  --color-warn: #ff8f7a; /* errors, a thumbs-down, a miss */
+  --color-accent: #ffc185;
+  --color-accent-ink: #2b1721;
+  --color-accent-hover: #ffdbaf;
+  --color-kicker: #ffc487;
+  --color-good: #d4f5c6;
+  --color-good-bg: #293522;
+  --color-good-line: #647e4d;
   --font-sans: 'Inter', system-ui, sans-serif;
   --font-display: 'Archivo', 'Arial Black', sans-serif;
+  --font-pixel: 'Press Start 2P', monospace;
   --radius-*: initial; /* square corners everywhere */
 }
+
+/* The sticky header's height: the Quest Mode scenes stick right under it. */
+:root { --shell-h: 64px; }
+
+@font-face { font-family: 'Press Start 2P'; src: url('/quest/fonts/PressStart2P-Regular.ttf') format('truetype'); font-display: swap; }
 
 @layer base {
   html { color-scheme: dark; }
   body { @apply bg-ground text-ink font-sans font-light antialiased; }
-  :focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+  :focus-visible { outline: 2px solid #ffda9b; outline-offset: 3px; }
 }
 
 @utility display { font-family: var(--font-display); font-weight: 900; font-stretch: 125%; text-transform: uppercase; letter-spacing: -0.01em; }
-@utility label { font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-muted); }
+@utility label { font: 9px/1.8 var(--font-pixel); text-transform: uppercase; letter-spacing: 0.025em; color: var(--color-kicker); }
+@utility pixel { font-family: var(--font-pixel); -webkit-font-smoothing: none; }
