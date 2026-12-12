@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '../../../ui/Button';
-import { Avatar } from './../friends/Avatar';
+import { Avatar } from '../Avatar';
 import { listFriends } from './../friends/friends-api';
 import { createGroup } from './groups-api';
 import { validateGroupMembers, validateGroupName } from './groups-logic';

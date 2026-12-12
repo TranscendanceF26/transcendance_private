@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { buildPostForm, mealChoices, timeAgo, validateGroupMembers, validateGroupName, validatePost, validatePostPhoto, workoutAttachment } from './groups-logic';
+import {
+  buildPostForm, dayLine, formatSteps, mealChoices, mealsText, reactionCount,
+  stepsPercent, timeAgo, validateGroupMembers, validateGroupName, validatePost,
+  validatePostPhoto, workoutAttachment
+} from './groups-logic';
 
 describe('group form', () => {
   it('names: 2 to 30 characters, trimmed, prototype wording', () => {
@@ -83,4 +87,38 @@ describe('timeAgo', () => {
     expect(timeAgo(at(2 * 86400), now)).toBe('2 d ago');
   });
   it('never shows a negative time', () => expect(timeAgo(at(-30), now)).toBe('just now'));
+});
+
+describe('Today board helpers', () => {
+  it('formats steps', () => {
+    expect(formatSteps(8200)).toBe('8.2k');
+    expect(formatSteps(13200)).toBe('13.2k');
+    expect(formatSteps(950)).toBe('950');
+  });
+  it('computes the bar width between 0 and 100', () => {
+    expect(stepsPercent(5000, 10000)).toBe(50);
+    expect(stepsPercent(15000, 10000)).toBe(100);
+    expect(stepsPercent(null, 10000)).toBe(0);
+    expect(stepsPercent(5000, null)).toBe(0);
+    expect(stepsPercent(5000, 0)).toBe(0);
+  });
+  const day = { workout: { name: 'Lower 2', done: true }, steps: 1, stepsTarget: 2, stepsHit: false, meals: null, streakDays: 4 };
+  it('writes the line under a name', () => {
+    expect(dayLine({ you: false, shares: true, day })).toBe('✓ Lower 2 · 4-day streak');
+    expect(dayLine({ you: false, shares: true, day: { ...day, workout: { name: 'Push', done: false } } })).toBe('Push · 4-day streak');
+    expect(dayLine({ you: true, shares: false, day: { ...day, workout: null, streakDays: 0 } })).toBe('Rest day');
+  });
+  it('says nothing about a workout that a non-sharer did not do (no "rest day" guess)', () => {
+    expect(dayLine({ you: false, shares: false, day: { ...day, workout: null } })).toBe('4-day streak');
+  });
+  it('says "No data yet" without data', () => expect(dayLine({ you: false, shares: true, day: null })).toBe('No data yet'));
+  it('writes meals as followed/planned, or a dash', () => {
+    expect(mealsText({ meals: { followed: 2, planned: 3 } })).toBe('2/3');
+    expect(mealsText({ meals: null })).toBe('–');
+    expect(mealsText(null)).toBe('–');
+  });
+  it('counts cheers and nudges', () => {
+    expect(reactionCount(1, false)).toBe('1 cheer');
+    expect(reactionCount(3, true)).toBe('3 nudges');
+  });
 });
