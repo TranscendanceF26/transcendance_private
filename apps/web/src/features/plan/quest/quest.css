@@ -698,3 +698,13 @@ main:has(>.quest-world,>.q-room)+footer a:hover{color:#fff1da}
 .q-kicker{text-transform:uppercase}
 /* Boards in a grid never grow wider than their column (a long address or a wide table scrolls inside instead). */
 .q-room-wrap .grid>*{min-width:0}
+/* My data's analytics under the World map (Journey, Over time, Decisions): panels inside a board, pixel sub-titles, amber marks. */
+.q-panel{background:#1a0f1780;border:1px solid #865f4e;padding:14px;color:var(--q-ink)}
+.q-panel-h{font:11px/1.6 'Press Start 2P',monospace;color:#ffd8a8;letter-spacing:0;margin:0}
+.q-board .q-panel p,.q-journey p{color:var(--q-muted)}
+.q-legend{color:#ebc9b0}
+.q-pill-on{background:#633624;border-color:#ffbd7f;color:#fff1da}
+.q-field-label{display:block;font-size:12px;color:#ebc9b0}
+.q-date{display:block;min-height:39px;border:1px solid #a77558;background:#1a0f17;color:#fff1da;padding:0 8px;font-size:14px;color-scheme:dark}
+.q-tile-t{font:9px/1.6 'Press Start 2P',monospace;color:#fff1dc}
+.q-journey .label{display:block;color:var(--q-light);font:9px/1.8 'Press Start 2P',monospace;text-transform:uppercase}
