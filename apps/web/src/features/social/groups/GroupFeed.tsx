@@ -22,9 +22,10 @@ export function GroupFeed({ groupId, groupName, meId, canModerate, filter, onFil
   const posts = filter === 'event' ? [] : (feed.data?.pages.flatMap((p) => p.items) ?? []);
 
   return (
-    <section className="mt-3 border border-line bg-surface p-5" aria-labelledby="gf-title">
+    <section className="q-board mt-5" aria-labelledby="gf-title">
+      <span className="q-kicker">Activity · {groupName}</span>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <h2 id="gf-title" className="display text-xl">{author ? (author === meId ? 'Your posts' : `${authorName}'s posts`) : groupName}</h2>
+        <h2 id="gf-title">{author ? (author === meId ? 'Your posts' : `${authorName}'s posts`) : 'Around the fire'}</h2>
         <div role="group" aria-label="Show" className="flex gap-1">
           {FILTERS.map((f) => <Button key={f.key} className="min-h-10 px-3 text-xs" primary={filter === f.key} aria-pressed={filter === f.key} onClick={() => onFilter(f.key)}>{f.label}</Button>)}
         </div>

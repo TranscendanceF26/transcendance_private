@@ -1,10 +1,10 @@
 // Owned by platform. "Use with Claude" (prototype #v-claude): add the Stepzero connector (MCP server at /mcp) to the
 // Claude app, Claude Code or another client, sign in once with OAuth, then ask. Lists and disconnects connected apps.
+// In Quest Mode (Fable's reference): the signal outpost of the current world, each part a board.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Button } from '../../ui/Button';
-import { Card } from '../../ui/Card';
-import { PageTitle } from '../../ui/PageTitle';
+import { QuestRoom } from '../../ui/QuestRoom';
 import { TabPanel, Tabs } from '../../ui/Tabs';
 import { claudeCodeCommand, clientConfig, connectorUrl, disconnect, isLocal, listConnections, status } from './claude/connector';
 
@@ -76,11 +76,11 @@ export function ClaudePage({ origin = typeof window === 'undefined' ? '' : windo
   const [client, setClient] = useState<Client>('app');
   const url = connectorUrl(origin);
   return (
-    <>
-      <PageTitle title="Use Stepzero in Claude" word="Claude" />
-      <div className="grid gap-3 lg:grid-cols-2">
-        <Card>
-          <h2 className="display text-xl">Add the connector</h2>
+    <QuestRoom place="Signal outpost" title="Use with Claude" tag="Bring your Stepzero plan into a separate Claude conversation.">
+      <div className="grid gap-5 lg:grid-cols-2">
+        <section className="q-board">
+          <span className="q-kicker">Connector</span>
+          <h2>Add Stepzero</h2>
           <p className="mt-2 text-sm text-muted">Ask Claude for your workout, tonight&apos;s recipe or your progress. It reads your plan and logs, and every change it proposes is checked by Stepzero before it is saved.</p>
           <div className="mt-4">
             <Tabs id="claude-client" label="Your Claude client" tabs={CLIENTS} value={client} onChange={setClient} />
@@ -104,18 +104,20 @@ export function ClaudePage({ origin = typeof window === 'undefined' ? '' : windo
               <CopyRow text={clientConfig(url)} block />
             </TabPanel>
           </div>
-        </Card>
-        <Card>
-          <h2 className="display text-xl">Then just ask</h2>
+        </section>
+        <section className="q-board">
+          <span className="q-kicker">Try the flow</span>
+          <h2>Ask about your plan</h2>
           <ul className="mt-3 space-y-2">
-            {ASKS.map((a) => <li key={a} className="border border-line p-3 text-sm">{a}</li>)}
+            {ASKS.map((a) => <li key={a} className="border border-[#a77558] bg-[#3d272c] px-3 py-2.5 text-sm font-semibold">{a}</li>)}
           </ul>
           <h3 className="mt-6 text-xs font-bold uppercase tracking-wide text-muted">Connected apps</h3>
           <div className="mt-2"><Connections /></div>
-        </Card>
+        </section>
       </div>
-      <Card className="mt-3">
-        <h2 className="display text-xl">Who does what</h2>
+      <section className="q-board mt-5">
+        <span className="q-kicker">Cost model</span>
+        <h2>Who does what</h2>
         <p className="mt-2 text-sm text-muted">The maths runs in Stepzero for free. Anything that needs judgement runs in your Claude, on your subscription.</p>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[560px] text-left text-sm">
@@ -130,7 +132,7 @@ export function ClaudePage({ origin = typeof window === 'undefined' ? '' : windo
           </table>
         </div>
         <p className="mt-3 text-sm text-muted">Claude decides what to change. Stepzero checks every number before saving: never under your safe calorie minimum, never an exercise that loads an injured area.</p>
-      </Card>
-    </>
+      </section>
+    </QuestRoom>
   );
 }
