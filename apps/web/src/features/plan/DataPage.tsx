@@ -1,5 +1,5 @@
 // Owned by plan. My data (Quest Mode): the world of the open phase, Today's quests (the two daily logs live there, once), the
-// world map, then "Over time" in the same skin: weight, calories and steps over a date range, with Export CSV.
+// world map, then "Over time" in the same skin: weight, calories and steps over a date range.
 import { useCallback, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router';
 import { useOnline } from '../../pwa/OfflineBanner';

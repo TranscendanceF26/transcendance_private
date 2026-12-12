@@ -1,14 +1,13 @@
-// Owned by plan. "Over time", the analytics board of My data under the World map, in Quest Mode: a date range (presets),
-// Export CSV, and the weight, calories and steps charts.
-import { useState, type ReactNode } from 'react';
-import { errorText } from '../api';
+// Owned by plan. "Over time", the analytics board of My data under the World map, in Quest Mode: a date range (presets)
+// and the weight, calories and steps charts.
+import type { ReactNode } from 'react';
 import type { Progress } from '@stepzero/contracts';
 import { Button } from '../../../ui/controls';
 import { Chart, Key, type Band } from './Chart';
-import { downloadCsv, type Range } from './api';
+import type { Range } from './api';
 import { fmt, phaseInfo, RANGES, shortDate } from './format';
 
-/** The "Over time" board: kicker with the range, the toolbar, then the charts (or the table). */
+/** The "Over time" board: kicker with the range, the toolbar, the date presets, then the charts. */
 export function Stats({ p, days, range, loading, error, onPreset }: {
   p: Progress; days: number; range: Range; loading: boolean; error: string | null; onPreset: (d: number) => void;
 }) {
@@ -16,25 +15,12 @@ export function Stats({ p, days, range, loading, error, onPreset }: {
     <section className="q-board q-stats mt-5" aria-labelledby="stats-h">
       <span className="q-kicker" aria-live="polite">The logbook · {shortDate(range.from)} to {shortDate(range.to)}{loading ? ' · updating…' : ''}</span>
       <h2 id="stats-h">Over time</h2>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div role="group" aria-label="Date range" className="flex flex-wrap gap-1">
-          {RANGES.map((r) => <Button key={r.value} primary={days === r.value} aria-pressed={days === r.value} onClick={() => onPreset(r.value)}>{r.title}</Button>)}
-        </div>
-        <ExportButton range={range} />
+      <div role="group" aria-label="Date range" className="flex flex-wrap gap-1">
+        {RANGES.map((r) => <Button key={r.value} primary={days === r.value} aria-pressed={days === r.value} onClick={() => onPreset(r.value)}>{r.title}</Button>)}
       </div>
       {error && <p role="alert" className="q-error mt-3">{error}</p>}
       <Charts p={p} />
     </section>
-  );
-}
-
-function ExportButton({ range }: { range: Range }) {
-  const [err, setErr] = useState('');
-  return (
-    <>
-      {err && <p role="alert" className="q-error text-sm">{err}</p>}
-      <Button onClick={() => { setErr(''); downloadCsv(range).catch((e) => setErr(errorText(e))); }}>Export CSV</Button>
-    </>
   );
 }
 
