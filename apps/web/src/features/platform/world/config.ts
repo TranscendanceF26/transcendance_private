@@ -1,0 +1,54 @@
+// Owned by platform. A world as DATA: units, route, anchors, ground, art, weather, light. The stage (stage.ts) reads
+// only this, so a world is a config, not an engine. Version it like the brief's scene.json.
+//
+// Coordinate system: metres, +Y up, the athlete walks towards −Z. Ground height comes from `height()` and nowhere else:
+// the terrain mesh, the athlete's feet, the props and the debug view all sample the same function.
+
+export interface Pillar { name: string; x: number; z: number; w: number; h: number; d: number; cap?: boolean; rot?: number }
+/** A painted, flat ruin standing on the ground (transparent PNG). `size` is its width in metres; `base` px sit below the ground line. */
+export interface Flat { name: string; file: string; x: number; z: number; size: number; px: [number, number]; base?: number; rot?: number }
+export interface Ridge { name: string; file: string; z: number; top: number; tileW: number; tiles: number; show: number; order: number }
+export interface Band { name: string; file: string; z: number; y: number; w: number; h: number; rep: number; opacity: number; speed: number; order: number; color?: string;
+  /** Fades as the camera reaches it (a bank the trail walks through). */ near?: boolean; /** Glows (embers). */ additive?: boolean; /** Not drawn in Lite. */ lite?: boolean }
+
+export interface WorldConfig {
+  id: string; version: number;
+  /** Folder of this world's art under public/. A file starting with "/" is taken as is. */
+  art: string;
+  /** Route centreline control points [x, z], near → far. The stage smooths them and measures arc length. */
+  route: [number, number][];
+  /** Half width of the walkable ribbon around the centreline. */
+  halfWidth: number;
+  /** Named stops along the route, as a fraction of its length. The last one is where the athlete settles. */
+  anchors: { name: string; at: number }[];
+  /** The one ground function of the world. `d` is the distance to the route centreline. */
+  height(x: number, z: number, d: number): number;
+  terrain: { map: string; path: [string, string]; land: [string, string]; far: string; farFrom: number; /** Self-lit share of the ground texture (a dark tile under a dark sky). */ glow?: number };
+  stone: { map: string; cap: string };
+  sky: { file: string; w: number; h: number; x: number; y: number } | { gradient: [number, string][] };
+  ridges: Ridge[];
+  bands: Band[];
+  pillars: Pillar[];
+  flats: Flat[];
+  /** The flat ruin the trail goes through: the camera ducks to look through it. */
+  gate?: string;
+  /** Basalt-like columns scattered off the trail (one instanced mesh). */
+  columns?: { count: number; seed: number; above: number; /** Kept clear around the trail (m). */ clear: number; /** Tallest column (m). */ tall: number };
+  /** A flat, glowing, scrolling surface (lava) at height y. */
+  lava?: { y: number; map: string; speed: [number, number] };
+  /** Steps climbing away from the end of the route. */
+  stairs?: { count: number; rise: number; run: number; width: number };
+  banner?: { file: string; x: number; y: number; z: number };
+  cairn: { x: number; z: number };
+  tufts: { grass: string[]; reeds: string[]; grassEach: number; reedEach: number };
+  rocks: { count: number; color: string };
+  light: { sky: string; ground: string; hemi: number; sun: string; sunPower: number; sunFrom: [number, number, number]; fill: string; fillPower: number; athlete: string };
+  wind: number;
+  fog: { color: string; near: number; far: number };
+  /** What the athlete does when it has stopped: stand (idle), or sets of push-ups. */
+  rest: 'stand' | 'pushups';
+  /** The still: the whole experience without motion, and the placeholder while the live scene loads. */
+  poster: string;
+}
+
+export const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };

@@ -23,9 +23,10 @@ export interface World {
 }
 
 export const WORLDS: Record<WorldId, World> = {
-  preprep: { id: 'preprep', n: 'Pre-prep', idx: 1, title: 'PRE-PREP', tag: 'Find your footing before the climb.', w: 580, h: 326,
-    path: [[300, 322, 1.1], [262, 300, 1.06], [222, 276, 1.02], [190, 258, 0.98], [200, 246, 0.95], [250, 238, 0.9], [320, 232, 0.85], [390, 222, 0.78], [440, 200, 0.7]], stairs: [[440, 200, 0.7], [470, 185, 0.66], [500, 172, 0.62]],
-    ambient: { mist: { y0: 150, y1: 326, a: 0.5 }, glow: [[412, 92, 70, 'rgba(255,220,170,.18)']] }, haze: 'rgba(90,100,130,.18)' },
+  // The golden Pre-prep (art pack v3). The 2D scene below is the fallback of the live world (features/platform/world).
+  preprep: { id: 'preprep', n: 'Pre-prep', idx: 1, title: 'PRE-PREP', tag: 'Find your footing before the climb.', w: 1024, h: 576,
+    path: [[400, 572, 1.1], [520, 535, 1.04], [640, 505, 0.98], [760, 480, 0.92], [860, 462, 0.86], [940, 450, 0.8]], stairs: [[940, 450, 0.8], [985, 444, 0.76], [1020, 440, 0.72]],
+    ambient: { mist: { y0: 300, y1: 576, a: 0.4 }, glow: [[145, 103, 90, 'rgba(255,220,170,.22)']] }, haze: 'rgba(120,90,80,.12)' },
   grind: { id: 'grind', n: 'The Grind', idx: 2, title: 'THE GRIND', tag: 'Through the fire, one day at a time.', w: 1024, h: 633,
     path: [[482, 618, 1.14], [525, 565, 1.1], [585, 505, 1.06], [598, 462, 1.03], [560, 425, 1.0], [500, 392, 0.98], [430, 365, 0.96], [372, 332, 0.94], [352, 308, 0.93], [400, 295, 0.9], [465, 282, 0.87], [540, 262, 0.83], [610, 248, 0.79], [650, 225, 0.76], [625, 195, 0.73], [600, 172, 0.71], [640, 156, 0.69], [700, 146, 0.66], [740, 128, 0.63]],
     stairs: [[740, 128, 0.63], [765, 105, 0.6], [790, 82, 0.57], [812, 66, 0.55]],
@@ -59,5 +60,6 @@ export const worldOf = (phase: string | null | undefined): WorldId => (phase && 
 export const worldArt = (id: WorldId) => `/quest/worlds/${id}.webp`;
 export const worldPreview = (id: WorldId) => `/quest/worlds/${id}-preview.webp`;
 export const LAVA_MASK = '/quest/worlds/grind-lava-mask.png';
-export const SPRITE = { src: '/quest/athlete/athlete-sheet.png', fw: 32, fh: 48, foot: 44,
+// foot: the sheet's feet are on the frame's last row (row 47), so the ground line is y = 48 (44 drew the athlete 4 px into the ground).
+export const SPRITE = { src: '/quest/athlete/athlete-sheet.png', fw: 32, fh: 48, foot: 48,
   anim: { walk: [0, 1, 2, 3, 4, 5, 6, 7], idle: [8, 9, 10, 11, 12, 13, 14, 15], cheer: [16, 17], walk_strong: [18, 19, 20, 21, 22, 23, 24, 25], cheer_strong: [26, 27], squat: [28, 29, 30, 31, 32, 33, 34, 35] } };

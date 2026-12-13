@@ -19,6 +19,8 @@ export interface SceneOptions {
   headerPx?: number;
   /** walk_strong / cheer_strong (from the second lean bulk on). */
   strong?: boolean;
+  /** Called when the eased scroll progress (0 → 1) changes: what a live world follows. */
+  onProgress?: (p: number) => void;
 }
 export interface Scene {
   setWorld(id: WorldId): void; setStrong(on: boolean): void;
@@ -27,6 +29,8 @@ export interface Scene {
   /** The warm light over the scene (.g-light). */
   light(on: boolean): void;
   layout(): void; destroy(): void;
+  /** Muted: a live world draws the scene instead. The 2D layers stop drawing; the scroll choreography (hero, trail, arrival) goes on. */
+  mute(on: boolean): void;
   /** Scroll progress 0 → 1 (1 = arrived at the foot of the stairs). */
   progress(): number;
 }
@@ -50,7 +54,7 @@ const mobile = () => innerWidth <= 740;
 export function createScene(els: SceneEls, opts: SceneOptions): Scene {
   const reduce = opts.reduce, header = opts.headerPx ?? 64, SP = opts.sprite;
   let WD: World = WORLDS[opts.world], PATH = WD.path, PL = arc(PATH), PLEN = PL[PL.length - 1]!, LAVA = WD.ambient.embers ?? [];
-  let strong = !!opts.strong, alive = true;
+  let strong = !!opts.strong, alive = true, muted = false;
   const sheet = new Image(); sheet.src = SP.src;
   const mask = new Image(); mask.src = opts.lavaMask;
   const ctx = els.canvas.getContext('2d')!;
@@ -201,10 +205,13 @@ export function createScene(els: SceneEls, opts: SceneOptions): Scene {
   function draw(dt: number, now = performance.now()) {
     if (!S.W) return;
     if (!reduce) { const k = 1 - Math.exp(-dt / 70); S.p += (S.pT - S.p) * k; if (Math.abs(S.pT - S.p) < 0.0004) S.p = S.pT; } else S.p = 1;
-    S.cam = camera(S.p); applyCamera(S.cam);
-    ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0); ctx.clearRect(0, 0, S.W, S.H);
-    if (!reduce) particles(dt, now);
-    if (sheet.complete && sheet.naturalWidth) athlete(dt, now);
+    if (!muted) {
+      S.cam = camera(S.p); applyCamera(S.cam);
+      ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0); ctx.clearRect(0, 0, S.W, S.H);
+      if (!reduce) particles(dt, now);
+      if (sheet.complete && sheet.naturalWidth) athlete(dt, now);
+    }
+    if (S.p !== S.pShown) opts.onProgress?.(S.p);
     S.pShown = S.p;
     const fade = 1 - ss(0.08, 0.5, S.p);
     els.hero.style.opacity = fade.toFixed(3); els.hero.classList.toggle('g-gone', fade < 0.03 && !reduce);
@@ -234,6 +241,7 @@ export function createScene(els: SceneEls, opts: SceneOptions): Scene {
     },
     light: (on) => els.light.classList.toggle('on', on),
     layout, progress: () => S.p,
+    mute: (on) => { muted = on; S.embers = []; S.mist = []; if (on) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, els.canvas.width, els.canvas.height); } else { S.pShown = -1; draw(0); } },
     destroy: () => {
       alive = false; S.run = false; cancelAnimationFrame(S.raf);
       ro.disconnect(); io.disconnect(); io2.disconnect();
