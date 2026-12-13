@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { Progress } from '@stepzero/contracts';
 import { useModal } from '../../../ui/useModal';
+import { GoalStrip } from './CheckIns';
 import { livedLine, routeTiles, tileSub, type RouteTile } from './quests';
 import { WORLDS, worldOf, worldPreview, type WorldId } from './worlds';
 
@@ -29,6 +30,7 @@ export function QuestRoute({ p, today }: { p: Progress; today: string }) {
           </button>
         ))}
       </div>
+      <GoalStrip p={p} />
       <Preview tile={sel} week={week} today={today} onClose={() => setSel(null)} />
     </section>
   );
