@@ -62,7 +62,7 @@ export function ApiKeys() {
         <ul className="mt-4 divide-y divide-line border border-line">
           {keys.data.map((k) => (
             <li key={k.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 p-3 text-sm">
-              <b className="min-w-0 flex-1 break-words">{k.name}</b>
+              <b className="min-w-32 flex-1 break-words">{k.name}</b>
               <code className="text-muted">{k.prefix}…</code>
               <span className="text-muted">Created {day(k.createdAt)}, last used {day(k.lastUsedAt)}</span>
               <Button disabled={revoke.isPending} className="border-warn text-warn" aria-label={`Revoke the key ${k.name}`} onClick={() => revoke.mutate(k.id)}>Revoke</Button>
