@@ -4,7 +4,9 @@
 // data and writes nothing. It is drawn small and scaled up with nearest sampling, which is what keeps the 16-bit look.
 import * as THREE from 'three';
 import { heightAt, type WorldConfig } from './preprep';
-import { bandTexture, bannerTexture, glowTexture, groundTexture, ridgeTexture, rng, shadowTexture, skyTexture, stoneTexture, tuftTexture } from './textures';
+import { bandTexture, pixelImage, rng, shadowTexture } from './textures';
+
+const ART = '/world-lab/preprep/', ATH = '/world-lab/athlete/';
 
 export type StageMode = 'full' | 'lite';
 export interface StageStats { frameMsP95: number; drawCalls: number; triangles: number; internal: string; s: number; length: number; grounded: boolean; anchor: string; running: boolean }
@@ -57,22 +59,24 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   };
 
   // ---------- light: one low warm sun behind the ridges, cool sky fill ----------
-  scene.add(new THREE.HemisphereLight('#c2caf0', '#544c66', 1.7));
+  scene.add(new THREE.HemisphereLight('#e6dcdc', '#6a6068', 2.3));
   const fill = new THREE.DirectionalLight('#b9c0e6', 0.9); fill.position.set(14, 22, 40); scene.add(fill); // soft sky bounce on the faces we look at
-  const sun = new THREE.DirectionalLight('#ffd0a0', 1.5); sun.position.set(-40, 14, -90); scene.add(sun);
+  const sun = new THREE.DirectionalLight('#ffbf78', 2.0); sun.position.set(-70, 16, -90); scene.add(sun);
   const lamp = new THREE.PointLight('#ffb060', 0, 11, 1.6); scene.add(lamp);
 
   // ---------- far: sky, ridges, clouds (each on its own depth) ----------
   const basic = (map: THREE.Texture, o: Partial<THREE.MeshBasicMaterialParameters> = {}) => keep(new THREE.MeshBasicMaterial({ map: keep(map), fog: false, ...o }));
   const plane = (w: number, h: number) => keep(new THREE.PlaneGeometry(w, h));
-  const sky = new THREE.Mesh(plane(620, 210), basic(skyTexture(), { depthWrite: false })); sky.position.set(0, 44, -200); sky.renderOrder = -20; add('sky', sky);
-  const ridge = (name: string, z: number, y: number, w: number, h: number, seed: number, o: Parameters<typeof ridgeTexture>[1], rep: number, order: number) => {
-    const t = ridgeTexture(seed, o); t.repeat.x = rep;
-    const m = new THREE.Mesh(plane(w, h), basic(t, { transparent: true, alphaTest: 0.5 })); m.position.set(0, y, z); m.renderOrder = order; return add(name, m);
+  // The sky plate is stretched 3:1 as its registration asks (that is what makes the sun round), and shifted so the sun sits low on the left.
+  const sky = new THREE.Mesh(plane(900, 300), basic(pixelImage(`${ART}sky-clean-256.png`, kick), { depthWrite: false })); sky.position.set(200, -3, -300); sky.renderOrder = -20; add('sky', sky);
+  /** A ridge strip from the art pack (512×128, tiles in X). `show` keeps only the top of the strip: below the crest the far strips are a repaint. */
+  const ridge = (name: string, file: string, z: number, top: number, tileW: number, tiles: number, show: number, order: number) => {
+    const t = pixelImage(`${ART}${file}`, kick, 'x'); t.repeat.set(tiles, show); t.offset.y = 1 - show;
+    const h = tileW / 4 * show, m = new THREE.Mesh(plane(tileW * tiles, h), basic(t, { transparent: true, alphaTest: 0.5 })); m.position.set(0, top - h / 2, z); m.renderOrder = order; return add(name, m);
   };
-  ridge('ridge-snow', -175, 8, 520, 46, 21, { base: '#5e6796', shade: '#4a5384', snow: '#e9ecfb', peak: 0.95 }, 1.6, -18);
-  ridge('ridge-mid', -130, 0, 420, 26, 34, { base: '#56608c', shade: '#464f7a', peak: 0.7, rough: 0.9 }, 2, -14);
-  ridge('ridge-castle', -92, -4, 300, 18, 55, { base: '#434a70', shade: '#373d60', castle: true, peak: 0.55, rough: 0.85 }, 1, -10);
+  ridge('ridge-snow', 'ridge-far-snow-512x128.png', -270, 66, 420, 2, 0.5, -18);
+  ridge('ridge-mid', 'ridge-middle-pines-512x128.png', -205, 38, 330, 2, 0.6, -14);
+  ridge('ridge-castle', 'ridge-near-castle-aqueduct-512x128.png', -150, 33, 250, 1, 1, -10);
   const bands: { mesh: THREE.Mesh; tex: THREE.Texture; speed: number; base: number; z: number; near?: boolean }[] = [];
   const band = (name: string, url: string, z: number, y: number, w: number, h: number, rep: number, opacity: number, speed: number, order: number, color = '#ffffff', near = false) => {
     const tex = bandTexture(url, kick); tex.repeat.x = rep;
@@ -80,19 +84,19 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     const mesh = new THREE.Mesh(plane(w, h), mat); mesh.position.set(0, y, z); mesh.renderOrder = order;
     bands.push({ mesh, tex, speed, base: opacity, z, near }); return add(name, mesh);
   };
-  band('clouds-far', '/world-lab/preprep/far-clouds.png', -150, 13, 560, 40, 2, 0.6, 0.004, -16, '#f3dccf'); // behind the mid ridge, in front of the snow peaks
-  band('clouds-mid', '/world-lab/preprep/far-clouds.png', -108, 1, 420, 30, 2.5, 0.55, 0.008, -12, '#dfe3f6'); // behind the castle ridge, in front of the mid ridge
-  band('valley-mist', '/world-lab/preprep/near-mist.png', -46, -5.5, 260, 20, 3, 0.75, 0.016, -6, '#e6e9f7');
-  band('valley-mist-2', '/world-lab/preprep/far-clouds.png', -30, -7.2, 200, 12, 2.5, 0.6, 0.024, -5, '#d9deef');
-  band('near-mist', '/world-lab/preprep/near-mist.png', -4.6, 1.2, 46, 5.2, 1.6, 0.4, 0.05, 5, '#eef0fb', true); // crosses BETWEEN the mid pillar and the arch
+  band('clouds-far', `${ART}cloud-band-512x112.png`, -240, 30, 700, 50, 2, 0.75, 0.004, -16, '#ffe2c4'); // behind the mid ridge, in front of the snow peaks
+  band('clouds-mid', `${ART}cloud-band-512x112.png`, -178, 12, 520, 36, 2.5, 0.7, 0.008, -12, '#f3e6e0'); // behind the castle ridge, in front of the mid ridge
+  band('valley-mist', `${ART}mist-band-512x112.png`, -46, -5.5, 260, 20, 3, 0.8, 0.016, -6, '#e6e9f7');
+  band('valley-mist-2', `${ART}cloud-band-512x112.png`, -30, -7.2, 200, 12, 2.5, 0.65, 0.024, -5, '#d9deef');
+  band('near-mist', `${ART}mist-band-512x112.png`, -4.6, 1.2, 46, 5.2, 1.6, 0.4, 0.05, 5, '#eef0fb', true); // crosses BETWEEN the mid pillar and the arch
 
   // ---------- terrain: one mesh, built from the same height function the feet use ----------
   {
     const X0 = -44, X1 = 44, Z0 = 28, Z1 = -76, nx = 88, nz = 104, pos: number[] = [], col: number[] = [], uv: number[] = [], idx: number[] = [], r = rng(5);
-    const dirt = new THREE.Color('#8b7960'), dirt2 = new THREE.Color('#766751'), grass = new THREE.Color('#4d6e3d'), grass2 = new THREE.Color('#3c5a33'), vale = new THREE.Color('#5b7068'), c = new THREE.Color();
+    const dirt = new THREE.Color('#ffffff'), dirt2 = new THREE.Color('#e6dccb'), grass = new THREE.Color('#b9d98a'), grass2 = new THREE.Color('#a3c476'), vale = new THREE.Color('#8fae9a'), c = new THREE.Color();
     for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
       const x = X0 + (X1 - X0) * i / nx, z = Z0 + (Z1 - Z0) * j / nz, d = distToRoute(x, z);
-      pos.push(x, heightAt(x, z, d), z); uv.push(x / 5, z / 5);
+      pos.push(x, heightAt(x, z, d), z); uv.push(x / (64 / PX_PER_M), z / (64 / PX_PER_M)); // the 64 px ground tile at the athlete's pixel scale
       const k = r();
       if (d < cfg.halfWidth * 0.8) c.copy(k < 0.5 ? dirt : dirt2); else if (d < cfg.halfWidth * 1.5) c.copy(k < 0.5 ? dirt2 : grass2); else c.copy(k < 0.55 ? grass : grass2);
       if (z < -22) c.lerp(vale, clamp((-22 - z) / 8, 0, 1));
@@ -102,17 +106,17 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     const g = keep(new THREE.BufferGeometry());
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.setIndex(idx); g.computeVertexNormals();
-    add('terrain', new THREE.Mesh(g, keep(new THREE.MeshLambertMaterial({ vertexColors: true, map: keep(groundTexture()), flatShading: true }))));
+    add('terrain', new THREE.Mesh(g, keep(new THREE.MeshLambertMaterial({ vertexColors: true, map: keep(pixelImage(`${ART}ground-grain-64.png`, kick, 'xy')), flatShading: true }))));
   }
 
   // ---------- ruins: geometry, so they occlude and are occluded for real ----------
-  const stone = keep(new THREE.MeshLambertMaterial({ map: keep(stoneTexture()), flatShading: true }));
+  const stone = keep(new THREE.MeshLambertMaterial({ map: keep(pixelImage(`${ART}stone-moss-32.png`, kick, 'xy')), flatShading: true }));
   const mossMat = keep(new THREE.MeshLambertMaterial({ color: '#4c6f3a', flatShading: true }));
   const box = (w: number, h: number, d: number, mat: THREE.Material, u = 1) => {
     const g = keep(new THREE.BoxGeometry(w, h, d)), a = g.getAttribute('uv') as THREE.BufferAttribute;
-    // one stone course per ~0.8 m, whatever the block's size
+    // the 32 px stone tile at the athlete's pixel scale, whatever the block's size
     const dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
-    for (let f = 0; f < 6; f++) for (let v = 0; v < 4; v++) { const i = f * 4 + v; a.setXY(i, a.getX(i) * dims[f]![0]! / (1.6 * u), a.getY(i) * dims[f]![1]! / (1.6 * u)); }
+    for (let f = 0; f < 6; f++) for (let v = 0; v < 4; v++) { const i = f * 4 + v; a.setXY(i, a.getX(i) * dims[f]![0]! / (32 / PX_PER_M * u), a.getY(i) * dims[f]![1]! / (32 / PX_PER_M * u)); }
     return new THREE.Mesh(g, mat);
   };
   const ruins = new THREE.Group(), R = rng(9);
@@ -144,15 +148,17 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     const x = (P() - 0.5) * 36, z = 14 - P() * 32, d = distToRoute(x, z); if (d < 1.7) continue;
     const m = new THREE.Mesh(rockGeo, rockMat), s = 0.25 + P() * 0.6; m.scale.set(s * (0.8 + P() * 0.6), s * 0.7, s); m.position.set(x, ground(x, z) + s * 0.2, z); m.rotation.set(P() * 3, P() * 3, P() * 3); props.add(m);
   }
-  const treeMat = keep(new THREE.MeshLambertMaterial({ color: '#2b3d38', flatShading: true })), treeGeo = keep(new THREE.ConeGeometry(1, 2.6, 5));
-  for (let i = 0; i < 70; i++) { const x = (P() - 0.5) * 110, z = -27 - P() * 30, s = 0.9 + P() * 1.5, m = new THREE.Mesh(treeGeo, treeMat); m.scale.set(s, s, s); m.position.set(x, ground(x, z) + 1.2 * s, z); props.add(m); }
   add('props', props);
   const cairn = new THREE.Group(), cz = cfg.cairn, cy = ground(cz.x, cz.z);
   [[0.62, 0.42], [0.48, 0.36], [0.36, 0.3], [0.24, 0.24]].reduce((y, [rad, h]) => { const m = new THREE.Mesh(rockGeo, rockMat); m.scale.set(rad!, h! * 0.75, rad!); m.position.set(cz.x + (P() - 0.5) * 0.08, y + h! * 0.5, cz.z); m.rotation.y = P() * 3; cairn.add(m); return y + h! * 0.78; }, cy - 0.05);
-  const lanternMat = keep(new THREE.MeshBasicMaterial({ color: '#3a3340', fog: false }));
-  const lantern = new THREE.Mesh(keep(new THREE.BoxGeometry(0.22, 0.3, 0.22)), lanternMat); lantern.position.set(cz.x, cy + 1.22, cz.z); cairn.add(lantern);
-  const glowMat = keep(new THREE.MeshBasicMaterial({ map: keep(glowTexture()), color: '#ffc77a', transparent: true, opacity: 0, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
-  const glow = new THREE.Mesh(plane(2.6, 2.6), glowMat); glow.position.copy(lantern.position); glow.renderOrder = 6; cairn.add(glow);
+  // the lantern: the pack's lit / unlit pair on the same spot (cross-faded), and its halo
+  const lanternPos = new THREE.Vector3(cz.x, cy + 1.34, cz.z), lanternGeo = plane(8 / PX_PER_M * 1.5, 12 / PX_PER_M * 1.5);
+  const lanternOff = new THREE.Mesh(lanternGeo, keep(new THREE.MeshBasicMaterial({ map: keep(pixelImage(`${ART}lantern-unlit-8x12.png`, kick)), alphaTest: 0.5 })));
+  const lanternLitMat = keep(new THREE.MeshBasicMaterial({ map: keep(pixelImage(`${ART}lantern-lit-8x12.png`, kick)), transparent: true, opacity: 0, fog: false }));
+  const lanternLit = new THREE.Mesh(lanternGeo, lanternLitMat); lanternLit.renderOrder = 6;
+  lanternOff.position.copy(lanternPos); lanternLit.position.copy(lanternPos); cairn.add(lanternOff, lanternLit);
+  const glowMat = keep(new THREE.MeshBasicMaterial({ map: keep(pixelImage(`${ART}lantern-halo-32.png`, kick)), transparent: true, opacity: 0, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
+  const glow = new THREE.Mesh(plane(3, 3), glowMat); glow.position.copy(lanternPos); glow.renderOrder = 7; cairn.add(glow);
   lamp.position.set(cz.x - 0.2, cy + 1.5, cz.z + 0.5);
   add('cairn', cairn);
 
@@ -165,7 +171,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
       sh.vertexShader = `uniform float uTime;\nuniform float uWind;\n${sh.vertexShader}`.replace('#include <begin_vertex>',
         `#include <begin_vertex>\n float szPh = instanceMatrix[3][0] * 0.7 + instanceMatrix[3][2] * 0.9;\n transformed.x += (sin(uTime * 1.7 + szPh) * 0.6 + sin(uTime * 0.6 + szPh * 0.3) * 0.4) * uWind * uv.y * 0.22;`);
     };
-    const g = keep(new THREE.PlaneGeometry(size, size)); g.translate(0, size / 2, 0);
+    const g = keep(new THREE.PlaneGeometry(size, size)); g.translate(0, size / 2 - size * 2 / 16, 0); // the pack's tufts stand on row 14 of 16
     const im = new THREE.InstancedMesh(g, mat, count), r = rng(seed), m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
     let n = 0;
     for (let tries = 0; n < count && tries < count * 20; tries++) {
@@ -176,21 +182,30 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     }
     im.count = n; im.userData.full = n; return add(name, im) as THREE.InstancedMesh;
   };
-  const grass = tufts('grass', tuftTexture(3), 900, 0.62, 31, false);
-  const reeds = tufts('reeds', tuftTexture(8, true), 70, 0.8, 47, true);
+  const tuftSets = [1, 2, 3, 4].flatMap((n) => [
+    tufts(`grass-${n}`, pixelImage(`${ART}grass-0${n}-16.png`, kick), 230, 0.66, 30 + n, false),
+    tufts(`reeds-${n}`, pixelImage(`${ART}reed-0${n}-16.png`, kick), 18, 0.8, 46 + n, true),
+  ]);
 
   // ---------- the banner: cloth pinned at the top, moved by the scene wind ----------
   const bannerGeo = keep(new THREE.PlaneGeometry(0.95, 2.0, 4, 8)), bannerRest = (bannerGeo.getAttribute('position') as THREE.BufferAttribute).array.slice();
   const banner = new THREE.Group(); banner.position.set(cfg.banner.x, ground(cfg.banner.x, cfg.banner.z) + cfg.banner.y, cfg.banner.z);
-  const cloth = new THREE.Mesh(bannerGeo, keep(new THREE.MeshLambertMaterial({ map: keep(bannerTexture()), alphaTest: 0.5, side: THREE.DoubleSide }))); cloth.position.y = -1.0; banner.add(cloth);
+  const cloth = new THREE.Mesh(bannerGeo, keep(new THREE.MeshLambertMaterial({ map: keep(pixelImage(`${ART}banner-blue-swallowtail-16x32.png`, kick)), alphaTest: 0.5, side: THREE.DoubleSide }))); cloth.position.y = -1.0; banner.add(cloth);
   const pole = new THREE.Mesh(keep(new THREE.BoxGeometry(1.5, 0.08, 0.08)), keep(new THREE.MeshLambertMaterial({ color: '#4a3a2c' }))); pole.position.x = -0.2; banner.add(pole);
   add('banner', banner);
 
   // ---------- the athlete: a pixel billboard standing on the ground, with a contact shadow ----------
-  const sheet = keep(new THREE.TextureLoader().load(SPRITE.src, kick));
-  sheet.magFilter = THREE.NearestFilter; sheet.minFilter = THREE.NearestFilter; sheet.generateMipmaps = false; sheet.colorSpace = THREE.SRGBColorSpace; sheet.repeat.x = 1 / SPRITE.frames;
-  const actorMat = keep(new THREE.MeshBasicMaterial({ map: sheet, alphaTest: 0.5, fog: true }));
-  const actorGeo = keep(new THREE.PlaneGeometry(SPRITE.fw / PX_PER_M, SPRITE.fh / PX_PER_M)); actorGeo.translate(0, SPRITE.fh / PX_PER_M / 2 - (SPRITE.fh - SPRITE.foot) / PX_PER_M, 0); // the foot pivot sits on y = 0
+  // Clips. The rear sheet (the repo's) has its feet on the frame's last row (pivot y = 48); the pack's new views use pivot y = 44.
+  const clip = (url: string, frames: number, foot: number) => { const tex = keep(pixelImage(url, kick)); tex.repeat.x = 1 / frames; return { tex, frames, lift: (foot - 44) / PX_PER_M }; };
+  const CLIPS = { rear: clip(SPRITE.src, SPRITE.frames, 48), front: clip(`${ATH}athlete-walk-front.png`, 8, 44), profile: clip(`${ATH}athlete-walk-profile-right.png`, 8, 44),
+    lookUp: clip(`${ATH}athlete-idle-look-up.png`, 1, 44), planted: clip(`${ATH}athlete-settle-planted.png`, 1, 44) };
+  const actorMat = keep(new THREE.MeshBasicMaterial({ map: CLIPS.rear.tex, alphaTest: 0.5, fog: true }));
+  const actorGeo = keep(new THREE.PlaneGeometry(SPRITE.fw / PX_PER_M, SPRITE.fh / PX_PER_M)); actorGeo.translate(0, SPRITE.fh / PX_PER_M / 2 - 4 / PX_PER_M, 0); // pivot y = 44 sits on y = 0
+  /** Shows one frame of a clip; `flip` mirrors it around the pivot (the profile faces right). */
+  const show = (c: (typeof CLIPS)[keyof typeof CLIPS], f: number, flip = false) => {
+    if (actorMat.map !== c.tex) actorMat.map = c.tex;
+    c.tex.repeat.x = (flip ? -1 : 1) / c.frames; c.tex.offset.x = (flip ? f + 1 : f) / c.frames; actor.position.y = c.lift;
+  };
   const actor = new THREE.Mesh(actorGeo, actorMat);
   const shadow = new THREE.Mesh(plane(0.95, 0.42), keep(new THREE.MeshBasicMaterial({ map: keep(shadowTexture()), transparent: true, depthWrite: false, opacity: 0.8 }))); shadow.rotation.x = -Math.PI / 2; shadow.renderOrder = 1;
   const actorGroup = new THREE.Group(); actorGroup.add(actor, shadow); add('athlete', actorGroup);
@@ -213,7 +228,8 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   // ---------- state ----------
   const S = { t: 0, s: 0, sT: 0, v: 0, dist: 0, idle: 0, lit: false, litLevel: 0, flare: 0, cheerUntil: 0, wind: 1, last: 0, frameMs: [] as number[], w: 0, h: 0, portrait: false, grounded: true, settled: false };
   const P0 = new THREE.Vector3(), T0 = new THREE.Vector3(0, 0, -1), heading = new THREE.Vector3(0, 0, -1), camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), wantPos = new THREE.Vector3(), wantLook = new THREE.Vector3(), tmp = new THREE.Vector3();
-  const warm = new THREE.Color('#ffd6a0'), cool = new THREE.Color('#e4e8ff'), lanternOff = new THREE.Color('#3a3340'), lanternOn = new THREE.Color('#ffe2a6');
+  const warm = new THREE.Color('#ffd6a0'), cool = new THREE.Color('#fff1e4'), moveDir = new THREE.Vector3(0, 0, -1);
+  let facing: 'rear' | 'front' | 'profile' = 'rear', flip = false;
   let camReady = false;
 
   const camRail = new THREE.Vector3(), camTan = new THREE.Vector3(), start = new THREE.Vector3(), startTan = new THREE.Vector3();
@@ -253,11 +269,20 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     heading.lerp(T0, 1 - Math.exp(-dt * 3)).normalize();
     S.grounded = Math.abs(P0.y - ground(P0.x, P0.z)) < 1e-6 && distToRoute(P0.x, P0.z) <= cfg.halfWidth;
     const now = performance.now();
-    let frame: number;
-    if (moving) frame = SPRITE.walk[((Math.floor(S.dist / 0.36) % 8) + 8) % 8]!; // a frame per 36 cm: feet step, they don't slide
-    else if (now < S.cheerUntil) frame = SPRITE.cheer[Math.floor(now / 300) % 2]!;
-    else frame = SPRITE.idle[Math.floor(S.t / 0.17) % 8]!;
-    sheet.offset.x = frame / SPRITE.frames;
+    // which side of the athlete the camera sees: walking away = back, towards us = front, across = profile
+    if (moving) {
+      moveDir.copy(T0).multiplyScalar(Math.sign(moved));
+      const vx = P0.x - camPos.x, vz = P0.z - camPos.z, vl = Math.hypot(vx, vz) || 1, along = (moveDir.x * vx + moveDir.z * vz) / vl, across = (moveDir.x * -vz + moveDir.z * vx) / vl;
+      const want = along > 0.55 ? 'rear' : along < -0.55 ? 'front' : 'profile';
+      if (want !== 'profile' || Math.abs(along) < 0.4) facing = want; // a little hysteresis, so it does not flicker on a bend
+      if (facing === 'profile') flip = across < 0;
+    }
+    const stride = ((Math.floor(S.dist / 0.36) % 8) + 8) % 8; // a frame per 36 cm: feet step, they don't slide
+    if (moving) { if (facing === 'rear') show(CLIPS.rear, SPRITE.walk[stride]!); else if (facing === 'front') show(CLIPS.front, stride); else show(CLIPS.profile, stride, flip); }
+    else if (now < S.cheerUntil) show(CLIPS.rear, SPRITE.cheer[Math.floor(now / 300) % 2]!);
+    else if (facing === 'front' && S.idle < 6) show(CLIPS.planted, 0); // just walked back towards us: stands planted, facing us
+    else if (S.idle > 5 && (S.idle - 5) % 10 < 2.8 && S.s < LEN - 0.5) show(CLIPS.lookUp, 0); // every so often, looks up the trail
+    else { facing = 'rear'; show(CLIPS.rear, SPRITE.idle[Math.floor(S.t / 0.17) % 8]!); }
     actorGroup.position.copy(P0);
     shadow.position.y = 0.03;
 
@@ -281,7 +306,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
         b.mesh.position.y = 1.2 + Math.sin(S.t * 0.25) * 0.15;
       }
     }
-    sky.position.x = camera.position.x; // the sky is infinitely far: it follows translation, the ridges do not
+    sky.position.x = camera.position.x + 200; // the sky is infinitely far: it follows translation, the ridges do not
     const a = bannerGeo.getAttribute('position') as THREE.BufferAttribute;
     for (let i = 0; i < a.count; i++) { const x = bannerRest[i * 3]!, y = bannerRest[i * 3 + 1]!, hang = (1 - y) / 2; a.setXYZ(i, x + Math.sin(S.t * 1.3 + y * 2) * 0.05 * hang * S.wind, y, Math.sin(S.t * 2.3 + y * 3.1 + x * 2) * 0.2 * hang * S.wind + hang * hang * 0.25 * S.wind); }
     a.needsUpdate = true;
@@ -291,9 +316,9 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     const flicker = paused ? 1 : 0.9 + 0.1 * Math.sin(S.t * 9) * Math.sin(S.t * 5.3);
     const power = S.litLevel * flicker + S.flare * 0.8;
     lamp.intensity = mode === 'full' ? power * 16 : 0;
-    lanternMat.color.copy(lanternOff).lerp(lanternOn, clamp(power, 0, 1));
+    lanternLitMat.opacity = clamp(power, 0, 1); lanternOff.quaternion.copy(camera.quaternion); lanternLit.quaternion.copy(camera.quaternion);
     glowMat.opacity = clamp(power * 0.55, 0, 0.9); glow.quaternion.copy(camera.quaternion); glow.scale.setScalar(1 + S.flare * 1.6);
-    const near = clamp(1 - actorGroup.position.distanceTo(lantern.position) / 7, 0, 1);
+    const near = clamp(1 - actorGroup.position.distanceTo(lanternPos) / 7, 0, 1);
     actorMat.color.copy(cool).lerp(warm, near * clamp(power, 0, 1));
 
     if (debug) {
@@ -335,8 +360,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     kick();
   }
   function applyMode() {
-    grass.count = mode === 'full' ? (grass.userData.full as number) : Math.round((grass.userData.full as number) * 0.4);
-    reeds.count = mode === 'full' ? (reeds.userData.full as number) : Math.round((reeds.userData.full as number) * 0.5);
+    tuftSets.forEach((t) => { t.count = mode === 'full' ? (t.userData.full as number) : Math.round((t.userData.full as number) * 0.4); });
     drawables.get('clouds-mid')!.userData.lite = mode === 'lite'; drawables.get('valley-mist-2')!.userData.lite = mode === 'lite';
     drawables.forEach((o) => { if (o.userData.lite !== undefined) o.visible = !o.userData.lite && o.userData.hidden !== true; });
     resize();

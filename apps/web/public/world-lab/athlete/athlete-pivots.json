@@ -1,0 +1,416 @@
+{
+  "pixelScale": 24,
+  "frameSize": [
+    32,
+    48
+  ],
+  "footLineY": 44,
+  "pivotConvention": "Top-left. Pivot on the ground immediately under row 43. The existing unmodified original rear atlas has opaque contact pixels in row 47, so anchor its source frames at y=48 for the same world ground; alternatively draw the existing rear animation 4 px higher if its importer assumes pivot y=44. Do not apply both. Verify in scene in case the current rear renderer already offsets the atlas.",
+  "rearReference": {
+    "frameSize": [
+      32,
+      48
+    ],
+    "walkIndices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "opaqueContactRow": 47,
+    "sourceNotBundled": true,
+    "phaseTiming": "1 new cel per original phase; use the existing runtime frame duration. durationMs is a 105 ms fallback, not read from the PNG."
+  },
+  "clips": {
+    "walk-front": {
+      "file": "athlete-walk-front.png",
+      "loop": true,
+      "frames": [
+        {
+          "rectPx": [
+            0,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": [
+            [
+              20.0,
+              44
+            ]
+          ],
+          "durationMs": 105,
+          "rearPhaseIndex": 0
+        },
+        {
+          "rectPx": [
+            32,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": [
+            [
+              20.0,
+              44
+            ]
+          ],
+          "durationMs": 105,
+          "rearPhaseIndex": 1
+        },
+        {
+          "rectPx": [
+            64,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": [
+            [
+              20.5,
+              44
+            ]
+          ],
+          "durationMs": 105,
+          "rearPhaseIndex": 2
+        },
+        {
+          "rectPx": [
+            96,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": [
+            [
+              20.0,
+              44
+            ]
+          ],
+          "durationMs": 105,
+          "rearPhaseIndex": 3
+        },
+        {
+          "rectPx": [
+            128,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": [
+            [
+              12.0,
+              44
+            ]
+          ],
+          "durationMs": 105,
+          "rearPhaseIndex": 4
+        },
+        {
+          "rectPx": [
+            160,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": [
+            [
+              12.0,
+              44
+            ]
+          ],
+          "durationMs": 105,
+          "rearPhaseIndex": 5
+        },
+        {
+          "rectPx": [
+            192,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": [
+            [
+              12.5,
+              44
+            ]
+          ],
+          "durationMs": 105,
+          "rearPhaseIndex": 6
+        },
+        {
+          "rectPx": [
+            224,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": [
+            [
+              12.0,
+              44
+            ]
+          ],
+          "durationMs": 105,
+          "rearPhaseIndex": 7
+        }
+      ]
+    },
+    "walk-profile-right": {
+      "file": "athlete-walk-profile-right.png",
+      "loop": true,
+      "frames": [
+        {
+          "rectPx": [
+            0,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": [
+            [
+              14.0,
+              44
+            ]
+          ],
+          "durationMs": 105,
+          "rearPhaseIndex": 0
+        },
+        {
+          "rectPx": [
+            32,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": [
+            [
+              15.0,
+              44
+            ]
+          ],
+          "durationMs": 105,
+          "rearPhaseIndex": 1
+        },
+        {
+          "rectPx": [
+            64,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": [
+            [
+              18.0,
+              44
+            ]
+          ],
+          "durationMs": 105,
+          "rearPhaseIndex": 2
+        },
+        {
+          "rectPx": [
+            96,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": [
+            [
+              20.0,
+              44
+            ]
+          ],
+          "durationMs": 105,
+          "rearPhaseIndex": 3
+        },
+        {
+          "rectPx": [
+            128,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": [
+            [
+              14.0,
+              44
+            ]
+          ],
+          "durationMs": 105,
+          "rearPhaseIndex": 4
+        },
+        {
+          "rectPx": [
+            160,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": [
+            [
+              15.0,
+              44
+            ]
+          ],
+          "durationMs": 105,
+          "rearPhaseIndex": 5
+        },
+        {
+          "rectPx": [
+            192,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": [
+            [
+              18.0,
+              44
+            ]
+          ],
+          "durationMs": 105,
+          "rearPhaseIndex": 6
+        },
+        {
+          "rectPx": [
+            224,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": [
+            [
+              20.0,
+              44
+            ]
+          ],
+          "durationMs": 105,
+          "rearPhaseIndex": 7
+        }
+      ]
+    },
+    "idle-look-up": {
+      "file": "athlete-idle-look-up.png",
+      "loop": false,
+      "frames": [
+        {
+          "rectPx": [
+            0,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": [
+            [
+              18.5,
+              44
+            ]
+          ],
+          "durationMs": 850
+        }
+      ]
+    },
+    "settle-planted": {
+      "file": "athlete-settle-planted.png",
+      "loop": false,
+      "frames": [
+        {
+          "rectPx": [
+            0,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": [
+            [
+              12.0,
+              44
+            ],
+            [
+              20.0,
+              44
+            ]
+          ],
+          "durationMs": 850
+        }
+      ]
+    }
+  }
+}

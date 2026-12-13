@@ -30,7 +30,7 @@ export const PREPREP: WorldConfig = {
   ruins: [
     { name: 'banner tower', x: -5.4, z: 4.2, w: 1.7, h: 6.4, d: 1.7, moss: true },
     { name: 'tower stub', x: -7.2, z: 5.0, w: 1.3, h: 2.6, d: 1.4, moss: true },
-    { name: 'mid pillar', x: 3.1, z: 0.2, w: 1.3, h: 3.7, d: 1.3, moss: true },
+    { name: 'mid pillar', x: 4.6, z: 1.6, w: 1.3, h: 3.0, d: 1.3, moss: true },
     { name: 'broken column', x: -3.9, z: -0.4, w: 0.55, h: 2.1, d: 0.55 },
     { name: 'broken column 2', x: -4.6, z: -3.2, w: 0.5, h: 1.3, d: 0.5 },
     { name: 'low wall', x: 4.6, z: 6.4, w: 3.4, h: 1.0, d: 0.8, moss: true, rot: 0.25 },
@@ -41,8 +41,8 @@ export const PREPREP: WorldConfig = {
   banner: { x: -4.35, y: 5.3, z: 4.2 },
   cairn: { x: 3.7, z: -17.0 },
   wind: { x: 1, z: 0.15, base: 1 },
-  fog: { color: '#8f98bd', near: 20, far: 95 },
-  poster: '/quest/worlds/preprep.webp',
+  fog: { color: '#93a4c6', near: 24, far: 110 },
+  poster: '/world-lab/preprep/still.webp',
 };
 
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };

@@ -77,7 +77,7 @@ export function WorldLabPage() {
           </section>
           <section className="wl-board" aria-labelledby="wl-w">
             <h2 id="wl-w">What is real here</h2>
-            <p>Terrain, ruins, cairn and trees are geometry. Sky, three ridges, two cloud bands, two valley mist banks and one near mist bank are separate planes at different depths, moved by one wind. The athlete stands on the same height function the ground is built from. Stone, ground, ridge, sky, banner and grass textures are generated candidates in the poster's palette, not approved art.</p>
+            <p>Terrain, ruins, cairn and trees are geometry. Sky, three ridges, two cloud bands, two valley mist banks and one near mist bank are separate planes at different depths, moved by one wind. The athlete stands on the same height function the ground is built from. Sky, ridges, tiles, banner, grass, lantern and the athlete's new views come from the world lab art pack v2; rocks and cairn stones are still generated.</p>
           </section>
         </main>
       </div>
