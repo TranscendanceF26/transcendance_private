@@ -10,8 +10,11 @@ It is drawn at about 300 px high and scaled up with nearest sampling, which keep
   (`worlds.ts`: `preprep`, `grind`). No new control: scrolling walks the athlete, and the world answers what the page
   already does. The lantern burns as bright as the share of today's quests that are done (saved state, so a reload shows
   the same light and plays nothing); "day complete" and a phase change make the athlete cheer and the lantern flare.
-- **The 2D scene stays** as the fallback: reduced motion, no WebGL 2, a lost GPU context, a failed chunk load (offline),
-  a world without a config. `localStorage.setItem('sz-world-2d', '1')` forces it (a local switch, to compare or roll back).
+- **The 2D scene stays** as the fallback: reduced motion, no WebGL 2, a software renderer (no graphics acceleration), a
+  lost GPU context, a failed chunk load (offline), a world without a config (`support.ts`). On one device,
+  `localStorage.setItem('sz-world', '2d')` forces the 2D scene and `'live'` forces the live world (to compare, roll back,
+  or record on a machine without a GPU). CI's headless Chrome has no GPU, so its console check sees the 2D scene: the
+  live path is not exercised in CI.
 - **Small screens and modest devices** (≤ 740 px wide, or ≤ 4 GB reported) get Lite: fewer layers, no point light, 30 fps.
 - **The world lab** (`/world-lab`, dev only): both worlds with Full / Lite / Still, pause, and the debug view (route,
   walkable edges, foot contact, camera aim, hide each drawable). `?world=grind`, `?debug`. Its quest board is a mock.

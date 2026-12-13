@@ -3,6 +3,7 @@
 // With prefers-reduced-motion the scene is static (g-static): the athlete waits at the arrival point, no particles.
 // -mx-4 -mt-6 cancels the shell's page padding: the world runs edge to edge under the header and down under the footer.
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from 'react';
+import { liveWorldSupported } from '../../platform/world/support';
 import { WorldStage } from '../../platform/world/WorldStage';
 import { WORLD_CONFIGS } from '../../platform/world/worlds';
 import { createScene, type Scene } from './scene';
@@ -15,12 +16,6 @@ export interface WorldHeroProps { world: WorldId; kicker: string; title: string;
 /** What the page can ask of the scene (rewards, phase change). */
 export interface WorldHeroHandle { cheer(): void; light(on: boolean): void }
 
-/** A live world needs motion allowed, WebGL 2, and a config for this world. `sz-world-2d` = 1 in localStorage keeps the 2D scene (a local switch). */
-const canGoLive = () => {
-  try {
-    return typeof WebGL2RenderingContext !== 'undefined' && !matchMedia('(prefers-reduced-motion: reduce)').matches && localStorage.getItem('sz-world-2d') !== '1';
-  } catch { return false; }
-};
 /** Small screens and modest devices get the lighter scene (fewer layers, 30 fps). */
 const liteDevice = () => innerWidth <= 740 || ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4;
 
@@ -36,7 +31,7 @@ export const WorldHero = forwardRef<WorldHeroHandle, WorldHeroProps>(function Wo
   const first = useRef({ world, strong });
   // The live world (features/platform/world) draws the scene when it can; the 2D scene below stays as its fallback.
   const config = WORLD_CONFIGS[world];
-  const [live, setLive] = useState(canGoLive), [target, setTarget] = useState(0), [celebrate, setCelebrate] = useState(0);
+  const [live, setLive] = useState(liveWorldSupported), [target, setTarget] = useState(0), [celebrate, setCelebrate] = useState(0);
   const on3d = live && !!config;
 
   useEffect(() => {
