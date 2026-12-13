@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import type { Progress } from '@stepzero/contracts';
 import { dateKicker, doneCount, planStrip, progressText, questsOf, type MealDay, type TrainingDay } from './quests';
 import { QuestLog } from './QuestLog';
+import { FatigueCheck } from './CheckIns';
 
 export interface QuestPanelProps {
   today: string; progress: Progress | undefined; meals: MealDay; training: TrainingDay;
@@ -58,6 +59,7 @@ export function QuestPanel({ today, progress, meals, training, loading, error, o
               : <Link className="q-btn" to={q.href!}>{q.cta}</Link>}
           </div>
         ))}
+        <FatigueCheck p={progress} today={today} />
       </div>
     </div>
   );

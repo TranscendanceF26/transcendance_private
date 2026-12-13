@@ -79,11 +79,20 @@ describe('WorldHero', () => {
     expect(h).toContain('href="#today-quests"');
     expect(h).toContain('<p>board</p>');
   });
+  it('adds the fatigue self-check only in phases that use it, with toggle buttons', () => {
+    expect(html()).not.toContain('How do you feel?');
+    const h = html({ progress: progress({ fatigue: { today: ['poor_sleep'], week: 1, limit: 2 } }) });
+    expect(h).toContain('How do you feel?');
+    expect(h).toMatch(/role="group" aria-labelledby="fatigue-h"/);
+    expect(h.match(/aria-pressed="true"/g)).toHaveLength(1);
+    expect(h.match(/aria-pressed="false"/g)).toHaveLength(3);
+    expect(h.match(/class="q-quest"/g)).toHaveLength(5); // the done count ignores it
+  });
 });
 
 const FAT = [{ phase: 'pre_prep', title: 'Pre-prep', text: 'a' }, { phase: 'deficit_down', title: 'Fat loss', text: 'b' }, { phase: 'reverse', title: 'Reverse diet', text: 'c' }, { phase: 'step_zero', title: 'Step Zero', text: 'd' }];
 const MUSCLE = [{ phase: 'pre_prep', title: 'Pre-prep', text: 'a' }, { phase: 'lean_bulk', title: 'Lean bulk', text: 'e' }, { phase: 'reset', title: 'Reset', text: 'f' }, { phase: 'lean_bulk', title: 'Lean bulk', text: 'e' }, { phase: 'reset', title: 'Reset', text: 'f' }];
-const route = (o: Partial<Progress>) => renderToString(<QuestRoute p={progress(o)} today={T} />);
+const route = (o: Partial<Progress>) => renderToString(<QueryClientProvider client={new QueryClient()}><QuestRoute p={progress(o)} today={T} /></QueryClientProvider>);
 
 describe('QuestRoute', () => {
   it('shows the fat-loss road with the current world and Disneyland last', () => {
@@ -92,6 +101,15 @@ describe('QuestRoute', () => {
     expect(h.match(/aria-current="step"/g)).toHaveLength(1);
     for (const w of ['Completed', 'Current world · W.3', 'Locked', 'Final destination']) expect(h).toContain(w);
     expect(h).toMatch(/without leaving (<!-- -->)?The Grind/);
+  });
+  it('offers to clear the current world when the goal can be reached, and an Undo once it is', () => {
+    const h = route({ path: FAT });
+    expect(h).toContain('Clear The Grind?');
+    expect(h).toContain('I like my body now');
+    const done = route({ path: FAT, now: { ...progress().now!, goalReached: true } });
+    expect(done).toContain('Undo');
+    expect(done).not.toContain('I like my body now');
+    expect(route({ path: FAT, now: { ...progress().now!, phase: 'pre_prep', canReachGoal: false } })).not.toContain('Clear ');
   });
   it('marks the muscle cycle worlds as repeating', () => {
     const h = route({ path: MUSCLE, journey: [], now: null });
