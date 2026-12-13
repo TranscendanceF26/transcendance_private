@@ -10,7 +10,8 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       strategies: 'injectManifest', srcDir: 'src', filename: 'sw.ts', injectRegister: false,
-      injectManifest: { globPatterns: ['**/*.{js,css,html,svg}', 'icons/*.png'] },
+      // the live world's chunk (Three.js + the stage) is loaded on demand and never precached: offline, My data keeps its 2D scene
+      injectManifest: { globPatterns: ['**/*.{js,css,html,svg}', 'icons/*.png'], globIgnores: ['**/stage-*.js'] },
       manifest: {
         name: 'Stepzero', short_name: 'Stepzero', description: 'Your training and meals, adjusted every night.',
         start_url: '/', scope: '/', display: 'standalone', background_color: '#0b0b0b', theme_color: '#0b0b0b',

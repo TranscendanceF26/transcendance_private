@@ -1,66 +1,60 @@
-# World lab: Pre-prep as a live scene (dev fixture)
+# The live world (Pre-prep, The Grind) and the world lab
 
-A proof for the "build a world, not an animated wallpaper" brief (v2, 13 Dec 2026). It is isolated: nothing in My data,
-the plan pillar, the API or the MCP server changed. The route only exists in dev (`import.meta.env.DEV`), and Three.js is
-loaded on demand by that page only, so the production bundle and the PWA precache are unchanged.
+A real 3D scene (Three.js) behind ordinary DOM: terrain you walk on, ruins that hide and are hidden, weather on separate
+depth planes moved by one wind, an athlete standing on the ground's own height function, a camera that rides the trail.
+It is drawn at about 300 px high and scaled up with nearest sampling, which keeps the 16-bit look.
 
-## See it
+## Where it runs
 
-`pnpm dev:web`, then open http://localhost:5173/world-lab (add `?debug` for the debug view). No API or sign-in needed.
+- **My data** (`features/plan/quest/WorldHero.tsx`): the live world replaces the 2D scene for worlds that have a config
+  (`worlds.ts`: `preprep`, `grind`). No new control: scrolling walks the athlete, and the world answers what the page
+  already does. The lantern burns as bright as the share of today's quests that are done (saved state, so a reload shows
+  the same light and plays nothing); "day complete" and a phase change make the athlete cheer and the lantern flare.
+- **The 2D scene stays** as the fallback: reduced motion, no WebGL 2, a lost GPU context, a failed chunk load (offline),
+  a world without a config. `localStorage.setItem('sz-world-2d', '1')` forces it (a local switch, to compare or roll back).
+- **Small screens and modest devices** (≤ 740 px wide, or ≤ 4 GB reported) get Lite: fewer layers, no point light, 30 fps.
+- **The world lab** (`/world-lab`, dev only): both worlds with Full / Lite / Still, pause, and the debug view (route,
+  walkable edges, foot contact, camera aim, hide each drawable). `?world=grind`, `?debug`. Its quest board is a mock.
 
-- Do nothing for a few seconds: clouds, valley mist, the banner, grass and reeds move on one wind; the camera drifts.
-- Scroll: the athlete walks the trail at its own pace, past the banner tower, through the arch, and settles at the cairn.
-- "Log (save fails)": nothing changes in the world. "Log (save succeeds)": the cairn's lantern lights and warms the
-  cairn, the ground and the athlete, who cheers once. Reload: still lit, no replay.
-- Full / Lite / Still, Pause motion, Debug view (route, walkable edges, foot contact, camera aim, hide each drawable).
+The stage chunk (Three.js + the engine, about 520 kB, 133 kB gzipped) loads on demand on My data only and is excluded
+from the PWA precache (`vite.config.ts`), so offline starts are unchanged.
 
-## What is real
+## How it is built
 
-| Piece | How |
+A world is data (`config.ts`): route, anchors, one `height()` function, art, ridges, weather bands, pillars, painted
+flat ruins, lava, columns, stairs, light, fog, what the athlete does at rest. `stage.ts` is the only engine.
+
+| World | What its config adds |
 |---|---|
-| Ground | One mesh built from `heightAt()` (preprep.ts). The athlete's feet sample the same function. |
-| Ruins, arch, cairn, rocks, trees | Geometry in the depth buffer: they occlude and are occluded. |
-| Sky, 3 ridges, 2 cloud bands, 2 valley mist banks, 1 near mist bank | Separate planes at their own depth and speed. The near bank sits between the mid pillar and the arch and fades as the camera reaches it. |
-| Athlete | Pixel billboards on the ground with a contact shadow, one walk frame per 36 cm. Back view walking away, front view walking back, profile across, a planted settle and a look-up idle. |
-| Camera | Rides the trail behind the athlete (so it also goes through the arch), eased, ducks to look through the arch. |
-| Light | Low warm sun + cool sky fill; the lantern is a point light (Full) that also tints the athlete. |
-| Pixel look | The scene is drawn at about 300 px high (Lite: 216, 30 fps) and scaled up with nearest sampling. |
+| Pre-prep (`preprep.ts`) | Sky plate, three ridge strips, clouds and mist, grass and reeds, banner tower, painted arch / walls / ivy corners, the lookout cairn. The athlete stands and sometimes looks up the trail. |
+| The Grind (`grind.ts`) | A rock causeway over a scrolling lava surface, basalt columns (one instanced mesh), ash and ember bands, light from below, stairs at the end. The athlete does sets of 8 push-ups whenever it stops. |
 
-The world is data (`preprep.ts`: route, ruins, anchors, wind, fog); `stage.ts` is the engine. Another world should be
-another config.
+Athlete: back view walking away, front view walking back, profile across, planted settle, look-up idle, push-ups. Each
+clip is anchored at its own pivot (the rear sheet's feet are on the frame's last row: pivot y = 48, the new views y = 44,
+the push-up's near palm x = 23). The same 4 px fix is applied to the 2D scene (`plan/quest/worlds.ts`, `foot: 48`).
 
-## Art (pack v2, integrated)
+## Decisions taken
 
-`public/world-lab/` now holds the art pack "world lab art v2": sky, three ridge strips, cloud and mist bands, stone and
-ground tiles, banner, 4 grass + 4 reed tufts, lantern (lit / unlit / halo), and the athlete's new views (front walk,
-profile walk, look-up idle, planted settle). The repo's rear sheet is still used for walking away, idle and cheer.
+- The golden Pre-prep stays: `public/quest/worlds/preprep.webp` and its preview are now the pack's master, and the 2D
+  scene's path was re-drawn on its paved road.
+- No new button in the product. Pause / mode / debug exist only in the lab.
+- "Push-ups instead of running" is read as: in The Grind the athlete still walks the causeway when you scroll (it has to
+  reach the quests), and does push-ups on the spot at every stop instead of the standing idle. Say if it should be otherwise.
 
-What the pack changed, and what to know about it:
+## Honest limits
 
-- **A different look.** The pack's master is a new picture (golden sunset, lake, castle on a cliff), not the cool dusk
-  Pre-prep of `public/quest/worlds/preprep.webp`. The lab's Still now uses the pack's master so Still and live match.
-  Whether this replaces the approved Pre-prep art is a decision for the team, not something the lab settles.
-- **Foot line.** The rear sheet's feet reach the frame's last row (pivot y = 48), the new views use y = 44. The lab
-  anchors each clip at its own pivot. My data's current scene (`plan/quest`, `foot: 44`) draws the rear sheet 4 px low.
-- **Ridge strips.** Only the top of the far (50 %) and middle (60 %) strips is shown: below the crest the pack's repaint
-  mirrors itself. The middle strip still shows ghost towers near its centre, and the far strip has a visible seam.
-- Still generated in code: rocks, cairn stones, moss caps, the contact shadow.
-- Not used yet: `foreground-registered-512x288.png` (the lab has real geometry there) and the three Grind assets.
+- Checked only in headless Chromium with software WebGL, at 1440 px and 390 px. No real phone, no real GPU timing, no
+  thermal or battery measure, no offline or context-loss run on a device. That is the next step.
+- The Grind's sky, its columns and stairs, the rocks and cairn stones are generated shapes, not pack art.
+- Painted ruins are flat cut-outs: seen edge-on they are thin. The arch is drawn at 1.75× the athlete's pixel size so
+  its opening fits the trail.
+- The Grind's 2D fallback and Still use the repo's / pack's existing pictures; the 2D path there was not re-authored.
+- `public/world-lab/` (about 1.2 MB) ships in every build: it is now production art. Rename the folder when the lab's
+  name stops making sense.
+- There is no in-product pause for the world's motion; reduced-motion users get the static scene.
 
-## Not done, and honest limits
+## Art still wanted
 
-- Not wired into My data (that is the plan pillar's `WorldHero`): the quest board in the lab is a mock.
-- Ruins are stacked boxes with the pack's stone tile: blocky silhouettes until there are models or more shapes.
-- Only checked in headless Chromium with software WebGL (desktop 1440 px and phone 390 px). No real phone, no real GPU
-  timing, no offline / context-loss run yet. The debug panel's frame time is CPU time for update + draw calls only.
-- `public/` is copied to every build, so the lab's art (about 1 MB) ships in `dist/` even though the page does not. It
-  is not in the PWA precache. Move it out of `public/` before this goes anywhere near production.
-- The Grind is not built on it yet (its tiles and ash strip are in the pack, not in the repo).
-
-## Art requests (remaining)
-
-1. Corrected far and middle ridge strips: no mirrored repaint below the crest, no ghost towers, clean tile seam.
-2. A decision on the look: the pack's golden sunset, or layers cut from the approved cool-dusk Pre-prep.
-3. Ruin shapes: a broken pillar, the arch and a wall section, as low-poly models or as several stone tiles (plain,
-   cracked, mossy, cap) so the boxes stop repeating one tile.
-4. Rear-view extras to match the new views: a rear "look up" idle, and a cheer that fits the lit cairn.
+1. The Grind: a sky plate, far silhouettes (volcano, lava falls), a painted stair and gate, a brazier for the cairn.
+2. Pre-prep: a painted banner tower and broken columns (the last stacked-box ruins), a higher-resolution arch.
+3. Athlete: rear "look up", a cheer that fits each world, a transition into and out of the push-up.

@@ -2,16 +2,18 @@
 // ordinary page, to judge the direction before anything touches My data. The quest board below is a MOCK: it saves to
 // nothing. It exists to prove the rules: the scene never gates the work, and it only celebrates a save that succeeded.
 import { useEffect, useRef, useState } from 'react';
-import { PREPREP } from './preprep';
+import { WORLD_CONFIGS } from './worlds';
 import type { StageStats } from './stage';
 import { WorldStage, type WorldMode, type WorldStageHandle } from './WorldStage';
 import './world.css';
 
 const LIT_KEY = 'wl-preprep-lit';
+const WORLDS = [['preprep', 'Pre-prep', 'PRE-PREP', 'Find your footing before the climb.', 'WORLD 01 / 04 · WEEK 1'], ['grind', 'The Grind', 'THE GRIND', 'Through the fire, one day at a time.', 'WORLD 02 / 04 · WEEK 5']] as const;
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 export function WorldLabPage() {
+  const [world, setWorld] = useState<(typeof WORLDS)[number]>(() => WORLDS.find((w) => w[0] === new URLSearchParams(location.search).get('world')) ?? WORLDS[0]);
   const [mode, setMode] = useState<WorldMode>(() => (reduced() ? 'still' : 'full'));
   const [paused, setPaused] = useState(false), [debug, setDebug] = useState(() => new URLSearchParams(location.search).has('debug'));
   const [target, setTarget] = useState(0), [note, setNote] = useState('');
@@ -39,19 +41,21 @@ export function WorldLabPage() {
 
   return (
     <div className="wl-page">
-      <WorldStage ref={stage} config={PREPREP} mode={mode} paused={paused} debug={debug} target={target} lit={lit} celebrate={celebrate}
+      <WorldStage key={world[0]} ref={stage} config={WORLD_CONFIGS[world[0]]!} mode={mode} paused={paused} debug={debug} target={target} lit={lit ? 1 : 0} celebrate={celebrate}
         onUnsupported={() => { setMode('still'); setNote('The live scene is not available on this device: showing the still.'); }} />
       <div className="wl-ui">
         <div className="wl-bar" role="toolbar" aria-label="World lab controls">
           <b>STEPZERO · WORLD LAB · DEV FIXTURE</b>
+          {WORLDS.map((w) => <button key={w[0]} type="button" className="wl-btn" aria-pressed={world === w} onClick={() => setWorld(w)}>{w[1]}</button>)}
+          <span aria-hidden="true" style={{ width: 8 }} />
           {(['full', 'lite', 'still'] as const).map((m) => <button key={m} type="button" className="wl-btn" aria-pressed={mode === m} onClick={() => { setMode(m); setNote(''); }}>{m[0]!.toUpperCase() + m.slice(1)}</button>)}
           <button type="button" className="wl-btn" aria-pressed={paused} disabled={mode === 'still'} onClick={() => setPaused(!paused)}>{paused ? 'Resume motion' : 'Pause motion'}</button>
           <button type="button" className="wl-btn" aria-pressed={debug} disabled={mode === 'still'} onClick={() => setDebug(!debug)}>Debug view</button>
         </div>
         <header className="wl-hero">
-          <span className="wl-kicker">WORLD 01 / 04 · WEEK 1</span>
-          <h1>PRE-PREP</h1>
-          <p>Find your footing before the climb.</p>
+          <span className="wl-kicker">{world[4]}</span>
+          <h1>{world[2]}</h1>
+          <p>{world[3]}</p>
           <a className="wl-cta" href="#wl-quests">TODAY'S QUESTS ↓</a>
           {note && <p role="status" className="wl-note" style={{ maxWidth: '30em' }}>{note}</p>}
         </header>
@@ -77,7 +81,7 @@ export function WorldLabPage() {
           </section>
           <section className="wl-board" aria-labelledby="wl-w">
             <h2 id="wl-w">What is real here</h2>
-            <p>Terrain, ruins, cairn and trees are geometry. Sky, three ridges, two cloud bands, two valley mist banks and one near mist bank are separate planes at different depths, moved by one wind. The athlete stands on the same height function the ground is built from. Sky, ridges, tiles, banner, grass, lantern and the athlete's new views come from the world lab art pack v2; rocks and cairn stones are still generated.</p>
+            <p>Terrain, ruins, cairn and trees are geometry. Sky, three ridges, two cloud bands, two valley mist banks and one near mist bank are separate planes at different depths, moved by one wind. The athlete stands on the same height function the ground is built from. Sky, ridges, tiles, painted ruins, banner, grass, lantern, lava, ash and the athlete's views come from the art pack v3; rocks, cairn stones, The Grind's columns, stairs and sky are generated.</p>
           </section>
         </main>
       </div>
