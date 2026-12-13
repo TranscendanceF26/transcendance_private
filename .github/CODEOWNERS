@@ -20,8 +20,8 @@
 /apps/web/src/features/social/          @NaelEdah-Tally
 
 # claude (Goal 4): the MCP Apps cards, once Goal 4 starts
-/apps/mcp/views/                        @MAXIME_GITHUB
-/apps/mcp/src/apps/                     @MAXIME_GITHUB
+/apps/mcp/views/                        @maxime2542
+/apps/mcp/src/apps/                     @maxime2542
 
 # contracts: every owner reviews a change to the seams
 /packages/contracts/                    @hugo-esposito-farese @NaelEdah-Tally @adamlepelletier923-gif
