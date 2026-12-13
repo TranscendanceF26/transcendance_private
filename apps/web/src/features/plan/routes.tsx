@@ -7,6 +7,7 @@ import { MealsPage } from './MealsPage';
 import { OnboardingPage } from './onboarding/OnboardingPage';
 import { RequirePlan } from './RequirePlan';
 import { TrainingsPage } from './TrainingsPage';
+import { StretchingPage } from './StretchingPage';
 import { SessionPage } from './trainings/SessionPage';
 import { MealPage } from './meals/MealPage';
 
@@ -21,5 +22,6 @@ export const planRoutes: FeatureRoutes = [
   { path: '/meals/:date/:slot', element: needsPlan(MealPage) },
   { path: '/trainings', element: needsPlan(TrainingsPage), tab: { label: 'My trainings', order: 3 } },
   { path: '/trainings/:date/:type', element: needsPlan(SessionPage) },
+  { path: '/stretching', element: needsPlan(StretchingPage), tab: { label: 'Stretch room', order: 4 } },
   { path: '/onboarding', element: OnboardingPage, bare: true },
 ];
