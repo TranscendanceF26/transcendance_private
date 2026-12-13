@@ -706,3 +706,16 @@ main:has(>.quest-world,>.q-room)+footer a:hover{color:#fff1da}
 .q-save{background:none;border:0;padding:4px 0;font:9px/1.6 'Press Start 2P',monospace;color:var(--q-muted);cursor:pointer;text-underline-offset:4px}
 .q-save:hover,.q-save:focus-visible{color:#ffc487;text-decoration:underline}
 .q-save:disabled{cursor:progress;opacity:.7}
+/* Check-ins on My data: the fatigue self-check (last quest row) and "Clear this world?" under the World map. */
+.q-quest.q-check{display:block}
+.q-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.q-chips .q-btn{cursor:pointer}
+.q-chips .q-btn[aria-pressed="true"]{background:#ffc185;color:#2b1721;border-color:#ffc185}
+.q-board p.q-warn{color:var(--q-light)}
+.q-goal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;align-items:center;margin-top:16px;padding:12px 14px;border:1px solid #865f4e;background:#1a0f1780}
+.q-goal h3{font:11px/1.6 'Press Start 2P',monospace;color:#ffd8a8;margin:0}
+.q-goal p{margin-top:6px}
+.q-goal>.q-btn{cursor:pointer}
+.q-undo{background:none;border:0;padding:0 0 0 4px;color:var(--q-light);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font:inherit}
+.q-undo:disabled{cursor:progress;opacity:.7}
+@media(max-width:740px){.q-goal{grid-template-columns:1fr}}
