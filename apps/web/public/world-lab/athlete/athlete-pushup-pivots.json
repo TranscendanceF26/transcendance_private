@@ -1,0 +1,232 @@
+{
+  "file": "athlete-pushup-profile-right.png",
+  "clip": "pushup-profile-right",
+  "facing": "right",
+  "loop": true,
+  "frameSize": [
+    32,
+    48
+  ],
+  "pixelScale": 24,
+  "footLineY": 44,
+  "groundLineY": 44,
+  "pivotConvention": "Top-left. Pivot is midpoint at the near palm contact, just below the painted row 43. The far palm and both toes also stay planted. Keep the world anchor fixed and do not advance the actor along the path. For left-facing, mirror the cel and pivot together (x=32−x). Horizontal body is slightly foreshortened to fit the 32px cel.",
+  "frames": [
+    {
+      "rectPx": [
+        0,
+        0,
+        32,
+        48
+      ],
+      "pivotPx": [
+        23,
+        44
+      ],
+      "contactsPx": {
+        "nearPalm": [
+          23,
+          44
+        ],
+        "farPalm": [
+          26,
+          44
+        ],
+        "toes": [
+          3,
+          44
+        ]
+      },
+      "durationMs": 125
+    },
+    {
+      "rectPx": [
+        32,
+        0,
+        32,
+        48
+      ],
+      "pivotPx": [
+        23,
+        44
+      ],
+      "contactsPx": {
+        "nearPalm": [
+          23,
+          44
+        ],
+        "farPalm": [
+          26,
+          44
+        ],
+        "toes": [
+          3,
+          44
+        ]
+      },
+      "durationMs": 90
+    },
+    {
+      "rectPx": [
+        64,
+        0,
+        32,
+        48
+      ],
+      "pivotPx": [
+        23,
+        44
+      ],
+      "contactsPx": {
+        "nearPalm": [
+          23,
+          44
+        ],
+        "farPalm": [
+          26,
+          44
+        ],
+        "toes": [
+          3,
+          44
+        ]
+      },
+      "durationMs": 90
+    },
+    {
+      "rectPx": [
+        96,
+        0,
+        32,
+        48
+      ],
+      "pivotPx": [
+        23,
+        44
+      ],
+      "contactsPx": {
+        "nearPalm": [
+          23,
+          44
+        ],
+        "farPalm": [
+          26,
+          44
+        ],
+        "toes": [
+          3,
+          44
+        ]
+      },
+      "durationMs": 100
+    },
+    {
+      "rectPx": [
+        128,
+        0,
+        32,
+        48
+      ],
+      "pivotPx": [
+        23,
+        44
+      ],
+      "contactsPx": {
+        "nearPalm": [
+          23,
+          44
+        ],
+        "farPalm": [
+          26,
+          44
+        ],
+        "toes": [
+          3,
+          44
+        ]
+      },
+      "durationMs": 125
+    },
+    {
+      "rectPx": [
+        160,
+        0,
+        32,
+        48
+      ],
+      "pivotPx": [
+        23,
+        44
+      ],
+      "contactsPx": {
+        "nearPalm": [
+          23,
+          44
+        ],
+        "farPalm": [
+          26,
+          44
+        ],
+        "toes": [
+          3,
+          44
+        ]
+      },
+      "durationMs": 90
+    },
+    {
+      "rectPx": [
+        192,
+        0,
+        32,
+        48
+      ],
+      "pivotPx": [
+        23,
+        44
+      ],
+      "contactsPx": {
+        "nearPalm": [
+          23,
+          44
+        ],
+        "farPalm": [
+          26,
+          44
+        ],
+        "toes": [
+          3,
+          44
+        ]
+      },
+      "durationMs": 90
+    },
+    {
+      "rectPx": [
+        224,
+        0,
+        32,
+        48
+      ],
+      "pivotPx": [
+        23,
+        44
+      ],
+      "contactsPx": {
+        "nearPalm": [
+          23,
+          44
+        ],
+        "farPalm": [
+          26,
+          44
+        ],
+        "toes": [
+          3,
+          44
+        ]
+      },
+      "durationMs": 90
+    }
+  ]
+}

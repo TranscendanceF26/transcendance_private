@@ -14,7 +14,7 @@ import { PhaseChange } from './quest/PhaseChange';
 import { QuestPanel } from './quest/QuestPanel';
 import { QuestRoute } from './quest/QuestRoute';
 import { WorldHero, type WorldHeroHandle } from './quest/WorldHero';
-import { heroOf, questsOf } from './quest/quests';
+import { doneCount, heroOf, questsOf } from './quest/quests';
 import { useRewards } from './quest/useRewards';
 import { WORLDS } from './quest/worlds';
 import { addDays, isoDay, mondayOf } from './trainings/format';
@@ -37,6 +37,7 @@ export function DataPage() {
   const settled = !meals.isPending && !week.isPending;
   const quests = useMemo(() => (p && settled ? questsOf(today, p, todayMeals, todayTraining) : null), [today, p, settled, todayMeals, todayTraining]);
   const onLogged = useRewards(heroRef, quests, today);
+  const lantern = useMemo(() => { if (!quests) return 0; const { done, of } = doneCount(quests); return of ? done / of : 0; }, [quests]);
   const onPhaseChange = useCallback(() => {
     heroRef.current?.cheer();
     heroRef.current?.light(true);
@@ -44,7 +45,7 @@ export function DataPage() {
   }, []);
 
   return (
-    <WorldHero ref={heroRef} {...hero}>
+    <WorldHero ref={heroRef} {...hero} lantern={lantern}>
       <PhaseChange phase={p?.now?.phase} onShow={onPhaseChange} />
       <QuestPanel today={today} progress={p} meals={todayMeals} training={todayTraining} onLogged={onLogged}
         loading={dayQ.isPending && !p} error={dayQ.isError && !p ? errorText(dayQ.error) : null} onRetry={() => void dayQ.refetch()} />

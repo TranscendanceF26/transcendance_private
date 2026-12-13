@@ -149,6 +149,9 @@ body:has(#v-data.on) #quest-coach{display:flex}
 .g-haze{position:absolute;inset:0;background:linear-gradient(90deg,#140d20a8 0%,#21121b14 55%,#291b2326 100%),linear-gradient(180deg,#1d0a1420 0,#20101900 45%,#1d101680 100%)}
 .g-haze.c{background:linear-gradient(180deg,#160a1200 55%,#160a12cc 100%);opacity:0;transition:opacity .4s}
 canvas.g-layer{image-rendering:pixelated}
+/* a live world (features/platform/world) draws the scene: the 2D layers step aside, the hero text and the board stay */
+.quest-world.g-live .g-world,.quest-world.g-live .g-haze,.quest-world.g-live canvas.g-layer{display:none}
+.quest-world.g-live .wl-stage{z-index:0}
 .quest-hero{position:absolute;left:0;right:0;top:0;min-height:0;padding:clamp(48px,9svh,96px) 0 0;z-index:3;pointer-events:none;transition:opacity .25s linear}
 .quest-hero .q-wrap>*{pointer-events:auto}
 .quest-hero .q-btn{pointer-events:auto}
