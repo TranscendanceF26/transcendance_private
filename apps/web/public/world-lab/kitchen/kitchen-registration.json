@@ -1,0 +1,1045 @@
+{
+  "schema_version": 1,
+  "master": "kitchen-master-registered.png",
+  "fallback": "kitchen-master.png",
+  "architecture_preview": "kitchen-architecture-480x270.png",
+  "master_size": [
+    1440,
+    810
+  ],
+  "art_size": [
+    480,
+    270
+  ],
+  "art_to_master_scale": 3,
+  "pixels_per_meter": 24,
+  "origin": "top-left, x right, y down",
+  "z_note": "ascending z = back to front; alternate lamp states share one position; glaze texture sample is clipped by window-opening-mask.png",
+  "front_to_back": [
+    "lamp-hanging-lit.png",
+    "lamp-hanging-unlit.png",
+    "lantern-table-lit.png",
+    "lantern-table-unlit.png",
+    "lamp-halo-48.png",
+    "plate-meal-breakfast-16x8.png",
+    "plate-meal-lunch-16x8.png",
+    "plate-meal-dinner-16x8.png",
+    "plate-empty-16x8.png",
+    "prep-island.png",
+    "table-chairs.png",
+    "basket.png",
+    "stove.png",
+    "stool.png",
+    "rug-96x64.png",
+    "herbs-04-16x32.png",
+    "sideboard.png",
+    "herbs-03-16x32.png",
+    "herbs-02-16x32.png",
+    "herbs-01-16x32.png",
+    "pan-rack.png",
+    "shelf-jars.png",
+    "window-frame.png",
+    "window-view-mountains-256x64.png",
+    "window-view-sky-256.png"
+  ],
+  "assets": [
+    {
+      "file": "window-view-sky-256.png",
+      "top_left": [
+        -16,
+        43
+      ],
+      "master_top_left": [
+        -48,
+        129
+      ],
+      "size": [
+        256,
+        128
+      ],
+      "display_size": [
+        256,
+        128
+      ],
+      "master_size": [
+        768,
+        384
+      ],
+      "z": 5,
+      "anchor_kind": "texture",
+      "anchor_local": [
+        128,
+        0
+      ],
+      "anchor_master": [
+        336,
+        129
+      ],
+      "pixels_below_ground_line": null
+    },
+    {
+      "file": "window-view-mountains-256x64.png",
+      "top_left": [
+        -16,
+        72
+      ],
+      "master_top_left": [
+        -48,
+        216
+      ],
+      "size": [
+        256,
+        64
+      ],
+      "display_size": [
+        256,
+        64
+      ],
+      "master_size": [
+        768,
+        192
+      ],
+      "z": 6,
+      "anchor_kind": "texture",
+      "anchor_local": [
+        128,
+        0
+      ],
+      "anchor_master": [
+        336,
+        216
+      ],
+      "pixels_below_ground_line": null
+    },
+    {
+      "file": "window-frame.png",
+      "top_left": [
+        34,
+        41
+      ],
+      "master_top_left": [
+        102,
+        123
+      ],
+      "size": [
+        120,
+        96
+      ],
+      "display_size": [
+        120,
+        96
+      ],
+      "master_size": [
+        360,
+        288
+      ],
+      "z": 10,
+      "anchor_kind": "wall",
+      "anchor_local": [
+        60,
+        0
+      ],
+      "anchor_master": [
+        282,
+        123
+      ],
+      "pixels_below_ground_line": null
+    },
+    {
+      "file": "sideboard.png",
+      "top_left": [
+        112,
+        104
+      ],
+      "master_top_left": [
+        336,
+        312
+      ],
+      "size": [
+        82,
+        56
+      ],
+      "display_size": [
+        82,
+        56
+      ],
+      "master_size": [
+        246,
+        168
+      ],
+      "z": 18,
+      "anchor_kind": "ground",
+      "anchor_local": [
+        41,
+        54
+      ],
+      "anchor_master": [
+        459,
+        474
+      ],
+      "pixels_below_ground_line": 2,
+      "ground_line_master": [
+        459,
+        474
+      ]
+    },
+    {
+      "file": "shelf-jars.png",
+      "top_left": [
+        349,
+        24
+      ],
+      "master_top_left": [
+        1047,
+        72
+      ],
+      "size": [
+        66,
+        51
+      ],
+      "display_size": [
+        66,
+        51
+      ],
+      "master_size": [
+        198,
+        153
+      ],
+      "z": 13,
+      "anchor_kind": "wall",
+      "anchor_local": [
+        33,
+        0
+      ],
+      "anchor_master": [
+        1146,
+        72
+      ],
+      "pixels_below_ground_line": null
+    },
+    {
+      "file": "pan-rack.png",
+      "top_left": [
+        346,
+        73
+      ],
+      "master_top_left": [
+        1038,
+        219
+      ],
+      "size": [
+        120,
+        56
+      ],
+      "display_size": [
+        120,
+        56
+      ],
+      "master_size": [
+        360,
+        168
+      ],
+      "z": 14,
+      "anchor_kind": "wall",
+      "anchor_local": [
+        60,
+        0
+      ],
+      "anchor_master": [
+        1218,
+        219
+      ],
+      "pixels_below_ground_line": null
+    },
+    {
+      "file": "herbs-01-16x32.png",
+      "top_left": [
+        187,
+        80
+      ],
+      "master_top_left": [
+        561,
+        240
+      ],
+      "size": [
+        16,
+        32
+      ],
+      "display_size": [
+        16,
+        32
+      ],
+      "master_size": [
+        48,
+        96
+      ],
+      "z": 16,
+      "anchor_kind": "hang",
+      "anchor_local": [
+        8,
+        1
+      ],
+      "anchor_master": [
+        585,
+        243
+      ],
+      "pixels_below_ground_line": null
+    },
+    {
+      "file": "herbs-02-16x32.png",
+      "top_left": [
+        199,
+        93
+      ],
+      "master_top_left": [
+        597,
+        279
+      ],
+      "size": [
+        16,
+        32
+      ],
+      "display_size": [
+        16,
+        32
+      ],
+      "master_size": [
+        48,
+        96
+      ],
+      "z": 17,
+      "anchor_kind": "hang",
+      "anchor_local": [
+        8,
+        1
+      ],
+      "anchor_master": [
+        621,
+        282
+      ],
+      "pixels_below_ground_line": null
+    },
+    {
+      "file": "herbs-03-16x32.png",
+      "top_left": [
+        305,
+        53
+      ],
+      "master_top_left": [
+        915,
+        159
+      ],
+      "size": [
+        16,
+        32
+      ],
+      "display_size": [
+        16,
+        32
+      ],
+      "master_size": [
+        48,
+        96
+      ],
+      "z": 18,
+      "anchor_kind": "hang",
+      "anchor_local": [
+        8,
+        1
+      ],
+      "anchor_master": [
+        939,
+        162
+      ],
+      "pixels_below_ground_line": null
+    },
+    {
+      "file": "herbs-04-16x32.png",
+      "top_left": [
+        320,
+        67
+      ],
+      "master_top_left": [
+        960,
+        201
+      ],
+      "size": [
+        16,
+        32
+      ],
+      "display_size": [
+        16,
+        32
+      ],
+      "master_size": [
+        48,
+        96
+      ],
+      "z": 19,
+      "anchor_kind": "hang",
+      "anchor_local": [
+        8,
+        1
+      ],
+      "anchor_master": [
+        984,
+        204
+      ],
+      "pixels_below_ground_line": null
+    },
+    {
+      "file": "stove.png",
+      "top_left": [
+        219,
+        123
+      ],
+      "master_top_left": [
+        657,
+        369
+      ],
+      "size": [
+        144,
+        120
+      ],
+      "display_size": [
+        100,
+        83
+      ],
+      "master_size": [
+        300,
+        249
+      ],
+      "z": 35,
+      "anchor_kind": "ground",
+      "anchor_local": [
+        72,
+        118
+      ],
+      "anchor_master": [
+        807,
+        614
+      ],
+      "pixels_below_ground_line": 2,
+      "ground_line_master": [
+        807,
+        614
+      ]
+    },
+    {
+      "file": "basket.png",
+      "top_left": [
+        202,
+        185
+      ],
+      "master_top_left": [
+        606,
+        555
+      ],
+      "size": [
+        25,
+        25
+      ],
+      "display_size": [
+        19,
+        19
+      ],
+      "master_size": [
+        57,
+        57
+      ],
+      "z": 37,
+      "anchor_kind": "ground",
+      "anchor_local": [
+        12,
+        23
+      ],
+      "anchor_master": [
+        633,
+        607
+      ],
+      "pixels_below_ground_line": 2,
+      "ground_line_master": [
+        633,
+        607
+      ]
+    },
+    {
+      "file": "stool.png",
+      "top_left": [
+        154,
+        154
+      ],
+      "master_top_left": [
+        462,
+        462
+      ],
+      "size": [
+        30,
+        31
+      ],
+      "display_size": [
+        22,
+        23
+      ],
+      "master_size": [
+        66,
+        69
+      ],
+      "z": 34,
+      "anchor_kind": "ground",
+      "anchor_local": [
+        15,
+        29
+      ],
+      "anchor_master": [
+        495,
+        527
+      ],
+      "pixels_below_ground_line": 2,
+      "ground_line_master": [
+        495,
+        527
+      ]
+    },
+    {
+      "file": "rug-96x64.png",
+      "top_left": [
+        36,
+        202
+      ],
+      "master_top_left": [
+        108,
+        606
+      ],
+      "size": [
+        96,
+        64
+      ],
+      "display_size": [
+        96,
+        64
+      ],
+      "master_size": [
+        288,
+        192
+      ],
+      "z": 22,
+      "anchor_kind": "floor",
+      "anchor_local": [
+        48,
+        32
+      ],
+      "anchor_master": [
+        252,
+        702
+      ],
+      "pixels_below_ground_line": null
+    },
+    {
+      "file": "table-chairs.png",
+      "top_left": [
+        3,
+        162
+      ],
+      "master_top_left": [
+        9,
+        486
+      ],
+      "size": [
+        144,
+        96
+      ],
+      "display_size": [
+        144,
+        96
+      ],
+      "master_size": [
+        432,
+        288
+      ],
+      "z": 44,
+      "anchor_kind": "ground",
+      "anchor_local": [
+        72,
+        94
+      ],
+      "anchor_master": [
+        225,
+        768
+      ],
+      "pixels_below_ground_line": 2,
+      "ground_line_master": [
+        225,
+        768
+      ]
+    },
+    {
+      "file": "prep-island.png",
+      "top_left": [
+        351,
+        196
+      ],
+      "master_top_left": [
+        1053,
+        588
+      ],
+      "size": [
+        160,
+        96
+      ],
+      "display_size": [
+        119,
+        72
+      ],
+      "master_size": [
+        357,
+        216
+      ],
+      "z": 50,
+      "anchor_kind": "ground",
+      "anchor_local": [
+        80,
+        94
+      ],
+      "anchor_master": [
+        1232,
+        800
+      ],
+      "pixels_below_ground_line": 2,
+      "ground_line_master": [
+        1232,
+        800
+      ]
+    },
+    {
+      "file": "lamp-hanging-lit.png",
+      "top_left": [
+        388,
+        0
+      ],
+      "master_top_left": [
+        1164,
+        0
+      ],
+      "size": [
+        16,
+        24
+      ],
+      "display_size": [
+        16,
+        24
+      ],
+      "master_size": [
+        48,
+        72
+      ],
+      "z": 65,
+      "anchor_kind": "hang",
+      "anchor_local": [
+        8,
+        0
+      ],
+      "anchor_master": [
+        1188,
+        0
+      ],
+      "pixels_below_ground_line": null
+    },
+    {
+      "file": "lamp-hanging-unlit.png",
+      "top_left": [
+        388,
+        0
+      ],
+      "master_top_left": [
+        1164,
+        0
+      ],
+      "size": [
+        16,
+        24
+      ],
+      "display_size": [
+        16,
+        24
+      ],
+      "master_size": [
+        48,
+        72
+      ],
+      "z": 65,
+      "anchor_kind": "hang",
+      "anchor_local": [
+        8,
+        0
+      ],
+      "anchor_master": [
+        1188,
+        0
+      ],
+      "pixels_below_ground_line": null
+    },
+    {
+      "file": "lantern-table-lit.png",
+      "top_left": [
+        29,
+        171
+      ],
+      "master_top_left": [
+        87,
+        513
+      ],
+      "size": [
+        8,
+        12
+      ],
+      "display_size": [
+        8,
+        12
+      ],
+      "master_size": [
+        24,
+        36
+      ],
+      "z": 63,
+      "anchor_kind": "surface",
+      "anchor_local": [
+        4,
+        12
+      ],
+      "anchor_master": [
+        99,
+        549
+      ],
+      "pixels_below_ground_line": null
+    },
+    {
+      "file": "lantern-table-unlit.png",
+      "top_left": [
+        29,
+        171
+      ],
+      "master_top_left": [
+        87,
+        513
+      ],
+      "size": [
+        8,
+        12
+      ],
+      "display_size": [
+        8,
+        12
+      ],
+      "master_size": [
+        24,
+        36
+      ],
+      "z": 63,
+      "anchor_kind": "surface",
+      "anchor_local": [
+        4,
+        12
+      ],
+      "anchor_master": [
+        99,
+        549
+      ],
+      "pixels_below_ground_line": null
+    },
+    {
+      "file": "lamp-halo-48.png",
+      "top_left": [
+        372,
+        0
+      ],
+      "master_top_left": [
+        1116,
+        0
+      ],
+      "size": [
+        48,
+        48
+      ],
+      "display_size": [
+        48,
+        48
+      ],
+      "master_size": [
+        144,
+        144
+      ],
+      "z": 61,
+      "anchor_kind": "effect",
+      "anchor_local": [
+        24,
+        24
+      ],
+      "anchor_master": [
+        1188,
+        72
+      ],
+      "pixels_below_ground_line": null
+    },
+    {
+      "file": "plate-meal-breakfast-16x8.png",
+      "top_left": [
+        52,
+        180
+      ],
+      "master_top_left": [
+        156,
+        540
+      ],
+      "size": [
+        16,
+        8
+      ],
+      "display_size": [
+        16,
+        8
+      ],
+      "master_size": [
+        48,
+        24
+      ],
+      "z": 60,
+      "anchor_kind": "surface",
+      "anchor_local": [
+        8,
+        5
+      ],
+      "anchor_master": [
+        180,
+        555
+      ],
+      "pixels_below_ground_line": null
+    },
+    {
+      "file": "plate-meal-lunch-16x8.png",
+      "top_left": [
+        76,
+        176
+      ],
+      "master_top_left": [
+        228,
+        528
+      ],
+      "size": [
+        16,
+        8
+      ],
+      "display_size": [
+        16,
+        8
+      ],
+      "master_size": [
+        48,
+        24
+      ],
+      "z": 60,
+      "anchor_kind": "surface",
+      "anchor_local": [
+        8,
+        5
+      ],
+      "anchor_master": [
+        252,
+        543
+      ],
+      "pixels_below_ground_line": null
+    },
+    {
+      "file": "plate-meal-dinner-16x8.png",
+      "top_left": [
+        100,
+        172
+      ],
+      "master_top_left": [
+        300,
+        516
+      ],
+      "size": [
+        16,
+        8
+      ],
+      "display_size": [
+        16,
+        8
+      ],
+      "master_size": [
+        48,
+        24
+      ],
+      "z": 60,
+      "anchor_kind": "surface",
+      "anchor_local": [
+        8,
+        5
+      ],
+      "anchor_master": [
+        324,
+        531
+      ],
+      "pixels_below_ground_line": null
+    },
+    {
+      "file": "plate-empty-16x8.png",
+      "top_left": [
+        76,
+        176
+      ],
+      "master_top_left": [
+        228,
+        528
+      ],
+      "size": [
+        16,
+        8
+      ],
+      "display_size": [
+        16,
+        8
+      ],
+      "master_size": [
+        48,
+        24
+      ],
+      "z": 60,
+      "anchor_kind": "surface",
+      "anchor_local": [
+        8,
+        5
+      ],
+      "anchor_master": [
+        252,
+        543
+      ],
+      "pixels_below_ground_line": null
+    }
+  ],
+  "effects": {
+    "fire": {
+      "center_at_art": [
+        236,
+        166
+      ],
+      "size_art": [
+        8,
+        7
+      ],
+      "top_left_art": [
+        232,
+        163
+      ],
+      "source_frame_size": [
+        16,
+        16
+      ],
+      "bind_to": "stove.png"
+    },
+    "steam": {
+      "top_left_art": [
+        226,
+        112
+      ],
+      "size_art": [
+        18,
+        30
+      ],
+      "source_tile_axes": [
+        "y"
+      ],
+      "bind_to": "stove.png"
+    },
+    "window_light": {
+      "top_left_art": [
+        40,
+        143
+      ],
+      "size_art": [
+        102,
+        53
+      ]
+    }
+  },
+  "scene_anchors": {
+    "window_mask_art": [
+      34,
+      41
+    ],
+    "moving_window": {
+      "sky_sample_origin_local": [
+        -50,
+        0
+      ],
+      "mountains_sample_origin_local": [
+        -50,
+        31
+      ],
+      "mountains_drift_ratio": 0.55,
+      "repeat": "x"
+    },
+    "stations": {
+      "chop": {
+        "asset": "prep-island.png",
+        "target_art": [
+          371,
+          207
+        ],
+        "target_master": [
+          1113,
+          621
+        ],
+        "contact_only_unprojected_pivot_art": [
+          356,
+          221
+        ],
+        "contact_frame": 4,
+        "contact_local": [
+          31,
+          30
+        ],
+        "occlusion": "actor in front of the station, on its left; clip a utensil tip inside the pot if needed",
+        "preview_step_art": null,
+        "preview_step_asset": null,
+        "preview_projected_actor_scale": 2.8,
+        "preview_pivot_art": [
+          329,
+          246
+        ]
+      },
+      "stir": {
+        "asset": "stove.png",
+        "target_art": [
+          232,
+          148
+        ],
+        "target_master": [
+          696,
+          444
+        ],
+        "contact_only_unprojected_pivot_art": [
+          220,
+          158
+        ],
+        "contact_frame": 0,
+        "contact_local": [
+          28,
+          34
+        ],
+        "occlusion": "actor in front of the station, on its left; clip a utensil tip inside the pot if needed",
+        "preview_step_art": [
+          183,
+          170
+        ],
+        "preview_step_asset": "stove-service-step.png",
+        "preview_projected_actor_scale": 2.5,
+        "preview_pivot_art": [
+          202,
+          173
+        ]
+      }
+    }
+  }
+}

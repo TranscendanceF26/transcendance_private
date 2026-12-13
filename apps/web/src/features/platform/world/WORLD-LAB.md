@@ -22,6 +22,25 @@ It is drawn at about 300 px high and scaled up with nearest sampling, which keep
 The stage chunk (Three.js + the engine, about 520 kB, 133 kB gzipped) loads on demand on My data only and is excluded
 from the PWA precache (`vite.config.ts`), so offline starts are unchanged.
 
+## Rooms (My meals: the kitchen)
+
+Indoor pages are work screens, so a room does not walk or follow the scroll. `room/room.ts` is a second, small engine:
+depth layers on a 2D canvas (no WebGL, about 6 kB), built from the kitchen art pack and its registration file
+(`room/kitchen.ts`, `public/world-lab/kitchen/`). The camera drifts a few pixels and, on a narrow screen, pans to the
+athlete's station. It runs on any device, including CI's headless Chrome.
+
+The page tells it three things (`plan/meals/KitchenScene.tsx`), all from the day's saved meals: where the athlete works
+(chopping on My meals, stirring on a recipe), which plates are on the table (one per cooked meal), how bright the lamp
+burns (cooked / planned). A meal that turns cooked while the page is open plays the taste-and-serve reaction once; when
+every meal is cooked the fire is banked and the steam stops. Skipped meals and failed saves change nothing.
+
+Reduced motion, or `sz-world = 2d`, keeps the page's original picture. `/world-lab?room=kitchen` shows the room alone.
+
+Limits: the live room is the pack's modular kitchen, which is a different picture from the original still (sparser,
+other framing). The athlete's cooking cels are 32×48 and are drawn about 2.5 to 2.8× larger than the room's pixels, so
+the athlete looks blocky next to the furniture. On the pages the boards cover the middle of the room; the stove is
+mostly hidden on a recipe. There is no seated pose yet for the end of the day (the athlete rests at the island).
+
 ## How it is built
 
 A world is data (`config.ts`): route, anchors, one `height()` function, art, ridges, weather bands, pillars, painted
