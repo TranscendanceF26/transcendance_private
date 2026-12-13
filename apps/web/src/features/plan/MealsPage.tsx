@@ -5,6 +5,7 @@ import { Link, useSearchParams } from 'react-router';
 import { errorText } from './api';
 import { useMealsWeek } from './meals/api';
 import { SLOT_LABEL, kcal } from './meals/format';
+import { KitchenScene } from './meals/KitchenScene';
 import { WeekDialog } from './meals/WeekDialog';
 import { useProgress } from './data/api';
 import { WORLDS, worldOf } from './quest/worlds';
@@ -26,6 +27,7 @@ export function MealsPage() {
   const isToday = day === today;
   return (
     <section ref={room} className="q-room q-kitchen -mx-4 -mt-6">
+      <KitchenScene date={day} station="chop" />
       <div className="q-wrap q-room-wrap">
         {!isToday && <Link className="q-back" to="/meals">← Today</Link>}
         <header className="q-title">
