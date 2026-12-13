@@ -10,6 +10,8 @@ export interface CoachHandlers {
   /** Runs a tool the model called; what it returns is what the model reads next. */
   tool(name: string, input: unknown): Promise<string>;
 }
+/** The system prompt in two parts: `fixed` is the same on every message (cached), `live` is rebuilt each time. */
+export interface CoachSystem { fixed: string; live: string }
 export type CoachFailure = 'unavailable' | 'busy' | 'failed';
 /** Thrown by an LLM: the code says what the user is told. */
 export class CoachError extends Error {
@@ -22,7 +24,7 @@ export class CoachError extends Error {
 export abstract class CoachLlm {
   /** Whether a Claude API key is configured. */
   abstract readonly available: boolean;
-  abstract chat(i: { system: string; history: CoachTurn[]; tools: CoachTool[]; signal: AbortSignal }, on: CoachHandlers): Promise<void>;
+  abstract chat(i: { system: CoachSystem; history: CoachTurn[]; tools: CoachTool[]; signal: AbortSignal }, on: CoachHandlers): Promise<void>;
 }
 
 const MAX_ROUNDS = 3; // answer, one round of tool calls, the answer that explains them
@@ -34,7 +36,7 @@ export class ClaudeCoachLlm extends CoachLlm {
   /** .env.example ships a dummy key: it counts as "no key". */
   readonly available = this.key.length > 0 && !this.key.includes('dummy');
 
-  async chat(i: { system: string; history: CoachTurn[]; tools: CoachTool[]; signal: AbortSignal }, on: CoachHandlers) {
+  async chat(i: { system: CoachSystem; history: CoachTurn[]; tools: CoachTool[]; signal: AbortSignal }, on: CoachHandlers) {
     if (!this.available) throw new CoachError('unavailable', 'The coach is switched off on this server.');
     this.client ??= new Anthropic({ apiKey: this.key, maxRetries: 1 });
     const messages: Anthropic.MessageParam[] = i.history.map((t) => ({ role: t.role, content: t.content }));
@@ -42,7 +44,10 @@ export class ClaudeCoachLlm extends CoachLlm {
       for (let round = 0; round < MAX_ROUNDS; round++) {
         const stream = this.client.messages.stream(
           {
-            model: this.model, max_tokens: 800, system: i.system, tools: i.tools, messages,
+            model: this.model, max_tokens: 800, tools: i.tools, messages,
+            // The coach's rules and the program never change: a breakpoint there is read back on every message of every
+            // user of that kind; the user's file follows, then the conversation (cached by the top-level field below).
+            system: [{ type: 'text', text: i.system.fixed, cache_control: { type: 'ephemeral' } }, { type: 'text', text: i.system.live }],
             output_config: { effort: 'low' }, // a short chat answer: the cheapest depth of thinking
             cache_control: { type: 'ephemeral' }, // the context and the conversation so far are re-read on every message
           },

@@ -30,6 +30,8 @@ const db = new PrismaService();
 const engine = new PlanEngine(db, new ShopProducts(db, { facts: async () => null } as unknown as OpenFoodFacts), new Activity(new EventEmitter2()));
 const tracking = new PlanTracking(db, engine, new Activity(new EventEmitter2()));
 const llm = new FakeLlm();
+/** Everything the model was told, both parts of the system prompt. */
+const sys = () => `${llm.seen!.system.fixed}\n${llm.seen!.system.live}`;
 const coach = new Coach(db, engine, tracking, llm);
 const users: string[] = [];
 const day = today();
@@ -69,8 +71,8 @@ describe('Ask the coach', () => {
     expect(events.map((e) => e.type)).toEqual(['text', 'text', 'done']);
     expect(events[2]).toMatchObject({ left: 29 });
     const w = (await tracking.workoutOn(u, day, 'gym'))!;
-    expect(llm.seen!.system).toContain(w.exercises[0]!.name);
-    expect(llm.seen!.system).toContain('kcal'); // numbers are shown to this user
+    expect(sys()).toContain(w.exercises[0]!.name);
+    expect(sys()).toContain('kcal'); // numbers are shown to this user
     const h = await coach.history(u, 'workout', workout.refId);
     expect(h.messages.map((m) => [m.role, m.content])).toEqual([['user', 'My legs are sore'], ['assistant', 'Rest more.']]);
     expect(h).toMatchObject({ left: 29, limit: 30, available: true });
@@ -81,19 +83,30 @@ describe('Ask the coach', () => {
     expect((await coach.history(u, 'workout', `${day}:no_excuse`)).messages).toHaveLength(0);
   });
 
+  it('knows the program and the user\'s file; the fixed part is the same for every user (cached)', async () => {
+    const a = await user(), b = await user({ goal: 'muscle' });
+    await ask(a, 'Why am I in Pre-prep?');
+    const first = llm.seen!.system;
+    expect(first.fixed).toContain('THE WORLD MAP');
+    expect(first.live).toContain("THE USER'S FILE");
+    expect(first.live).toContain('Current world: Pre-prep');
+    await ask(b, 'What is a lean bulk?');
+    expect(llm.seen!.system.fixed).toBe(first.fixed);
+    expect(llm.seen!.system.live).toContain('Lean Bulk');
+  });
   it('what the user told Claude through the MCP reaches the coach', async () => {
     const u = await user();
     await engine.addContextNote(u, 'Prefers dinners under 30 minutes on weekdays.', 'mcp');
     await ask(u, 'Any idea for tonight?');
-    expect(llm.seen!.system).toContain('Prefers dinners under 30 minutes on weekdays.');
+    expect(sys()).toContain('Prefers dinners under 30 minutes on weekdays.');
   });
 
   it('a profile flagged noNumbers (an older account) is never told them, and the model is told never to say them', async () => {
     const u = await user();
     await db.profile.update({ where: { userId: u }, data: { noNumbers: true } });
     await ask(u, 'How is this session?');
-    expect(llm.seen!.system).not.toMatch(/\d+ kcal/);
-    expect(llm.seen!.system).toContain('never state calories');
+    expect(sys()).not.toMatch(/\d+ kcal/);
+    expect(sys()).toContain('never state calories');
   });
 
   it('what the user tells it becomes a note; an injury also fits the next workouts; a change goes through the engine', async () => {
