@@ -8,12 +8,16 @@ import {
   COACH_NOTE_TYPES, PAINS, isoDate, type CoachAsk, type CoachEvent, type CoachHistory, type ProposedChange,
 } from '@stepzero/contracts';
 import { PrismaService } from '../platform/prisma.service';
+import { program, userFile } from './coach-context';
 import { CoachError, CoachLlm, toCoachError, type CoachTool, type CoachTurn } from './coach-llm';
+import { addDays, today } from './dates';
+import { buildProgress } from './progress';
 import { PlanEngine } from './plan-engine';
 import { PlanTracking } from './tracking';
 
 const HISTORY_TURNS = 12; // what the model re-reads: the last six exchanges
 const NOTES_IN_PROMPT = 15;
+const FILE_DAYS = 365; // how far back the user's file reads (My data allows 366 days at a time)
 const DEFAULT_LIMIT = 30; // messages a day per user (COACH_DAILY_LIMIT)
 
 /** The proposals a chat may make: the ones the engine really applies. Calories belong to the nightly loop, not to a chat. */
@@ -66,13 +70,14 @@ const TOOLS: CoachTool[] = [
   },
 ];
 
-const SYSTEM = `You are the Stepzero coach, inside the app, answering a question about one workout or one meal.
-- Answer in 2 to 5 short sentences of plain text (no markdown, no headings, no lists unless asked), in the language the user writes in.
+const SYSTEM = `You are the user's Stepzero coach, inside the app (the COACH button on My data). They can ask you anything about their plan: today's workout or meal, why the engine did something, where they are on the world map, what a world means, how their progress looks.
+- Answer in 2 to 5 short sentences of plain text (no markdown, no headings, no lists unless asked), in the language the user writes in. Explain the why simply, like a coach who knows them.
+- Use the user's file and the program below: quote their own progress and the engine's own reasons rather than general advice. If something isn't in them, say you don't know.
 - You coach training and everyday food. You are not a doctor: for sharp or lasting pain, numbness or dizziness, tell them to see a professional.
-- The app's engine owns every number: never invent calories, grams, loads or rep ranges. To change the plan, call propose_changes, then explain what the engine answered. A refusal comes with a reason: pass it on, and don't push back around it.
-- When the user tells you something the plan should remember (an injury, a dislike, feedback on this meal, a schedule limit), call save_note once. A calorie or portion complaint ("too much food") is feedback: save it, and say the nightly check reads the weight trend and adjusts.
-- Never save a request you are refusing (an unsafe calorie target, a swap the engine refused): only what the plan should really remember.
-- You only know what is written below. If you don't know, say so.`;
+- The app's engine owns every number: never invent calories, grams, loads or rep ranges, and never promise a change the engine hasn't made. To change the workout, call propose_changes, then explain what the engine answered. A refusal comes with a reason: pass it on, and don't push back around it.
+- Moving to another world is the engine's job or the user's own button ("I like my body now" and the like under the World map): point them to it, you can't press it for them.
+- When the user tells you something the plan should remember (an injury, a dislike, feedback on a meal, a schedule limit), call save_note once. A calorie or portion complaint ("too much food") is feedback: save it, and say the nightly check reads the weight trend and adjusts.
+- Never save a request you are refusing (an unsafe calorie target, a swap the engine refused): only what the plan should really remember.`;
 
 @Injectable()
 export class Coach {
@@ -112,11 +117,13 @@ export class Coach {
     this.busy.add(userId);
     try {
       if (!this.llm.available) return void emit({ type: 'error', code: 'unavailable', message: 'The coach is switched off on this server.' });
-      const [prior, notes, target, phase] = await Promise.all([
+      const now = today();
+      const [prior, notes, target, phase, progress] = await Promise.all([
         this.db.chatMessage.findMany({ where: { userId, thread: i.thread, refId: i.refId }, orderBy: { createdAt: 'desc' }, take: HISTORY_TURNS }),
         this.db.contextNote.findMany({ where: { userId, active: true }, orderBy: { createdAt: 'desc' }, take: NOTES_IN_PROMPT }),
         this.engine.target(userId),
         this.db.phase.findFirst({ where: { userId, endedAt: null }, orderBy: { startedAt: 'desc' } }),
+        buildProgress(this.db, userId, addDays(now, -FILE_DAYS), now), // the last year: enough for "since you started"
       ]);
       const user = await this.db.chatMessage.create({ data: { userId, thread: i.thread, refId: i.refId, role: 'user', content: i.message } });
       const facts = [
@@ -124,7 +131,11 @@ export class Coach {
         profile.noNumbers ? '' : `Daily target: ${target.kcal} kcal, ${target.proteinG} g protein.`,
         notes.length ? `What the user told the plan before:\n${notes.map((n) => `- ${n.text}`).join('\n')}` : '',
       ].filter(Boolean);
-      const system = [SYSTEM + (profile.noNumbers ? '\n- This user chose not to see numbers: never state calories, macros or body weight, and never suggest eating less.' : ''), facts.join('\n'), subject].join('\n\n');
+      const noNumbers = profile.noNumbers ? '\n- This user chose not to see numbers: never state calories, macros or body weight, and never suggest eating less.' : '';
+      const system = {
+        fixed: [SYSTEM + noNumbers, program(!profile.noNumbers)].join('\n\n'),
+        live: [userFile(progress, now, { goal: profile.goal, stepCap: profile.stepCap }), facts.join('\n'), `What this conversation was opened on (today's plan):\n${subject}`].join('\n\n'),
+      };
 
       let said = '';
       try {
