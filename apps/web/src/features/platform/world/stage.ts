@@ -1,0 +1,372 @@
+// Owned by platform. The world stage: a real scene (Three.js), not effects on a picture. Terrain you can walk on, ruins as
+// geometry in the depth buffer, weather on separate depth planes, one scene clock and one wind, an athlete placed at
+// world-space foot coordinates, and a camera that follows the athlete (never the reverse). RENDER only: it reads no plan
+// data and writes nothing. It is drawn small and scaled up with nearest sampling, which is what keeps the 16-bit look.
+import * as THREE from 'three';
+import { heightAt, type WorldConfig } from './preprep';
+import { bandTexture, bannerTexture, glowTexture, groundTexture, ridgeTexture, rng, shadowTexture, skyTexture, stoneTexture, tuftTexture } from './textures';
+
+export type StageMode = 'full' | 'lite';
+export interface StageStats { frameMsP95: number; drawCalls: number; triangles: number; internal: string; s: number; length: number; grounded: boolean; anchor: string; running: boolean }
+export interface Stage {
+  /** Where the athlete should walk to, 0 → 1 along the route. The athlete gets there at its own pace. */
+  setTarget(p: number): void;
+  setPaused(on: boolean): void;
+  setMode(m: StageMode): void;
+  setDebug(on: boolean): void;
+  layers(): { name: string; visible: boolean }[];
+  setLayerVisible(name: string, on: boolean): void;
+  /** Persisted state: the cairn's lantern is lit. `celebrate` plays the one-off reaction (a real completion, not a reload). */
+  setLit(on: boolean, celebrate?: boolean): void;
+  stats(): StageStats;
+  resize(): void;
+  destroy(): void;
+}
+
+const SPRITE = { src: '/quest/athlete/athlete-sheet.png', frames: 36, fw: 32, fh: 48, foot: 44, walk: [0, 1, 2, 3, 4, 5, 6, 7], idle: [8, 9, 10, 11, 12, 13, 14, 15], cheer: [16, 17] };
+const PX_PER_M = 24; // the athlete's pixel scale: 48 px frame = 2 m
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+
+export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: { mode: StageMode; onContextLost: () => void }): Stage {
+  let mode = opts.mode, paused = false, debug = false, alive = true, raf = 0, running = false;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'low-power' });
+  renderer.setPixelRatio(1); renderer.setClearColor(cfg.fog.color);
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(cfg.fog.color, cfg.fog.near, cfg.fog.far);
+  const camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.3, 420);
+  const drawables = new Map<string, THREE.Object3D>();
+  const add = (name: string, o: THREE.Object3D) => { o.name = name; drawables.set(name, o); scene.add(o); return o; };
+  const disposables: { dispose(): void }[] = [];
+  const keep = <T extends { dispose(): void }>(x: T) => { disposables.push(x); return x; };
+
+  // ---------- route: centreline, arc length, ground ----------
+  const curve = new THREE.CatmullRomCurve3(cfg.route.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
+  const N = 240, pts = curve.getSpacedPoints(N), LEN = curve.getLength();
+  const distToRoute = (x: number, z: number) => {
+    if (z > 30 || z < -24 || Math.abs(x) > 16) return 99;
+    let m = 1e9;
+    for (let i = 0; i <= N; i += 2) { const p = pts[i]!, dx = p.x - x, dz = p.z - z, d = dx * dx + dz * dz; if (d < m) m = d; }
+    return Math.sqrt(m);
+  };
+  const ground = (x: number, z: number) => heightAt(x, z, distToRoute(x, z));
+  /** Position on the centreline at distance s, clamped to the authored length: never extrapolated, never looped. */
+  const at = (s: number, out: THREE.Vector3, tangent?: THREE.Vector3) => {
+    const u = clamp(s / LEN, 0, 1); curve.getPointAt(u, out); out.y = ground(out.x, out.z);
+    if (tangent) { curve.getTangentAt(u, tangent); tangent.y = 0; tangent.normalize(); }
+    return out;
+  };
+
+  // ---------- light: one low warm sun behind the ridges, cool sky fill ----------
+  scene.add(new THREE.HemisphereLight('#c2caf0', '#544c66', 1.7));
+  const fill = new THREE.DirectionalLight('#b9c0e6', 0.9); fill.position.set(14, 22, 40); scene.add(fill); // soft sky bounce on the faces we look at
+  const sun = new THREE.DirectionalLight('#ffd0a0', 1.5); sun.position.set(-40, 14, -90); scene.add(sun);
+  const lamp = new THREE.PointLight('#ffb060', 0, 11, 1.6); scene.add(lamp);
+
+  // ---------- far: sky, ridges, clouds (each on its own depth) ----------
+  const basic = (map: THREE.Texture, o: Partial<THREE.MeshBasicMaterialParameters> = {}) => keep(new THREE.MeshBasicMaterial({ map: keep(map), fog: false, ...o }));
+  const plane = (w: number, h: number) => keep(new THREE.PlaneGeometry(w, h));
+  const sky = new THREE.Mesh(plane(620, 210), basic(skyTexture(), { depthWrite: false })); sky.position.set(0, 44, -200); sky.renderOrder = -20; add('sky', sky);
+  const ridge = (name: string, z: number, y: number, w: number, h: number, seed: number, o: Parameters<typeof ridgeTexture>[1], rep: number, order: number) => {
+    const t = ridgeTexture(seed, o); t.repeat.x = rep;
+    const m = new THREE.Mesh(plane(w, h), basic(t, { transparent: true, alphaTest: 0.5 })); m.position.set(0, y, z); m.renderOrder = order; return add(name, m);
+  };
+  ridge('ridge-snow', -175, 8, 520, 46, 21, { base: '#5e6796', shade: '#4a5384', snow: '#e9ecfb', peak: 0.95 }, 1.6, -18);
+  ridge('ridge-mid', -130, 0, 420, 26, 34, { base: '#56608c', shade: '#464f7a', peak: 0.7, rough: 0.9 }, 2, -14);
+  ridge('ridge-castle', -92, -4, 300, 18, 55, { base: '#434a70', shade: '#373d60', castle: true, peak: 0.55, rough: 0.85 }, 1, -10);
+  const bands: { mesh: THREE.Mesh; tex: THREE.Texture; speed: number; base: number; z: number; near?: boolean }[] = [];
+  const band = (name: string, url: string, z: number, y: number, w: number, h: number, rep: number, opacity: number, speed: number, order: number, color = '#ffffff', near = false) => {
+    const tex = bandTexture(url, kick); tex.repeat.x = rep;
+    const mat = keep(new THREE.MeshBasicMaterial({ map: keep(tex), transparent: true, opacity, depthWrite: false, fog: false, color }));
+    const mesh = new THREE.Mesh(plane(w, h), mat); mesh.position.set(0, y, z); mesh.renderOrder = order;
+    bands.push({ mesh, tex, speed, base: opacity, z, near }); return add(name, mesh);
+  };
+  band('clouds-far', '/world-lab/preprep/far-clouds.png', -150, 13, 560, 40, 2, 0.6, 0.004, -16, '#f3dccf'); // behind the mid ridge, in front of the snow peaks
+  band('clouds-mid', '/world-lab/preprep/far-clouds.png', -108, 1, 420, 30, 2.5, 0.55, 0.008, -12, '#dfe3f6'); // behind the castle ridge, in front of the mid ridge
+  band('valley-mist', '/world-lab/preprep/near-mist.png', -46, -5.5, 260, 20, 3, 0.75, 0.016, -6, '#e6e9f7');
+  band('valley-mist-2', '/world-lab/preprep/far-clouds.png', -30, -7.2, 200, 12, 2.5, 0.6, 0.024, -5, '#d9deef');
+  band('near-mist', '/world-lab/preprep/near-mist.png', -4.6, 1.2, 46, 5.2, 1.6, 0.4, 0.05, 5, '#eef0fb', true); // crosses BETWEEN the mid pillar and the arch
+
+  // ---------- terrain: one mesh, built from the same height function the feet use ----------
+  {
+    const X0 = -44, X1 = 44, Z0 = 28, Z1 = -76, nx = 88, nz = 104, pos: number[] = [], col: number[] = [], uv: number[] = [], idx: number[] = [], r = rng(5);
+    const dirt = new THREE.Color('#8b7960'), dirt2 = new THREE.Color('#766751'), grass = new THREE.Color('#4d6e3d'), grass2 = new THREE.Color('#3c5a33'), vale = new THREE.Color('#5b7068'), c = new THREE.Color();
+    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
+      const x = X0 + (X1 - X0) * i / nx, z = Z0 + (Z1 - Z0) * j / nz, d = distToRoute(x, z);
+      pos.push(x, heightAt(x, z, d), z); uv.push(x / 5, z / 5);
+      const k = r();
+      if (d < cfg.halfWidth * 0.8) c.copy(k < 0.5 ? dirt : dirt2); else if (d < cfg.halfWidth * 1.5) c.copy(k < 0.5 ? dirt2 : grass2); else c.copy(k < 0.55 ? grass : grass2);
+      if (z < -22) c.lerp(vale, clamp((-22 - z) / 8, 0, 1));
+      col.push(c.r, c.g, c.b);
+    }
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, e = a + nx + 1, f = e + 1; idx.push(a, b, e, b, f, e); }
+    const g = keep(new THREE.BufferGeometry());
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx); g.computeVertexNormals();
+    add('terrain', new THREE.Mesh(g, keep(new THREE.MeshLambertMaterial({ vertexColors: true, map: keep(groundTexture()), flatShading: true }))));
+  }
+
+  // ---------- ruins: geometry, so they occlude and are occluded for real ----------
+  const stone = keep(new THREE.MeshLambertMaterial({ map: keep(stoneTexture()), flatShading: true }));
+  const mossMat = keep(new THREE.MeshLambertMaterial({ color: '#4c6f3a', flatShading: true }));
+  const box = (w: number, h: number, d: number, mat: THREE.Material, u = 1) => {
+    const g = keep(new THREE.BoxGeometry(w, h, d)), a = g.getAttribute('uv') as THREE.BufferAttribute;
+    // one stone course per ~0.8 m, whatever the block's size
+    const dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+    for (let f = 0; f < 6; f++) for (let v = 0; v < 4; v++) { const i = f * 4 + v; a.setXY(i, a.getX(i) * dims[f]![0]! / (1.6 * u), a.getY(i) * dims[f]![1]! / (1.6 * u)); }
+    return new THREE.Mesh(g, mat);
+  };
+  const ruins = new THREE.Group(), R = rng(9);
+  const pillar = (x: number, z: number, w: number, h: number, d: number, moss?: boolean, rot = 0) => {
+    const g = new THREE.Group(); g.position.set(x, ground(x, z) - 0.3, z); g.rotation.y = rot;
+    let y = 0; const courses = Math.max(1, Math.round(h / 0.9));
+    for (let i = 0; i < courses; i++) { // stacked, slightly shifted blocks: a ruined silhouette, not a clean box
+      const ch = (h + 0.3) / courses, s = 1 - i * 0.02, b = box(w * s + (R() - 0.5) * 0.12, ch, d * s + (R() - 0.5) * 0.12, stone);
+      b.position.set((R() - 0.5) * 0.1, y + ch / 2, (R() - 0.5) * 0.1); b.rotation.y = (R() - 0.5) * 0.08; g.add(b); y += ch;
+    }
+    if (moss) { const m = new THREE.Mesh(keep(new THREE.BoxGeometry(w * 0.9, 0.22, d * 0.9)), mossMat); m.position.y = y + 0.08; g.add(m); const m2 = new THREE.Mesh(keep(new THREE.BoxGeometry(w * 0.45, 0.3, d * 0.5)), mossMat); m2.position.set(w * 0.2, y + 0.2, -d * 0.1); g.add(m2); }
+    ruins.add(g); return g;
+  };
+  cfg.ruins.forEach((q) => pillar(q.x, q.z, q.w, q.h, q.d, q.moss, q.rot));
+  { // the old arch the trail passes through: two legs and a lintel, with a back side the camera reveals
+    const a = cfg.arch, g = new THREE.Group(); g.position.set(a.x, 0, a.z); g.rotation.y = a.rot;
+    const leg = (sx: number) => { const p = pillar(0, 0, 0.9, a.h, 1.0, false); ruins.remove(p); p.position.set(sx * (a.gap / 2 + 0.45), ground(a.x + sx * (a.gap / 2 + 0.45), a.z) - 0.3, 0); g.add(p); };
+    leg(-1); leg(1);
+    const lintel = box(a.gap + 2.2, 0.75, 1.1, stone); lintel.position.set(0, ground(a.x, a.z) + a.h + 0.2, 0); lintel.rotation.z = 0.02; g.add(lintel);
+    const cap = new THREE.Mesh(keep(new THREE.BoxGeometry(a.gap + 1.2, 0.2, 0.9)), mossMat); cap.position.set(-0.2, ground(a.x, a.z) + a.h + 0.66, 0); g.add(cap);
+    ruins.add(g);
+  }
+  add('ruins', ruins);
+
+  // ---------- props: rocks, valley trees, the cairn with its lantern ----------
+  const props = new THREE.Group(), P = rng(17);
+  const rockMat = keep(new THREE.MeshLambertMaterial({ color: '#6f6e78', flatShading: true })), rockGeo = keep(new THREE.IcosahedronGeometry(1, 0));
+  for (let i = 0; i < 46; i++) {
+    const x = (P() - 0.5) * 36, z = 14 - P() * 32, d = distToRoute(x, z); if (d < 1.7) continue;
+    const m = new THREE.Mesh(rockGeo, rockMat), s = 0.25 + P() * 0.6; m.scale.set(s * (0.8 + P() * 0.6), s * 0.7, s); m.position.set(x, ground(x, z) + s * 0.2, z); m.rotation.set(P() * 3, P() * 3, P() * 3); props.add(m);
+  }
+  const treeMat = keep(new THREE.MeshLambertMaterial({ color: '#2b3d38', flatShading: true })), treeGeo = keep(new THREE.ConeGeometry(1, 2.6, 5));
+  for (let i = 0; i < 70; i++) { const x = (P() - 0.5) * 110, z = -27 - P() * 30, s = 0.9 + P() * 1.5, m = new THREE.Mesh(treeGeo, treeMat); m.scale.set(s, s, s); m.position.set(x, ground(x, z) + 1.2 * s, z); props.add(m); }
+  add('props', props);
+  const cairn = new THREE.Group(), cz = cfg.cairn, cy = ground(cz.x, cz.z);
+  [[0.62, 0.42], [0.48, 0.36], [0.36, 0.3], [0.24, 0.24]].reduce((y, [rad, h]) => { const m = new THREE.Mesh(rockGeo, rockMat); m.scale.set(rad!, h! * 0.75, rad!); m.position.set(cz.x + (P() - 0.5) * 0.08, y + h! * 0.5, cz.z); m.rotation.y = P() * 3; cairn.add(m); return y + h! * 0.78; }, cy - 0.05);
+  const lanternMat = keep(new THREE.MeshBasicMaterial({ color: '#3a3340', fog: false }));
+  const lantern = new THREE.Mesh(keep(new THREE.BoxGeometry(0.22, 0.3, 0.22)), lanternMat); lantern.position.set(cz.x, cy + 1.22, cz.z); cairn.add(lantern);
+  const glowMat = keep(new THREE.MeshBasicMaterial({ map: keep(glowTexture()), color: '#ffc77a', transparent: true, opacity: 0, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
+  const glow = new THREE.Mesh(plane(2.6, 2.6), glowMat); glow.position.copy(lantern.position); glow.renderOrder = 6; cairn.add(glow);
+  lamp.position.set(cz.x - 0.2, cy + 1.5, cz.z + 0.5);
+  add('cairn', cairn);
+
+  // ---------- grass and reeds: instanced, bent by the same wind ----------
+  const uniforms = { uTime: { value: 0 }, uWind: { value: 1 } };
+  const tufts = (name: string, tex: THREE.Texture, count: number, size: number, seed: number, nearRoute: boolean) => {
+    const mat = keep(new THREE.MeshLambertMaterial({ map: keep(tex), alphaTest: 0.5, side: THREE.DoubleSide }));
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.uTime = uniforms.uTime; sh.uniforms.uWind = uniforms.uWind;
+      sh.vertexShader = `uniform float uTime;\nuniform float uWind;\n${sh.vertexShader}`.replace('#include <begin_vertex>',
+        `#include <begin_vertex>\n float szPh = instanceMatrix[3][0] * 0.7 + instanceMatrix[3][2] * 0.9;\n transformed.x += (sin(uTime * 1.7 + szPh) * 0.6 + sin(uTime * 0.6 + szPh * 0.3) * 0.4) * uWind * uv.y * 0.22;`);
+    };
+    const g = keep(new THREE.PlaneGeometry(size, size)); g.translate(0, size / 2, 0);
+    const im = new THREE.InstancedMesh(g, mat, count), r = rng(seed), m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
+    let n = 0;
+    for (let tries = 0; n < count && tries < count * 20; tries++) {
+      const x = (r() - 0.5) * 30, z = 16 - r() * 35, d = distToRoute(x, z);
+      if (d < cfg.halfWidth + (nearRoute ? 0.7 : 0.2) || (nearRoute && d > 3.6)) continue;
+      const k = 0.7 + r() * 0.7; p.set(x, ground(x, z) - 0.03, z); q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, (r() - 0.5) * 0.6); s.set(k, k, k);
+      im.setMatrixAt(n++, m.compose(p, q, s));
+    }
+    im.count = n; im.userData.full = n; return add(name, im) as THREE.InstancedMesh;
+  };
+  const grass = tufts('grass', tuftTexture(3), 900, 0.62, 31, false);
+  const reeds = tufts('reeds', tuftTexture(8, true), 70, 0.8, 47, true);
+
+  // ---------- the banner: cloth pinned at the top, moved by the scene wind ----------
+  const bannerGeo = keep(new THREE.PlaneGeometry(0.95, 2.0, 4, 8)), bannerRest = (bannerGeo.getAttribute('position') as THREE.BufferAttribute).array.slice();
+  const banner = new THREE.Group(); banner.position.set(cfg.banner.x, ground(cfg.banner.x, cfg.banner.z) + cfg.banner.y, cfg.banner.z);
+  const cloth = new THREE.Mesh(bannerGeo, keep(new THREE.MeshLambertMaterial({ map: keep(bannerTexture()), alphaTest: 0.5, side: THREE.DoubleSide }))); cloth.position.y = -1.0; banner.add(cloth);
+  const pole = new THREE.Mesh(keep(new THREE.BoxGeometry(1.5, 0.08, 0.08)), keep(new THREE.MeshLambertMaterial({ color: '#4a3a2c' }))); pole.position.x = -0.2; banner.add(pole);
+  add('banner', banner);
+
+  // ---------- the athlete: a pixel billboard standing on the ground, with a contact shadow ----------
+  const sheet = keep(new THREE.TextureLoader().load(SPRITE.src, kick));
+  sheet.magFilter = THREE.NearestFilter; sheet.minFilter = THREE.NearestFilter; sheet.generateMipmaps = false; sheet.colorSpace = THREE.SRGBColorSpace; sheet.repeat.x = 1 / SPRITE.frames;
+  const actorMat = keep(new THREE.MeshBasicMaterial({ map: sheet, alphaTest: 0.5, fog: true }));
+  const actorGeo = keep(new THREE.PlaneGeometry(SPRITE.fw / PX_PER_M, SPRITE.fh / PX_PER_M)); actorGeo.translate(0, SPRITE.fh / PX_PER_M / 2 - (SPRITE.fh - SPRITE.foot) / PX_PER_M, 0); // the foot pivot sits on y = 0
+  const actor = new THREE.Mesh(actorGeo, actorMat);
+  const shadow = new THREE.Mesh(plane(0.95, 0.42), keep(new THREE.MeshBasicMaterial({ map: keep(shadowTexture()), transparent: true, depthWrite: false, opacity: 0.8 }))); shadow.rotation.x = -Math.PI / 2; shadow.renderOrder = 1;
+  const actorGroup = new THREE.Group(); actorGroup.add(actor, shadow); add('athlete', actorGroup);
+
+  // ---------- debug view: route, walkable ribbon, anchors, foot contact, camera vectors ----------
+  const dbg = new THREE.Group(); dbg.visible = false; scene.add(dbg);
+  const lineMat = (c: string) => keep(new THREE.LineBasicMaterial({ color: c, fog: false, depthTest: false }));
+  const lineOf = (v: THREE.Vector3[], c: string) => { const l = new THREE.Line(keep(new THREE.BufferGeometry().setFromPoints(v)), lineMat(c)); l.renderOrder = 50; dbg.add(l); return l; };
+  {
+    const mid: THREE.Vector3[] = [], left: THREE.Vector3[] = [], right: THREE.Vector3[] = [], p = new THREE.Vector3(), t = new THREE.Vector3();
+    for (let i = 0; i <= 80; i++) { at(LEN * i / 80, p, t); const nx = -t.z, nz = t.x, w = cfg.halfWidth; mid.push(p.clone().setY(p.y + 0.06));
+      left.push(new THREE.Vector3(p.x + nx * w, ground(p.x + nx * w, p.z + nz * w) + 0.06, p.z + nz * w)); right.push(new THREE.Vector3(p.x - nx * w, ground(p.x - nx * w, p.z - nz * w) + 0.06, p.z - nz * w)); }
+    lineOf(mid, '#ffe14a'); lineOf(left, '#39d9ff'); lineOf(right, '#39d9ff');
+    cfg.anchors.forEach((a) => { const m = new THREE.Mesh(keep(new THREE.SphereGeometry(0.14, 6, 4)), keep(new THREE.MeshBasicMaterial({ color: '#ff5ad1', fog: false, depthTest: false }))); at(LEN * a.at, m.position); m.position.y += 0.15; m.renderOrder = 51; dbg.add(m); });
+  }
+  const contactRay = lineOf([new THREE.Vector3(), new THREE.Vector3(0, 1, 0)], '#ff3b3b'), camVec = lineOf([new THREE.Vector3(), new THREE.Vector3(0, 1, 0)], '#ff8a2a');
+  const contactRing = new THREE.Mesh(keep(new THREE.RingGeometry(0.22, 0.3, 10)), keep(new THREE.MeshBasicMaterial({ color: '#ff3b3b', fog: false, depthTest: false, side: THREE.DoubleSide }))); contactRing.rotation.x = -Math.PI / 2; contactRing.renderOrder = 52; dbg.add(contactRing);
+  const wireMat = keep(new THREE.MeshBasicMaterial({ color: '#39d9ff', wireframe: true, fog: false, transparent: true, opacity: 0.22 }));
+
+  // ---------- state ----------
+  const S = { t: 0, s: 0, sT: 0, v: 0, dist: 0, idle: 0, lit: false, litLevel: 0, flare: 0, cheerUntil: 0, wind: 1, last: 0, frameMs: [] as number[], w: 0, h: 0, portrait: false, grounded: true, settled: false };
+  const P0 = new THREE.Vector3(), T0 = new THREE.Vector3(0, 0, -1), heading = new THREE.Vector3(0, 0, -1), camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), wantPos = new THREE.Vector3(), wantLook = new THREE.Vector3(), tmp = new THREE.Vector3();
+  const warm = new THREE.Color('#ffd6a0'), cool = new THREE.Color('#e4e8ff'), lanternOff = new THREE.Color('#3a3340'), lanternOn = new THREE.Color('#ffe2a6');
+  let camReady = false;
+
+  const camRail = new THREE.Vector3(), camTan = new THREE.Vector3(), start = new THREE.Vector3(), startTan = new THREE.Vector3();
+  at(0, start, startTan);
+  // where the arch sits on the route, so the camera can duck and look through it
+  let archS = 0; { let m = 1e9; for (let i = 0; i <= N; i++) { const q = pts[i]!, d = (q.x - cfg.arch.x) ** 2 + (q.z - cfg.arch.z) ** 2; if (d < m) { m = d; archS = LEN * i / N; } } }
+  const sstep = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  /** The camera rides the trail behind the athlete (so it goes through the arch too and never ends up inside a ruin). */
+  function desiredCamera(idleAmt: number) {
+    const arrive = sstep(0.86, 1, S.s / LEN);
+    const back = S.portrait ? 11.5 - arrive * 3 : 9.6, up = S.portrait ? 4.6 : 3.7, side = S.portrait ? 0.25 : 0.55;
+    const sc = S.s - back;
+    if (sc >= 0) at(sc, camRail, camTan); else { camRail.copy(start).addScaledVector(startTan, sc); camTan.copy(startTan); } // before the trailhead: straight back
+    const rx = -camTan.z, rz = camTan.x; // right of the trail
+    const drift = Math.sin(S.t * 0.16) * 0.45 * idleAmt, lift = Math.sin(S.t * 0.11 + 1) * 0.16 * idleAmt;
+    wantPos.set(camRail.x + rx * (side + drift), 0, camRail.z + rz * (side + drift));
+    const duck = 1 - sstep(2.5, 6.5, Math.abs(sc - archS));
+    wantPos.y = Math.max(P0.y + up + lift - duck * (up - 1.9), ground(wantPos.x, wantPos.z) + 1.5);
+    // on arrival the quest board covers the lower screen: aim lower, so the athlete and the cairn sit above it
+    wantLook.set(P0.x + heading.x * 5, P0.y + 1.5 - arrive * (S.portrait ? 3.8 : 2.4), P0.z + heading.z * 5);
+    if (S.portrait) wantLook.x += (cfg.cairn.x - P0.x) * 0.45 * arrive; // the narrow frame turns a little towards the cairn
+  }
+
+  function update(dt: number) {
+    const amb = paused ? 0 : dt; // pause freezes the world's own motion; the athlete still answers the user
+    S.t += amb;
+    // --- athlete: walks to the target at its own speed (never bound to scroll pixels), settles on the route
+    const gap = S.sT - S.s, far = Math.abs(gap) > 7, vmax = far ? 8.5 : 3.3;
+    const want = Math.abs(gap) < 0.015 ? 0 : Math.sign(gap) * Math.min(vmax, Math.abs(gap) * 2.4 + 0.5);
+    S.v += clamp(want - S.v, -14 * dt, 14 * dt);
+    let step = S.v * dt; if (Math.abs(step) > Math.abs(gap)) { step = gap; S.v = 0; }
+    const next = clamp(S.s + step, 0, LEN); // no valid next point past either end: hold the last valid one
+    const moved = next - S.s; S.s = next; S.dist += moved;
+    const moving = Math.abs(moved) > 1e-4;
+    S.idle = moving ? 0 : S.idle + dt;
+    at(S.s, P0, T0);
+    heading.lerp(T0, 1 - Math.exp(-dt * 3)).normalize();
+    S.grounded = Math.abs(P0.y - ground(P0.x, P0.z)) < 1e-6 && distToRoute(P0.x, P0.z) <= cfg.halfWidth;
+    const now = performance.now();
+    let frame: number;
+    if (moving) frame = SPRITE.walk[((Math.floor(S.dist / 0.36) % 8) + 8) % 8]!; // a frame per 36 cm: feet step, they don't slide
+    else if (now < S.cheerUntil) frame = SPRITE.cheer[Math.floor(now / 300) % 2]!;
+    else frame = SPRITE.idle[Math.floor(S.t / 0.17) % 8]!;
+    sheet.offset.x = frame / SPRITE.frames;
+    actorGroup.position.copy(P0);
+    shadow.position.y = 0.03;
+
+    // --- camera: eased towards a pose derived from the athlete's world position
+    const idleAmt = clamp((S.idle - 3) / 3, 0, 1);
+    desiredCamera(idleAmt);
+    if (!camReady) { camPos.copy(wantPos); camLook.copy(wantLook); camReady = true; }
+    const k = 1 - Math.exp(-dt * 2.4); camPos.lerp(wantPos, k); camLook.lerp(wantLook, k);
+    camPos.y = Math.max(camPos.y, ground(camPos.x, camPos.z) + 1.1);
+    camera.position.copy(camPos); camera.lookAt(camLook);
+    actor.rotation.y = Math.atan2(camera.position.x - P0.x, camera.position.z - P0.z); // yaw-only billboard
+    S.settled = !moving && camPos.distanceToSquared(wantPos) < 1e-4;
+
+    // --- weather: one clock, one wind, each band at its own speed
+    S.wind = cfg.wind.base * (0.75 + 0.35 * Math.sin(S.t * 0.21) + 0.2 * Math.sin(S.t * 0.53 + 1.7)) + S.flare * 0.8;
+    uniforms.uTime.value = S.t; uniforms.uWind.value = S.wind;
+    for (const b of bands) {
+      b.tex.offset.x -= b.speed * S.wind * amb; // moves towards +X, like the grass leans
+      if (b.near) { // depth policy: the near bank fades as the camera gets to it, so it never pops through the lens
+        const d = Math.abs(camera.position.z - b.z); (b.mesh.material as THREE.MeshBasicMaterial).opacity = b.base * clamp((d - 1.5) / 4, 0, 1); b.mesh.position.x = camera.position.x * 0.6;
+        b.mesh.position.y = 1.2 + Math.sin(S.t * 0.25) * 0.15;
+      }
+    }
+    sky.position.x = camera.position.x; // the sky is infinitely far: it follows translation, the ridges do not
+    const a = bannerGeo.getAttribute('position') as THREE.BufferAttribute;
+    for (let i = 0; i < a.count; i++) { const x = bannerRest[i * 3]!, y = bannerRest[i * 3 + 1]!, hang = (1 - y) / 2; a.setXYZ(i, x + Math.sin(S.t * 1.3 + y * 2) * 0.05 * hang * S.wind, y, Math.sin(S.t * 2.3 + y * 3.1 + x * 2) * 0.2 * hang * S.wind + hang * hang * 0.25 * S.wind); }
+    a.needsUpdate = true;
+
+    // --- the lantern: lit only from persisted state; warms the cairn, the ground and the athlete near it
+    S.litLevel += ((S.lit ? 1 : 0) - S.litLevel) * (1 - Math.exp(-dt * 2.5)); S.flare = Math.max(0, S.flare - dt * 0.7);
+    const flicker = paused ? 1 : 0.9 + 0.1 * Math.sin(S.t * 9) * Math.sin(S.t * 5.3);
+    const power = S.litLevel * flicker + S.flare * 0.8;
+    lamp.intensity = mode === 'full' ? power * 16 : 0;
+    lanternMat.color.copy(lanternOff).lerp(lanternOn, clamp(power, 0, 1));
+    glowMat.opacity = clamp(power * 0.55, 0, 0.9); glow.quaternion.copy(camera.quaternion); glow.scale.setScalar(1 + S.flare * 1.6);
+    const near = clamp(1 - actorGroup.position.distanceTo(lantern.position) / 7, 0, 1);
+    actorMat.color.copy(cool).lerp(warm, near * clamp(power, 0, 1));
+
+    if (debug) {
+      (contactRay.geometry as THREE.BufferGeometry).setFromPoints([tmp.copy(P0).setY(P0.y + 2.6).clone(), P0.clone()]);
+      (camVec.geometry as THREE.BufferGeometry).setFromPoints([P0.clone().setY(P0.y + 1.2), camLook.clone()]);
+      contactRing.position.copy(P0).setY(P0.y + 0.05);
+    }
+  }
+
+  function frame(now: number) {
+    raf = 0; if (!alive) return;
+    const dtRaw = S.last ? (now - S.last) / 1000 : 0.016;
+    if (mode === 'lite' && dtRaw < 1 / 31) { schedule(); return; } // Lite: 30 fps
+    S.last = now;
+    const t0 = performance.now();
+    update(Math.min(0.05, dtRaw));
+    renderer.render(scene, camera);
+    S.frameMs.push(performance.now() - t0); if (S.frameMs.length > 180) S.frameMs.shift();
+    if (paused && S.settled && S.litLevel > 0.99 === S.lit && S.flare === 0) { running = false; return; } // paused and at rest: stop drawing
+    schedule();
+  }
+  function schedule() { if (!raf && alive && running) raf = requestAnimationFrame(frame); }
+  function kick() { if (!alive || !visible || !onScreen) return; if (!running) { running = true; S.last = 0; } schedule(); }
+
+  // ---------- lifecycle: stop off screen and in a hidden tab; hand over to the still on context loss ----------
+  let visible = !document.hidden, onScreen = true;
+  const onVis = () => { visible = !document.hidden; if (visible) kick(); else running = false; };
+  document.addEventListener('visibilitychange', onVis);
+  const io = new IntersectionObserver((e) => { onScreen = e[0]!.isIntersecting; if (onScreen) kick(); else running = false; }); io.observe(canvas);
+  const onLost = (e: Event) => { e.preventDefault(); running = false; opts.onContextLost(); };
+  canvas.addEventListener('webglcontextlost', onLost);
+
+  function resize() {
+    const r = canvas.getBoundingClientRect(); if (!r.width || !r.height) return;
+    const target = mode === 'full' ? 300 : 216, scale = Math.max(1, Math.round(r.height / target));
+    S.w = Math.max(64, Math.round(r.width / scale)); S.h = Math.max(64, Math.round(r.height / scale)); S.portrait = r.height > r.width * 1.1;
+    renderer.setSize(S.w, S.h, false);
+    camera.aspect = r.width / r.height; camera.fov = S.portrait ? 54 : 42; camera.updateProjectionMatrix();
+    kick();
+  }
+  function applyMode() {
+    grass.count = mode === 'full' ? (grass.userData.full as number) : Math.round((grass.userData.full as number) * 0.4);
+    reeds.count = mode === 'full' ? (reeds.userData.full as number) : Math.round((reeds.userData.full as number) * 0.5);
+    drawables.get('clouds-mid')!.userData.lite = mode === 'lite'; drawables.get('valley-mist-2')!.userData.lite = mode === 'lite';
+    drawables.forEach((o) => { if (o.userData.lite !== undefined) o.visible = !o.userData.lite && o.userData.hidden !== true; });
+    resize();
+  }
+  applyMode();
+
+  return {
+    setTarget(p) { S.sT = clamp(p, 0, 1) * LEN; kick(); },
+    setPaused(on) { paused = on; kick(); },
+    setMode(m) { mode = m; applyMode(); },
+    setDebug(on) {
+      debug = on; dbg.visible = on;
+      const terrain = drawables.get('terrain') as THREE.Mesh;
+      if (on && !terrain.userData.wire) { const w = new THREE.Mesh(terrain.geometry, wireMat); w.renderOrder = 40; terrain.userData.wire = w; terrain.add(w); }
+      if (terrain.userData.wire) (terrain.userData.wire as THREE.Mesh).visible = on;
+      kick();
+    },
+    layers: () => [...drawables.entries()].map(([name, o]) => ({ name, visible: o.userData.hidden !== true })),
+    setLayerVisible(name, on) { const o = drawables.get(name); if (!o) return; o.userData.hidden = !on; o.visible = on && o.userData.lite !== true; kick(); },
+    setLit(on, celebrate) { S.lit = on; if (on && celebrate) { S.flare = 1; S.cheerUntil = performance.now() + 2200; } kick(); },
+    stats() {
+      const sorted = [...S.frameMs].sort((a, b) => a - b), p95 = sorted.length ? sorted[Math.floor(sorted.length * 0.95)]! : 0;
+      const u = S.s / LEN, anchor = cfg.anchors.reduce((best, a) => (Math.abs(a.at - u) < Math.abs(best.at - u) ? a : best)).name;
+      return { frameMsP95: Math.round(p95 * 10) / 10, drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles, internal: `${S.w}×${S.h}`, s: Math.round(S.s * 100) / 100, length: Math.round(LEN * 100) / 100, grounded: S.grounded, anchor, running };
+    },
+    resize,
+    destroy() {
+      alive = false; running = false; cancelAnimationFrame(raf); io.disconnect();
+      document.removeEventListener('visibilitychange', onVis); canvas.removeEventListener('webglcontextlost', onLost);
+      disposables.forEach((d) => d.dispose()); renderer.dispose();
+    },
+  };
+}
