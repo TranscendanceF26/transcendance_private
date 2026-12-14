@@ -5,7 +5,7 @@
 // Everything world-specific comes from a WorldConfig (config.ts): Pre-prep and The Grind are two configs of this file.
 import * as THREE from 'three';
 import type { WorldConfig } from './config';
-import { bandTexture, gradientTexture, pixelImage, rng, shadowTexture } from './textures';
+import { bandTexture, glitterTexture, gradientTexture, pixelImage, rng, shadowTexture, waterTexture } from './textures';
 
 export type StageMode = 'full' | 'lite';
 export interface StageStats { frameMsP95: number; drawCalls: number; triangles: number; internal: string; s: number; length: number; grounded: boolean; anchor: string; running: boolean }
@@ -84,13 +84,14 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     const t = art(r.file, 'x'); t.repeat.set(r.tiles, r.show); t.offset.y = 1 - r.show;
     const h = r.tileW / 4 * r.show, m = new THREE.Mesh(plane(r.tileW * r.tiles, h), basic(t, { transparent: true, alphaTest: 0.5 })); m.position.set(0, r.top - h / 2, r.z); m.renderOrder = r.order; add(r.name, m);
   }
-  const bands: { mesh: THREE.Mesh; tex: THREE.Texture; speed: number; base: number; z: number; y: number; near?: boolean }[] = [];
+  const bands: { mesh: THREE.Mesh; tex: THREE.Texture; speed: number; base: number; z: number; y: number; near?: boolean; fall: number }[] = [];
   for (const b of cfg.bands) {
     const tex = keep(bandTexture(url(b.file), kick)); tex.repeat.x = b.rep;
+    if (b.fall) { tex.wrapT = THREE.RepeatWrapping; tex.repeat.y = b.repY ?? 1; }
     const mat = keep(new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: b.opacity, depthWrite: false, fog: false, color: b.color ?? '#ffffff', blending: b.additive ? THREE.AdditiveBlending : THREE.NormalBlending }));
     const mesh = new THREE.Mesh(plane(b.w, b.h), mat); mesh.position.set(0, b.y, b.z); mesh.renderOrder = b.order;
     if (b.lite) mesh.userData.liteOff = true;
-    bands.push({ mesh, tex, speed: b.speed, base: b.opacity, z: b.z, y: b.y, near: b.near }); add(b.name, mesh);
+    bands.push({ mesh, tex, speed: b.speed, base: b.opacity, z: b.z, y: b.y, near: b.near, fall: b.fall ?? 0 }); add(b.name, mesh);
   }
 
   /** True under a flight of steps: there the terrain sinks, and the step blocks are the surface the feet stand on. */
@@ -117,6 +118,17 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
 
   if (cfg.floor) { const m = new THREE.Mesh(plane(900, 900), keep(new THREE.MeshBasicMaterial({ color: cfg.floor.color, fog: true }))); m.rotation.x = -Math.PI / 2; m.position.set(0, cfg.floor.y, -200); add('floor', m); }
   // ---------- lava: a flat glowing surface under the rock, its texture scrolling ----------
+  // ---------- water: a flat, slowly drifting surface, and the low sun's glitter trail on it ----------
+  const waterTex = cfg.water ? keep(waterTexture(cfg.water.colors)) : null, glitterTex = cfg.water?.glitter ? keep(glitterTexture()) : null;
+  if (cfg.water && waterTex) {
+    waterTex.repeat.set(360 / (64 / PX_PER_M) / 3, 360 / (64 / PX_PER_M) / 3); // 3× the athlete's pixel scale: wide, calm ripples
+    const m = new THREE.Mesh(plane(360, 360), keep(new THREE.MeshBasicMaterial({ map: waterTex, fog: true }))); m.rotation.x = -Math.PI / 2; m.position.set(0, cfg.water.y, -150); add('water', m);
+    if (cfg.water.glitter && glitterTex) {
+      const G = cfg.water.glitter; glitterTex.repeat.set(1, 14);
+      const g = new THREE.Mesh(plane(G.width, 300), keep(new THREE.MeshBasicMaterial({ map: glitterTex, color: G.color, transparent: true, opacity: 0.85, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })));
+      g.rotation.x = -Math.PI / 2; g.position.set(G.x, cfg.water.y + 0.03, -160); g.renderOrder = 2; add('sun-glitter', g);
+    }
+  }
   const lavaTex = cfg.lava ? art(cfg.lava.map, 'xy') : null;
   if (cfg.lava && lavaTex) {
     lavaTex.repeat.set(88 / (64 / PX_PER_M) / 2.5, 104 / (64 / PX_PER_M) / 2.5); // 2.5× the athlete's pixel scale: a wide, slow flow
@@ -132,12 +144,13 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     for (let f = 0; f < 6; f++) for (let v = 0; v < 4; v++) { const i = f * 4 + v; a.setXY(i, a.getX(i) * dims[f]![0]! / (32 / PX_PER_M), a.getY(i) * dims[f]![1]! / (32 / PX_PER_M)); }
     return new THREE.Mesh(g, mat);
   };
+  const woodMat = keep(new THREE.MeshLambertMaterial({ color: cfg.wood ?? '#7a5236', flatShading: true }));
   const ruins = new THREE.Group(), R = rng(9);
   for (const q of cfg.pillars) {
     const g = new THREE.Group(); g.position.set(q.x, ground(q.x, q.z) - 0.3, q.z); g.rotation.y = q.rot ?? 0;
     let y = 0; const courses = Math.max(1, Math.round(q.h / 0.9));
     for (let i = 0; i < courses; i++) { // stacked, slightly shifted blocks: a ruined silhouette, not a clean box
-      const ch = (q.h + 0.3) / courses, s = 1 - i * 0.02, b = box(q.w * s + (R() - 0.5) * 0.12, ch, q.d * s + (R() - 0.5) * 0.12, stone);
+      const ch = (q.h + 0.3) / courses, s = 1 - i * 0.02, b = box(q.w * s + (R() - 0.5) * 0.12, ch, q.d * s + (R() - 0.5) * 0.12, q.wood ? woodMat : stone);
       b.position.set((R() - 0.5) * 0.1, y + ch / 2, (R() - 0.5) * 0.1); b.rotation.y = (R() - 0.5) * 0.08; g.add(b); y += ch;
     }
     if (q.cap) { const m = new THREE.Mesh(keep(new THREE.BoxGeometry(q.w * 0.9, 0.22, q.d * 0.9)), capMat); m.position.y = y + 0.08; g.add(m); const m2 = new THREE.Mesh(keep(new THREE.BoxGeometry(q.w * 0.45, 0.3, q.d * 0.5)), capMat); m2.position.set(q.w * 0.2, y + 0.2, -q.d * 0.1); g.add(m2); }
@@ -150,7 +163,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
       const top = cfg.height(best.x, zc, 0), h = F.rise + 1.6, b = box(F.width, h, F.run, stone); b.position.set(best.x, top - h / 2, zc); ruins.add(b);
     }
   }
-  for (const k of cfg.blocks ?? []) { const b = box(k.w, k.h, k.d, stone); b.position.set(k.x, ground(k.x, k.z) + k.y + k.h / 2, k.z); ruins.add(b); }
+  for (const k of cfg.blocks ?? []) { const b = box(k.w, k.h, k.d, k.wood ? woodMat : stone); b.position.set(k.x, ground(k.x, k.z) + k.y + k.h / 2, k.z); b.rotation.y = k.rot ?? 0; ruins.add(b); }
   if (cfg.stairs) { // steps climbing away from the end of the route
     const st = cfg.stairs, e = new THREE.Vector3(), t = new THREE.Vector3(); at(LEN, e, t);
     for (let i = 0; i < st.count; i++) {
@@ -191,6 +204,18 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     const m = new THREE.Mesh(rockGeo, rockMat), s = 0.25 + P() * 0.6; m.scale.set(s * (0.8 + P() * 0.6), s * 0.7, s); m.position.set(x, ground(x, z) + s * 0.2, z); m.rotation.set(P() * 3, P() * 3, P() * 3); props.add(m);
   }
   add('rocks', props);
+  for (const [i, T] of (cfg.trees ?? []).entries()) { // a blossom tree: a leaning trunk, boughs, and a canopy of flat-shaded clumps
+    const r = rng(T.seed), tree = new THREE.Group(), y0 = ground(T.x, T.z); tree.position.set(T.x, y0 - 0.2, T.z);
+    const trunk = (w: number, h: number, x: number, y: number, lean: number) => { const b = new THREE.Mesh(keep(new THREE.BoxGeometry(w, h, w)), woodMat); b.position.set(x, y + h / 2, 0); b.rotation.z = lean; tree.add(b); };
+    trunk(0.7, T.h * 0.5, 0, 0, -0.12); trunk(0.5, T.h * 0.4, 0.35, T.h * 0.45, -0.3); trunk(0.36, T.h * 0.36, -0.5, T.h * 0.5, 0.5); trunk(0.3, T.h * 0.3, 1.1, T.h * 0.72, -0.9);
+    const mats = T.colors.map((c) => keep(new THREE.MeshLambertMaterial({ color: c, flatShading: true })));
+    for (let k = 0; k < 34; k++) { // many small clumps: at this pixel size they read as blossom, not as boulders
+      const a = r() * 6.28, rad = Math.sqrt(r()) * T.spread, s = 0.42 + r() * 0.5, m = new THREE.Mesh(rockGeo, mats[k % mats.length]!);
+      const up = T.h * 0.92 + (1 - rad / T.spread) * T.spread * 0.45 + (r() - 0.5) * 0.7; // a dome, fuller in the middle
+      m.scale.set(s * 1.25, s * 0.85, s * 1.15); m.position.set(0.4 + Math.cos(a) * rad, up, Math.sin(a) * rad * 0.85); m.rotation.set(r() * 3, r() * 3, r() * 3); tree.add(m);
+    }
+    add(`tree-${i + 1}`, tree);
+  }
   const cairn = new THREE.Group(), cz = cfg.cairn, cy = ground(cz.x, cz.z);
   [[0.62, 0.42], [0.48, 0.36], [0.36, 0.3], [0.24, 0.24]].reduce((y, [rad, h]) => { const m = new THREE.Mesh(rockGeo, rockMat); m.scale.set(rad!, h! * 0.75, rad!); m.position.set(cz.x + (P() - 0.5) * 0.08, y + h! * 0.5, cz.z); m.rotation.y = P() * 3; cairn.add(m); return y + h! * 0.78; }, cy - 0.05);
   // the lantern: a lit / unlit pair on the same spot (cross-faded), and its halo
@@ -347,11 +372,13 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     uniforms.uTime.value = S.t; uniforms.uWind.value = S.wind;
     for (const b of bands) {
       b.tex.offset.x -= b.speed * S.wind * amb; // moves towards +X, like the grass leans
+      if (b.fall) b.tex.offset.y += b.fall * amb; // petals come down
       if (b.near) { // depth policy: a near bank fades as the camera gets to it, so it never pops through the lens
         const d = Math.abs(camera.position.z - b.z); (b.mesh.material as THREE.MeshBasicMaterial).opacity = b.base * clamp((d - 1.5) / 4, 0, 1); b.mesh.position.x = camera.position.x * 0.6;
         b.mesh.position.y = b.y + Math.sin(S.t * 0.25) * 0.15;
       }
     }
+    if (waterTex) { waterTex.offset.x += 0.006 * amb; waterTex.offset.y += 0.002 * amb; if (glitterTex) glitterTex.offset.y = Math.floor(S.t * 3) * 0.031; } // the glitter steps, it does not slide
     if (cfg.lava && lavaTex) { lavaTex.offset.x += cfg.lava.speed[0] * amb; lavaTex.offset.y += cfg.lava.speed[1] * amb; hemi.groundColor.copy(groundGlow).multiplyScalar(0.88 + 0.12 * Math.sin(S.t * 1.7) * Math.sin(S.t * 0.9)); } // the lava breathes
     sky.position.set(camera.position.x + skyAt.x + skyShift, skyAt.y + camera.position.y - skyY0, -300); // the sky is infinitely far: it follows the camera, the ridges do not
     if (cfg.banner) {
