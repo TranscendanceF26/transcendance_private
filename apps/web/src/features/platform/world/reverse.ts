@@ -8,7 +8,7 @@ const TOP = FLIGHTS.rise * 24; // the summit's height above the foot of the stai
 
 export const REVERSE: WorldConfig = {
   id: 'reverse', version: 1, art: '/world-lab/preprep/',
-  route: [[0.3, 12], [0.2, 8], [0, 4], [-0.1, 0], [0, -4], [0.1, -8], [0.2, -12], [0.2, -15.2], [0.2, -18.4]],
+  route: [[0.3, 12], [0.2, 8], [0, 4], [-0.1, 0], [0, -4], [0.1, -8], [0.2, -12], [0.2, -15.2], [0.2, -19.8], [0.2, -24.4]], // through the gate, to the very edge of the summit,
   halfWidth: 0.95,
   anchors: [{ name: 'foot of the stairs', at: 0 }, { name: 'first landing', at: 0.47 }, { name: 'last step', at: 0.86 }, { name: 'gate of light', at: 1 }],
   height(x, z, d) {
@@ -44,26 +44,22 @@ export const REVERSE: WorldConfig = {
     { name: 'post landing L', x: -2.6, z: -2.9, w: 0.9, h: 2.4, d: 0.9, cap: true }, { name: 'post landing R', x: 2.6, z: -2.9, w: 0.9, h: 2.4, d: 0.9, cap: true },
     { name: 'post landing L2', x: -2.6, z: -5.2, w: 0.9, h: 2.0, d: 0.9 }, { name: 'post landing R2', x: 2.7, z: -5.2, w: 0.9, h: 2.0, d: 0.9, cap: true },
     { name: 'post up L', x: -2.5, z: -10.4, w: 0.8, h: 1.7, d: 0.8, cap: true }, { name: 'post up R', x: 2.7, z: -10.4, w: 0.8, h: 1.7, d: 0.8 },
-    // the gate of light on the summit: two tall legs (its lintel and roof are blocks, below)
-    { name: 'gate L', x: -2.5, z: -23.4, w: 1.3, h: 8.0, d: 1.4 }, { name: 'gate R', x: 2.9, z: -23.4, w: 1.3, h: 8.0, d: 1.4 },
-  ],
-  blocks: [
-    { x: 0.2, z: -23.4, y: 7.8, w: 8.6, h: 0.9, d: 1.7 }, // lintel
-    { x: 0.2, z: -23.4, y: 8.7, w: 10.2, h: 0.5, d: 2.3 }, // roof slab
-    { x: 0.2, z: -23.4, y: 9.2, w: 6.0, h: 0.55, d: 1.6 }, // roof cap
   ],
   flats: [
+    // the gate of light on the summit: a painted frame, and light in its opening
+    { name: 'gate', file: '/world-lab/worlds/landmarks/reverse-diet-gate.png', x: 0.2, z: -16.8, size: 9.6, px: [96, 128], light: { file: '/world-lab/worlds/landmarks/reverse-diet-gate-aperture.png', color: '#fff2c8' } },
     { name: 'ivy ruin', file: 'ruin-ivy-corner-80x80.png', x: -6.4, z: -3.4, size: 4.0, px: [80, 80], base: 2, rot: 0.3 },
     { name: 'broken wall', file: 'ruin-broken-wall-96x64.png', x: 6.6, z: 9.6, size: 4.2, px: [96, 64], base: 2, rot: -0.3 },
   ],
   flights: FLIGHTS,
+  platforms: [{ x: 0.2, z: -17.7, w: 7.6, d: 1.7, h: 1.8, lead: 0.7 }], // the gate's plinth (painted on the gate's front): he jumps onto it, and off it on the far side
   floor: { y: -11, color: '#f6dcc0' },
   clear: 2.5,
   // low behind the athlete on the stairs, looking up at the light; it closes in as he climbs and ends just over his head, looking out over everything
-  camera: { up: 2.5, aim: 3.2, summit: { up: 2.9, back: 2.2, aim: 5.5, lift: 0.5 } },
-  speed: 7, // he runs up
+  camera: { up: 2.5, aim: 3.2, summit: { up: 2.4, back: 6.2, aim: 3.6, lift: 0.65 } },
+  speed: 7, run: true, // he runs up
   glance: false, // and looks only ahead, at the view
-  cairn: { x: 2.6, z: -17.2 },
+  cairn: { x: 1.9, z: -25 },
   tufts: { grass: [1, 2, 3, 4].map((n) => `grass-0${n}-16.png`), reeds: [1, 2].map((n) => `reed-0${n}-16.png`), grassEach: 150, reedEach: 14 },
   rocks: { count: 40, color: '#8a8388' },
   // sunrise: a strong low sun ahead, warm bounce everywhere

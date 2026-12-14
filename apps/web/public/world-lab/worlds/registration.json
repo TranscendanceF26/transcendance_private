@@ -1,0 +1,1887 @@
+{
+  "schemaVersion": 1,
+  "pixelScale": 24,
+  "coordinateSystem": "Top-left; x right, y down. Rect, pivot, contacts and sockets in source px. Ground line is immediately below painted row 43, not painted onto the art.",
+  "athleteFrameSize": [
+    32,
+    48
+  ],
+  "footLineY": 44,
+  "clips": {
+    "run-rear": {
+      "file": "sprites/run-rear.png",
+      "frameSize": [
+        32,
+        48
+      ],
+      "count": 8,
+      "facing": "rear",
+      "loop": true,
+      "frames": [
+        {
+          "rectPx": [
+            0,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 62,
+          "phase": "contact gauche",
+          "groundContactPx": [
+            [
+              13.5,
+              44
+            ]
+          ]
+        },
+        {
+          "rectPx": [
+            32,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 68,
+          "phase": "compression gauche",
+          "groundContactPx": [
+            [
+              14.5,
+              44
+            ]
+          ]
+        },
+        {
+          "rectPx": [
+            64,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 58,
+          "phase": "poussée gauche",
+          "groundContactPx": []
+        },
+        {
+          "rectPx": [
+            96,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 56,
+          "phase": "suspension",
+          "groundContactPx": []
+        },
+        {
+          "rectPx": [
+            128,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 62,
+          "phase": "contact droit",
+          "groundContactPx": [
+            [
+              18.5,
+              44
+            ]
+          ]
+        },
+        {
+          "rectPx": [
+            160,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 68,
+          "phase": "compression droit",
+          "groundContactPx": [
+            [
+              17.5,
+              44
+            ]
+          ]
+        },
+        {
+          "rectPx": [
+            192,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 58,
+          "phase": "poussée droite",
+          "groundContactPx": []
+        },
+        {
+          "rectPx": [
+            224,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 56,
+          "phase": "suspension",
+          "groundContactPx": []
+        }
+      ],
+      "durationMs": 488
+    },
+    "roll-profile-right": {
+      "file": "sprites/roll-profile-right.png",
+      "frameSize": [
+        32,
+        48
+      ],
+      "count": 8,
+      "facing": "right",
+      "loop": false,
+      "frames": [
+        {
+          "rectPx": [
+            0,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 95,
+          "phase": "élan",
+          "groundContactPx": [
+            [
+              17.0,
+              44
+            ]
+          ]
+        },
+        {
+          "rectPx": [
+            32,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 100,
+          "phase": "pose des mains",
+          "groundContactPx": [
+            [
+              14.0,
+              44
+            ],
+            [
+              23.5,
+              44
+            ]
+          ]
+        },
+        {
+          "rectPx": [
+            64,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 69,
+          "phase": "tête rentrée",
+          "groundContactPx": [
+            [
+              15.5,
+              44
+            ]
+          ]
+        },
+        {
+          "rectPx": [
+            96,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 66,
+          "phase": "contact haut du dos",
+          "groundContactPx": [
+            [
+              16.5,
+              44
+            ],
+            [
+              20.5,
+              44
+            ]
+          ]
+        },
+        {
+          "rectPx": [
+            128,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 66,
+          "phase": "passage du bassin",
+          "groundContactPx": [
+            [
+              9.5,
+              44
+            ]
+          ]
+        },
+        {
+          "rectPx": [
+            160,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 78,
+          "phase": "sortie groupée",
+          "groundContactPx": [
+            [
+              17.5,
+              44
+            ]
+          ]
+        },
+        {
+          "rectPx": [
+            192,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 105,
+          "phase": "retour sur les pieds",
+          "groundContactPx": [
+            [
+              18.0,
+              44
+            ]
+          ]
+        },
+        {
+          "rectPx": [
+            224,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 115,
+          "phase": "redressement",
+          "groundContactPx": [
+            [
+              18.0,
+              44
+            ]
+          ]
+        }
+      ],
+      "durationMs": 694
+    },
+    "jump-dive-profile-right": {
+      "file": "sprites/jump-dive-profile-right.png",
+      "frameSize": [
+        32,
+        48
+      ],
+      "count": 6,
+      "facing": "right",
+      "loop": false,
+      "frames": [
+        {
+          "rectPx": [
+            0,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 107,
+          "phase": "flexion",
+          "groundContactPx": [
+            [
+              17.0,
+              44
+            ]
+          ]
+        },
+        {
+          "rectPx": [
+            32,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 85,
+          "phase": "impulsion",
+          "groundContactPx": [
+            [
+              16.0,
+              44
+            ]
+          ]
+        },
+        {
+          "rectPx": [
+            64,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 95,
+          "phase": "envol",
+          "groundContactPx": []
+        },
+        {
+          "rectPx": [
+            96,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 90,
+          "phase": "bascule",
+          "groundContactPx": []
+        },
+        {
+          "rectPx": [
+            128,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 80,
+          "phase": "piqué",
+          "groundContactPx": []
+        },
+        {
+          "rectPx": [
+            160,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 65,
+          "phase": "entrée dans l’eau",
+          "groundContactPx": [],
+          "socketsPx": {
+            "impact": [
+              20,
+              42
+            ]
+          }
+        }
+      ],
+      "durationMs": 522
+    },
+    "swim-head": {
+      "file": "sprites/swim-head.png",
+      "frameSize": [
+        32,
+        48
+      ],
+      "count": 4,
+      "facing": "varied",
+      "loop": true,
+      "frames": [
+        {
+          "rectPx": [
+            0,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            42
+          ],
+          "durationMs": 268,
+          "phase": "droite",
+          "waterlineY": 42
+        },
+        {
+          "rectPx": [
+            32,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            42
+          ],
+          "durationMs": 220,
+          "phase": "face",
+          "waterlineY": 42
+        },
+        {
+          "rectPx": [
+            64,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            42
+          ],
+          "durationMs": 260,
+          "phase": "gauche",
+          "waterlineY": 42
+        },
+        {
+          "rectPx": [
+            96,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            42
+          ],
+          "durationMs": 220,
+          "phase": "dos",
+          "waterlineY": 42
+        }
+      ],
+      "durationMs": 968
+    },
+    "walk-staffs-rear": {
+      "file": "sprites/walk-staffs-rear.png",
+      "frameSize": [
+        32,
+        48
+      ],
+      "count": 8,
+      "facing": "rear",
+      "loop": true,
+      "frames": [
+        {
+          "rectPx": [
+            0,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 100,
+          "phase": "pas gauche",
+          "groundContactPx": [
+            [
+              4.0,
+              44
+            ],
+            [
+              11.5,
+              44
+            ]
+          ],
+          "socketsPx": {
+            "leftStaffTip": [
+              3,
+              43
+            ],
+            "rightStaffTip": [
+              26,
+              39
+            ]
+          }
+        },
+        {
+          "rectPx": [
+            32,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 105,
+          "phase": "transfert gauche",
+          "groundContactPx": [
+            [
+              4.0,
+              44
+            ],
+            [
+              13.5,
+              44
+            ]
+          ],
+          "socketsPx": {
+            "leftStaffTip": [
+              3,
+              43
+            ],
+            "rightStaffTip": [
+              27,
+              41
+            ]
+          }
+        },
+        {
+          "rectPx": [
+            64,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 100,
+          "phase": "appui gauche",
+          "groundContactPx": [
+            [
+              5.0,
+              44
+            ],
+            [
+              14.5,
+              44
+            ],
+            [
+              29.0,
+              44
+            ]
+          ],
+          "socketsPx": {
+            "leftStaffTip": [
+              4,
+              43
+            ],
+            "rightStaffTip": [
+              28,
+              43
+            ]
+          }
+        },
+        {
+          "rectPx": [
+            96,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 95,
+          "phase": "levée droite",
+          "groundContactPx": [
+            [
+              20.5,
+              44
+            ],
+            [
+              29.0,
+              44
+            ]
+          ],
+          "socketsPx": {
+            "leftStaffTip": [
+              5,
+              41
+            ],
+            "rightStaffTip": [
+              28,
+              43
+            ]
+          }
+        },
+        {
+          "rectPx": [
+            128,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 100,
+          "phase": "pas droit",
+          "groundContactPx": [
+            [
+              20.5,
+              44
+            ],
+            [
+              29.0,
+              44
+            ]
+          ],
+          "socketsPx": {
+            "leftStaffTip": [
+              5,
+              39
+            ],
+            "rightStaffTip": [
+              28,
+              43
+            ]
+          }
+        },
+        {
+          "rectPx": [
+            160,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 105,
+          "phase": "transfert droit",
+          "groundContactPx": [
+            [
+              18.5,
+              44
+            ],
+            [
+              29.0,
+              44
+            ]
+          ],
+          "socketsPx": {
+            "leftStaffTip": [
+              4,
+              41
+            ],
+            "rightStaffTip": [
+              28,
+              43
+            ]
+          }
+        },
+        {
+          "rectPx": [
+            192,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 100,
+          "phase": "appui droit",
+          "groundContactPx": [
+            [
+              4.0,
+              44
+            ],
+            [
+              17.5,
+              44
+            ],
+            [
+              28.0,
+              44
+            ]
+          ],
+          "socketsPx": {
+            "leftStaffTip": [
+              3,
+              43
+            ],
+            "rightStaffTip": [
+              27,
+              43
+            ]
+          }
+        },
+        {
+          "rectPx": [
+            224,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 95,
+          "phase": "levée gauche",
+          "groundContactPx": [
+            [
+              4.0,
+              44
+            ],
+            [
+              11.5,
+              44
+            ]
+          ],
+          "socketsPx": {
+            "leftStaffTip": [
+              3,
+              43
+            ],
+            "rightStaffTip": [
+              26,
+              41
+            ]
+          }
+        }
+      ],
+      "durationMs": 800
+    },
+    "muscular-celebrate-front": {
+      "file": "sprites/muscular-celebrate-front.png",
+      "frameSize": [
+        32,
+        48
+      ],
+      "count": 8,
+      "facing": "front",
+      "loop": true,
+      "frames": [
+        {
+          "rectPx": [
+            0,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 120,
+          "phase": "repos",
+          "groundContactPx": [
+            [
+              11.5,
+              44
+            ],
+            [
+              20.5,
+              44
+            ]
+          ]
+        },
+        {
+          "rectPx": [
+            32,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 95,
+          "phase": "ouverture",
+          "groundContactPx": [
+            [
+              11.5,
+              44
+            ]
+          ]
+        },
+        {
+          "rectPx": [
+            64,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 95,
+          "phase": "flexion",
+          "groundContactPx": [
+            [
+              22.5,
+              44
+            ]
+          ]
+        },
+        {
+          "rectPx": [
+            96,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 165,
+          "phase": "victoire",
+          "groundContactPx": [
+            [
+              12.5,
+              44
+            ],
+            [
+              21.5,
+              44
+            ]
+          ]
+        },
+        {
+          "rectPx": [
+            128,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 115,
+          "phase": "relâche",
+          "groundContactPx": [
+            [
+              10.5,
+              44
+            ],
+            [
+              21.5,
+              44
+            ]
+          ]
+        },
+        {
+          "rectPx": [
+            160,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 120,
+          "phase": "rebond",
+          "groundContactPx": [
+            [
+              10.5,
+              44
+            ]
+          ]
+        },
+        {
+          "rectPx": [
+            192,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 115,
+          "phase": "danse",
+          "groundContactPx": [
+            [
+              11.5,
+              44
+            ],
+            [
+              19.5,
+              44
+            ]
+          ]
+        },
+        {
+          "rectPx": [
+            224,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 125,
+          "phase": "retour",
+          "groundContactPx": [
+            [
+              11.5,
+              44
+            ],
+            [
+              20.5,
+              44
+            ]
+          ]
+        }
+      ],
+      "durationMs": 950
+    },
+    "guest-01": {
+      "file": "sprites/guest-01.png",
+      "frameSize": [
+        32,
+        48
+      ],
+      "count": 4,
+      "facing": "front",
+      "loop": true,
+      "frames": [
+        {
+          "rectPx": [
+            0,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 135,
+          "phase": "coupe basse",
+          "groundContactPx": [
+            [
+              11.5,
+              44
+            ],
+            [
+              20.5,
+              44
+            ]
+          ]
+        },
+        {
+          "rectPx": [
+            32,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 142,
+          "phase": "lève la coupe",
+          "groundContactPx": [
+            [
+              22.5,
+              44
+            ]
+          ]
+        },
+        {
+          "rectPx": [
+            64,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 157,
+          "phase": "trinque",
+          "groundContactPx": [
+            [
+              10.5,
+              44
+            ],
+            [
+              21.5,
+              44
+            ]
+          ]
+        },
+        {
+          "rectPx": [
+            96,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 144,
+          "phase": "retour",
+          "groundContactPx": [
+            [
+              11.5,
+              44
+            ],
+            [
+              19.5,
+              44
+            ]
+          ]
+        }
+      ],
+      "durationMs": 578
+    },
+    "guest-02": {
+      "file": "sprites/guest-02.png",
+      "frameSize": [
+        32,
+        48
+      ],
+      "count": 4,
+      "facing": "front",
+      "loop": true,
+      "frames": [
+        {
+          "rectPx": [
+            0,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 112,
+          "phase": "pas A",
+          "groundContactPx": [
+            [
+              11.5,
+              44
+            ],
+            [
+              20.5,
+              44
+            ]
+          ]
+        },
+        {
+          "rectPx": [
+            32,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 108,
+          "phase": "relance A",
+          "groundContactPx": [
+            [
+              22.5,
+              44
+            ]
+          ]
+        },
+        {
+          "rectPx": [
+            64,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 112,
+          "phase": "pas B",
+          "groundContactPx": [
+            [
+              10.5,
+              44
+            ],
+            [
+              21.5,
+              44
+            ]
+          ]
+        },
+        {
+          "rectPx": [
+            96,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 108,
+          "phase": "relance B",
+          "groundContactPx": [
+            [
+              11.5,
+              44
+            ],
+            [
+              19.5,
+              44
+            ]
+          ]
+        }
+      ],
+      "durationMs": 440
+    },
+    "guest-03": {
+      "file": "sprites/guest-03.png",
+      "frameSize": [
+        32,
+        48
+      ],
+      "count": 4,
+      "facing": "front",
+      "loop": true,
+      "frames": [
+        {
+          "rectPx": [
+            0,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 135,
+          "phase": "coupe basse",
+          "groundContactPx": [
+            [
+              11.5,
+              44
+            ],
+            [
+              20.5,
+              44
+            ]
+          ]
+        },
+        {
+          "rectPx": [
+            32,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 142,
+          "phase": "lève la coupe",
+          "groundContactPx": [
+            [
+              22.5,
+              44
+            ]
+          ]
+        },
+        {
+          "rectPx": [
+            64,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 157,
+          "phase": "trinque",
+          "groundContactPx": [
+            [
+              10.5,
+              44
+            ],
+            [
+              21.5,
+              44
+            ]
+          ]
+        },
+        {
+          "rectPx": [
+            96,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 144,
+          "phase": "retour",
+          "groundContactPx": [
+            [
+              11.5,
+              44
+            ],
+            [
+              19.5,
+              44
+            ]
+          ]
+        }
+      ],
+      "durationMs": 578
+    },
+    "guest-04": {
+      "file": "sprites/guest-04.png",
+      "frameSize": [
+        32,
+        48
+      ],
+      "count": 4,
+      "facing": "front",
+      "loop": true,
+      "frames": [
+        {
+          "rectPx": [
+            0,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 112,
+          "phase": "pas A",
+          "groundContactPx": [
+            [
+              11.5,
+              44
+            ],
+            [
+              20.5,
+              44
+            ]
+          ]
+        },
+        {
+          "rectPx": [
+            32,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 108,
+          "phase": "relance A",
+          "groundContactPx": [
+            [
+              22.5,
+              44
+            ]
+          ]
+        },
+        {
+          "rectPx": [
+            64,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 112,
+          "phase": "pas B",
+          "groundContactPx": [
+            [
+              10.5,
+              44
+            ],
+            [
+              21.5,
+              44
+            ]
+          ]
+        },
+        {
+          "rectPx": [
+            96,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "durationMs": 108,
+          "phase": "relance B",
+          "groundContactPx": [
+            [
+              11.5,
+              44
+            ],
+            [
+              19.5,
+              44
+            ]
+          ]
+        }
+      ],
+      "durationMs": 440
+    },
+    "brazier-flame": {
+      "file": "fx/brazier-flame.png",
+      "frameSize": [
+        16,
+        24
+      ],
+      "count": 6,
+      "facing": "none",
+      "loop": true,
+      "frames": [
+        {
+          "rectPx": [
+            0,
+            0,
+            16,
+            24
+          ],
+          "pivotPx": [
+            8,
+            23
+          ],
+          "durationMs": 79,
+          "phase": "feu"
+        },
+        {
+          "rectPx": [
+            16,
+            0,
+            16,
+            24
+          ],
+          "pivotPx": [
+            8,
+            23
+          ],
+          "durationMs": 93,
+          "phase": "feu"
+        },
+        {
+          "rectPx": [
+            32,
+            0,
+            16,
+            24
+          ],
+          "pivotPx": [
+            8,
+            23
+          ],
+          "durationMs": 72,
+          "phase": "feu"
+        },
+        {
+          "rectPx": [
+            48,
+            0,
+            16,
+            24
+          ],
+          "pivotPx": [
+            8,
+            23
+          ],
+          "durationMs": 85,
+          "phase": "feu"
+        },
+        {
+          "rectPx": [
+            64,
+            0,
+            16,
+            24
+          ],
+          "pivotPx": [
+            8,
+            23
+          ],
+          "durationMs": 81,
+          "phase": "feu"
+        },
+        {
+          "rectPx": [
+            80,
+            0,
+            16,
+            24
+          ],
+          "pivotPx": [
+            8,
+            23
+          ],
+          "durationMs": 76,
+          "phase": "feu"
+        }
+      ],
+      "durationMs": 486
+    }
+  },
+  "assets": {
+    "lean-bulk-relief-flex": {
+      "file": "landmarks/lean-bulk-relief-flex.png",
+      "sizePx": [
+        96,
+        112
+      ],
+      "pivotPx": [
+        48,
+        108
+      ],
+      "opaqueBoundsPx": [
+        3,
+        5,
+        94,
+        108
+      ]
+    },
+    "reset-toppled-pharaoh": {
+      "file": "landmarks/reset-toppled-pharaoh.png",
+      "sizePx": [
+        128,
+        112
+      ],
+      "pivotPx": [
+        63,
+        108
+      ],
+      "opaqueBoundsPx": [
+        4,
+        13,
+        124,
+        108
+      ]
+    },
+    "reverse-diet-gate": {
+      "file": "landmarks/reverse-diet-gate.png",
+      "sizePx": [
+        96,
+        128
+      ],
+      "pivotPx": [
+        48,
+        128
+      ],
+      "opaqueBoundsPx": [
+        2,
+        5,
+        94,
+        128
+      ],
+      "socketPx": {
+        "center": [
+          48,
+          70
+        ]
+      }
+    },
+    "reverse-diet-gate-aperture": {
+      "file": "landmarks/reverse-diet-gate-aperture.png",
+      "sizePx": [
+        96,
+        128
+      ],
+      "pivotPx": [
+        48,
+        128
+      ],
+      "opaqueBoundsPx": [
+        29,
+        25,
+        68,
+        111
+      ],
+      "runtimeEffectMask": true,
+      "display": "Fill / blend at runtime. Not meant to draw as a stand-alone solid fill.",
+      "alignWith": "reverse-diet-gate"
+    },
+    "step-zero-blossom-tree": {
+      "file": "landmarks/step-zero-blossom-tree.png",
+      "sizePx": [
+        96,
+        112
+      ],
+      "pivotPx": [
+        48,
+        110
+      ],
+      "opaqueBoundsPx": [
+        1,
+        2,
+        96,
+        110
+      ]
+    },
+    "step-zero-petals-repeat": {
+      "file": "landmarks/step-zero-petals-repeat.png",
+      "sizePx": [
+        256,
+        112
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "opaqueBoundsPx": [
+        0,
+        2,
+        255,
+        112
+      ],
+      "tileAxes": [
+        "x",
+        "y"
+      ],
+      "periodPx": [
+        256,
+        112
+      ]
+    },
+    "disneyland-banquet": {
+      "file": "landmarks/disneyland-banquet.png",
+      "sizePx": [
+        192,
+        64
+      ],
+      "pivotPx": [
+        96,
+        62
+      ],
+      "opaqueBoundsPx": [
+        7,
+        7,
+        187,
+        62
+      ],
+      "socketPx": {
+        "candles": [
+          [
+            67,
+            11
+          ],
+          [
+            76,
+            10
+          ],
+          [
+            116,
+            8
+          ],
+          [
+            124,
+            11
+          ],
+          [
+            95,
+            10
+          ],
+          [
+            98,
+            9
+          ],
+          [
+            101,
+            10
+          ]
+        ]
+      }
+    },
+    "reset-sand-64": {
+      "file": "tiles/reset-sand-64.png",
+      "sizePx": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "opaqueBoundsPx": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "tileAxes": [
+        "x",
+        "y"
+      ],
+      "periodPx": [
+        64,
+        64
+      ]
+    },
+    "reset-sandstone-32": {
+      "file": "tiles/reset-sandstone-32.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "opaqueBoundsPx": [
+        0,
+        0,
+        32,
+        32
+      ],
+      "tileAxes": [
+        "x",
+        "y"
+      ],
+      "periodPx": [
+        32,
+        32
+      ]
+    },
+    "disneyland-golden-stone-32": {
+      "file": "tiles/disneyland-golden-stone-32.png",
+      "sizePx": [
+        32,
+        32
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "opaqueBoundsPx": [
+        0,
+        0,
+        32,
+        32
+      ],
+      "tileAxes": [
+        "x",
+        "y"
+      ],
+      "periodPx": [
+        32,
+        32
+      ]
+    },
+    "step-zero-still-water-64": {
+      "file": "tiles/step-zero-still-water-64.png",
+      "sizePx": [
+        64,
+        64
+      ],
+      "pivotPx": [
+        0,
+        0
+      ],
+      "opaqueBoundsPx": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "tileAxes": [
+        "x",
+        "y"
+      ],
+      "periodPx": [
+        64,
+        64
+      ]
+    },
+    "lean-bulk-night-256": {
+      "file": "skies/lean-bulk-night-256.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pivotPx": [
+        128,
+        256
+      ],
+      "opaqueBoundsPx": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "opaqueBackdrop": true,
+      "tileAxes": []
+    },
+    "disneyland-night-256": {
+      "file": "skies/disneyland-night-256.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pivotPx": [
+        128,
+        256
+      ],
+      "opaqueBoundsPx": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "opaqueBackdrop": true,
+      "tileAxes": []
+    },
+    "reset-night-256": {
+      "file": "skies/reset-night-256.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pivotPx": [
+        128,
+        256
+      ],
+      "opaqueBoundsPx": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "opaqueBackdrop": true,
+      "tileAxes": []
+    },
+    "the-grind-night-256": {
+      "file": "skies/the-grind-night-256.png",
+      "sizePx": [
+        256,
+        256
+      ],
+      "pivotPx": [
+        128,
+        256
+      ],
+      "opaqueBoundsPx": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "opaqueBackdrop": true,
+      "tileAxes": []
+    }
+  }
+}
