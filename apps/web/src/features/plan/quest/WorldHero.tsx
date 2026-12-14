@@ -67,7 +67,7 @@ export const WorldHero = forwardRef<WorldHeroHandle, WorldHeroProps>(function Wo
             <a className="q-btn q-primary" href="#today-quests">TODAY'S QUESTS ↓</a>
           </div>
         </header>
-        <div ref={arrive} className="g-arrive" aria-hidden="true"><div className="q-wrap"><span>FOOT OF THE STAIRS · TODAY'S QUESTS ↓</span></div></div>
+        <div ref={arrive} className="g-arrive" aria-hidden="true"><div className="q-wrap"><span>TODAY'S QUESTS ↓</span></div></div>
         <div ref={trail} className="g-trail" aria-hidden="true"><b>THE CLIMB</b><i /></div>
       </div>
       <div ref={climb} className="g-climb" aria-hidden="true" />
