@@ -13,7 +13,7 @@
 .wl-hero h1{font:clamp(30px,6vw,64px)/1.1 'Press Start 2P',monospace;color:#fff1dc;text-shadow:4px 4px #2b1721;margin:10px 0 14px}
 .wl-hero p{font-size:clamp(15px,1.6vw,20px);font-weight:600;max-width:17em;text-shadow:1px 2px 2px #120c14;margin:0 0 18px}
 .wl-cta{display:inline-flex;min-height:40px;align-items:center;padding:8px 14px;background:#ffc185;color:#2b1721;border:1px solid #ffc185;box-shadow:4px 4px #0f0a11;font:9px/1.6 'Press Start 2P',monospace;text-decoration:none}
-.wl-climb{height:150vh;pointer-events:none}
+.wl-climb{height:80vh;pointer-events:none}
 .wl-wrap{scroll-margin-top:48vh;max-width:1150px;margin:0 auto;padding:0 16px 48px}
 .wl-board{background:#2a1a22f2;border:2px solid #a77558;box-shadow:6px 6px #110913b0;padding:clamp(16px,2.2vw,28px);margin-bottom:18px}
 .wl-board h2{font:clamp(14px,1.8vw,22px)/1.5 'Press Start 2P',monospace;color:#fff1dc;margin:6px 0 10px}

@@ -56,6 +56,8 @@ export interface WorldConfig {
   clear?: number;
   /** Camera: how high above the athlete it rides, and how far above the athlete's feet it aims. */
   camera?: { up: number; aim: number;
+    /** With travel 'spot': where the camera starts, far behind the athlete (m back, m up). */
+    far?: { back: number; up: number };
     /** Extra drop of the aim on arrival (m), so the athlete stands clear above the quest board. */
     low?: number;
     /** On arrival, keep the camera level and slide the picture up instead (0 → 1 of the half height): the athlete and what stands behind it both stay above the quest board. */
@@ -78,7 +80,7 @@ export interface WorldConfig {
   wind: number;
   fog: { color: string; near: number; far: number };
   /** What the athlete does when it has stopped: stand (idle), or sets of push-ups. */
-  rest: 'stand' | 'pushups';
+  rest: 'stand' | 'pushups' | 'burpees' | 'curls';
   /** At the end of the route the athlete celebrates for good: it hops with both arms up. */
   triumph?: boolean;
   /** A party: the athlete celebrates whenever it is not moving, anywhere on the route. */
@@ -94,7 +96,9 @@ export interface WorldConfig {
   /** A golden castle with blue spires, glowing (a generated pixel relief): where it stands and how tall it is (m). */
   castle?: { x: number; z: number; h: number };
   /** How the athlete travels: walking with the scroll (default), or one forward roll: the first scroll sends it the whole route in one go, and it stays at the end. */
-  travel?: 'walk' | 'roll' | 'dive';
+  travel?: 'walk' | 'roll' | 'dive' | 'spot';
+  /** With travel 'spot': the athlete stays at this fraction of the route (default 1, the end) and works there; the scroll moves only the camera, from `camera.far` to `camera.summit`. */
+  spot?: number;
   /** With travel 'dive' (needs `water`): the athlete hops for joy when idle, runs with the scroll, and at the end of the route jumps this far (m) into the water. It then stays there, only its head above the surface. */
   dive?: { distance: number; height: number };
   /** A carved relief of an athlete flexing, lit by the fires: where it stands and how tall it is (m). Generated art. */
