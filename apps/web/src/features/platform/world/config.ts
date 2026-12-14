@@ -88,7 +88,7 @@ export interface WorldConfig {
   /** A big sun disc in the sky (banded, generated): where it sits relative to the camera's opening view, and its size (m at 290 m). */
   sunDisc?: { x: number; y: number; size: number; colors: [string, string, string] };
   /** A giant stone head half buried in the ground (a generated pixel relief): where, how wide (m), and its turn. */
-  colossus?: { x: number; z: number; size: number; rot?: number; sink: number; /** A painted head (its file and pixel size) instead of the generated relief. */ file?: string; px?: [number, number] };
+  colossus?: { x: number; z: number; size: number; rot?: number; sink: number; /** How far it has fallen to one side (radians, default −0.5). */ topple?: number };
   /** The athlete carries two tall staffs (Egyptian style: a straight shaft, a gold band and an angled head) and plants them as it walks. */
   staffs?: boolean;
   /** The still: the whole experience without motion, and the placeholder while the live scene loads. */

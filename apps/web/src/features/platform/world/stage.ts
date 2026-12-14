@@ -247,11 +247,11 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   }
   // ---------- the statue: a carved relief, lit warm by the fires ----------
   const statueMat = cfg.statue ? keep(new THREE.MeshBasicMaterial({ map: keep(statueTexture()), alphaTest: 0.5, fog: false })) : null;
-  if (cfg.colossus) { // a giant head, half buried in the sand
-    const K = cfg.colossus, ratio = K.px ? K.px[1] / K.px[0] : 56 / 72, h = K.size * ratio, g = keep(new THREE.PlaneGeometry(K.size, h)); g.translate(0, h / 2 - K.sink, 0);
-    const tex = K.file ? art(K.file) : keep(colossusTexture());
-    const m = new THREE.Mesh(g, keep(new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide, color: K.file ? '#ffffff' : L.athlete }))); // a painted head is already lit
-    m.position.set(K.x, ground(K.x, K.z), K.z); m.rotation.set(K.file ? -0.08 : -0.22, K.rot ?? 0, 0); add('colossus', m);
+  if (cfg.colossus) { // a giant head, toppled and half buried in the sand
+    const K = cfg.colossus, h = K.size * 84 / 72, g = keep(new THREE.PlaneGeometry(K.size, h)); g.translate(0, h * 0.18, 0); // it turns around a point low in the head
+    const m = new THREE.Mesh(g, keep(new THREE.MeshBasicMaterial({ map: keep(colossusTexture()), alphaTest: 0.5, side: THREE.DoubleSide, color: L.athlete })));
+    const tilt = new THREE.Group(); tilt.add(m); m.rotation.z = K.topple ?? -0.5; // fallen to one side
+    tilt.position.set(K.x, ground(K.x, K.z) + h * 0.32 - K.sink, K.z); tilt.rotation.set(-0.16, K.rot ?? 0, 0); add('colossus', tilt);
   }
   if (cfg.statue && statueMat) {
     const T = cfg.statue, w = T.h * 64 / 76, g = keep(new THREE.PlaneGeometry(w, T.h)); g.translate(0, T.h / 2, 0);
@@ -326,16 +326,16 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   const shadow = new THREE.Mesh(plane(0.95, 0.42), keep(new THREE.MeshBasicMaterial({ map: keep(shadowTexture()), transparent: true, depthWrite: false, opacity: 0.8 }))); shadow.rotation.x = -Math.PI / 2; shadow.renderOrder = 1;
   const spin = new THREE.Group(); spin.add(actor); // a roll turns the athlete around its middle
   const billboard = new THREE.Group(); billboard.add(spin);
-  // two tall staffs, one in each hand: a dark shaft, a gold band, an angled gold head
-  const staffs: THREE.Group[] = [];
+  // two tall staffs, held: each one stands in a hand (the sprite's hands are 8.5 px from its middle, about 1 m up), with a fist on the shaft
+  const staffs: THREE.Group[] = [], HAND_X = 8.5 / PX_PER_M, HAND_Y = 1.0;
   if (cfg.staffs) {
-    const shaftMat = keep(new THREE.MeshBasicMaterial({ color: '#5a3a22' })), goldMat = keep(new THREE.MeshBasicMaterial({ color: '#f2c14e' }));
+    const shaftMat = keep(new THREE.MeshBasicMaterial({ color: '#5a3a22' })), goldMat = keep(new THREE.MeshBasicMaterial({ color: '#f2c14e' })), fistMat = keep(new THREE.MeshBasicMaterial({ color: '#e8b98a' }));
     for (const side of [-1, 1]) {
-      const g = new THREE.Group(), shaft = new THREE.Mesh(keep(new THREE.BoxGeometry(0.07, 1.95, 0.07)), shaftMat); shaft.position.y = 0.975; g.add(shaft);
-      const band = new THREE.Mesh(keep(new THREE.BoxGeometry(0.11, 0.12, 0.11)), goldMat); band.position.y = 1.62; g.add(band);
-      const head = new THREE.Mesh(keep(new THREE.BoxGeometry(0.3, 0.11, 0.1)), goldMat); head.position.set(side * 0.1, 1.98, 0); head.rotation.z = side * 0.5; g.add(head);
-      const fork = new THREE.Mesh(keep(new THREE.BoxGeometry(0.17, 0.07, 0.07)), goldMat); fork.position.y = 0.03; g.add(fork);
-      g.position.set(side * 0.52, 0, 0.02); billboard.add(g); staffs.push(g);
+      const g = new THREE.Group(), shaft = new THREE.Mesh(keep(new THREE.BoxGeometry(0.07, 1.9, 0.05)), shaftMat); shaft.position.y = 0.95; g.add(shaft);
+      const band = new THREE.Mesh(keep(new THREE.BoxGeometry(0.11, 0.1, 0.06)), goldMat); band.position.y = 1.6; g.add(band);
+      const head = new THREE.Mesh(keep(new THREE.BoxGeometry(0.26, 0.1, 0.06)), goldMat); head.position.set(side * 0.08, 1.93, 0); head.rotation.z = side * 0.5; g.add(head);
+      const fist = new THREE.Mesh(keep(new THREE.BoxGeometry(0.15, 0.15, 0.07)), fistMat); fist.position.y = HAND_Y; g.add(fist); // the hand that holds it
+      g.position.set(side * HAND_X, 0, 0.03); billboard.add(g); staffs.push(g);
     }
   }
   const actorGroup = new THREE.Group(); actorGroup.add(billboard, shadow); add('athlete', actorGroup);
@@ -469,9 +469,9 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     else if (cfg.rest === 'pushups' && S.idle > pushWait && (S.idle - pushWait) % 11 < 9.4 && !paused) show(CLIPS.pushup, Math.floor((S.idle - pushWait) / 0.1125) % 8); // sets of 8 push-ups on the spot, then a breather
     else if (cfg.rest === 'stand' && cfg.glance !== false && S.idle > 5 && (S.idle - 5) % 10 < 2.8 && S.s < LEN - 0.5) show(CLIPS.lookUp, 0); // every so often, looks up the trail
     else { facing = 'rear'; show(CLIPS.rear, SPRITE.idle[Math.floor(S.t / 0.17) % 8]!); }
-    staffs.forEach((g, i) => { // planted in turn with the stride; both planted at rest; raised with the arms on a cheer
-      const ph = S.dist / 2.88 * Math.PI * 2 + i * Math.PI, sw = moving ? Math.sin(ph) : 0, up = now < S.cheerUntil ? 0.55 : 0;
-      g.position.y = Math.max(0, sw) * 0.16 + up; g.rotation.z = (i ? -1 : 1) * (0.05 + Math.max(0, sw) * 0.12); g.rotation.x = sw * 0.25;
+    staffs.forEach((g, i) => { // each staff stays in its hand: it lifts and comes down with that arm's swing, and goes up with the arms on a cheer
+      const ph = S.dist / 2.88 * Math.PI * 2 + i * Math.PI, sw = moving ? Math.sin(ph) : 0, up = now < S.cheerUntil ? 0.5 : 0;
+      g.visible = facing === 'rear' || !moving; g.position.y = Math.max(0, sw) * 0.12 + up; g.rotation.x = sw * 0.18; g.rotation.z = 0;
     });
     actorGroup.position.copy(P0).add(off);
     shadow.position.y = 0.03 - off.y; shadow.visible = !dives || D.phase === 'land'; // the shadow stays on the ground under a hop

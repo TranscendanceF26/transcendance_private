@@ -137,26 +137,48 @@ export function sunTexture(colors: [string, string, string]) {
   const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
-/** A colossal stone head lying on its side, with a banded headdress, as a sandstone pixel relief on transparent. Generated art, 72 × 56. */
+/** A pharaoh's head in sandstone, as a pixel relief on transparent: the striped nemes headdress with its two lappets, the cobra on the brow, almond eyes lined with kohl, the false beard. Lit from the upper left. Generated art, 72 × 84, drawn upright (the stage topples and buries it). */
 export function colossusTexture() {
-  const W = 72, H = 56, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d')!;
-  const OUT = '#3a2a22', DARK = '#7a5a44', MID = '#a98262', LIGHT = '#d2a878', HI = '#f0cf98';
-  const inside = (x: number, y: number) => { const dx = (x - 38) / 30, dy = (y - 30) / 24; return dx * dx + dy * dy <= 1; }; // the head, tilted: an ellipse leaning right
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const xr = x + (y - 30) * 0.35; // the tilt
-    if (!inside(xr, y)) { if (inside(xr - 1, y) || inside(xr + 1, y) || inside(xr, y - 1) || inside(xr, y + 1)) { g.fillStyle = OUT; g.fillRect(x, y, 1, 1); } continue; }
-    const dx = (xr - 38) / 30, dy = (y - 30) / 24, lit = -dx * 0.6 - dy * 0.8; // lit from the upper left (the low sun)
-    let col = lit > 0.45 ? HI : lit > 0.1 ? LIGHT : lit > -0.3 ? MID : DARK;
-    const band = Math.hypot(dx * 1.05, dy + 0.15); // the headdress: bands round the crown
-    if (dy < -0.18 && band > 0.5) col = Math.floor(band * 14) % 2 ? DARK : col === HI ? LIGHT : MID;
-    g.fillStyle = col; g.fillRect(x, y, 1, 1);
-  }
+  const W = 72, H = 84, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d')!;
+  const OUT = '#3a2a22', DEEP = '#6e4c36', DARK = '#946a48', MID = '#bd8e60', LIGHT = '#dfb27a', HI = '#f8d8a0';
   const px = (x: number, y: number, w: number, h: number, col: string) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
-  px(22, 27, 9, 2, OUT); px(23, 29, 7, 1, DARK); px(38, 28, 9, 2, OUT); px(39, 30, 7, 1, DARK); // closed eyes
-  px(20, 24, 12, 1, DARK); px(37, 25, 12, 1, DARK); // brows
-  px(31, 29, 3, 9, DARK); px(30, 37, 6, 2, OUT); px(29, 31, 2, 6, LIGHT); // nose
-  px(25, 42, 14, 2, OUT); px(27, 44, 10, 1, DARK); px(26, 41, 12, 1, LIGHT); // mouth
-  px(8, 20, 2, 16, DARK); px(11, 16, 1, 9, DARK); px(52, 38, 9, 1, DARK); px(56, 39, 1, 6, DARK); // cracks
+  const inEll = (x: number, y: number, cx: number, cy: number, rx: number, ry: number) => ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1;
+  // the silhouette: the nemes (a domed crown that flares to the shoulders), the face, the lappets, the neck and the beard
+  const half = (y: number) => (y < 24 ? 0 : 20 + (y - 24) * 0.27); // the nemes' half width under the crown
+  const nemes = (x: number, y: number) => inEll(x, y, 36, 24, 20, 18) || (y >= 24 && y < 66 && Math.abs(x + 0.5 - 36) <= half(y));
+  const lappet = (x: number, y: number) => y >= 52 && y < 82 && ((x >= 15 && x < 25) || (x >= 47 && x < 57));
+  const face = (x: number, y: number) => inEll(x, y, 36, 42, 13.5, 17.5);
+  const neck = (x: number, y: number) => y >= 56 && y < 72 && x >= 29 && x < 43;
+  const beard = (x: number, y: number) => y >= 58 && y < 80 && Math.abs(x + 0.5 - 36) <= 3.5 - (y - 58) * 0.06;
+  const solid = (x: number, y: number) => nemes(x, y) || lappet(x, y) || face(x, y) || neck(x, y) || beard(x, y);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!solid(x, y)) { if (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1)) px(x, y, 1, 1, OUT); continue; }
+    let col: string;
+    if (face(x, y)) { // the face: a lit left cheek, a shaded right one
+      const dx = (x + 0.5 - 36) / 13.5, dy = (y + 0.5 - 42) / 17.5, lit = -dx * 0.75 - dy * 0.45;
+      col = lit > 0.55 ? HI : lit > 0.12 ? LIGHT : lit > -0.35 ? MID : DARK;
+    } else if (beard(x, y)) col = (y - 58) % 4 < 2 ? MID : DARK; // the plaited false beard
+    else if (neck(x, y)) col = x < 34 ? DARK : DEEP;
+    else if (lappet(x, y)) col = (y % 4 < 2 ? LIGHT : DARK); // lappets: level stripes
+    else { // the nemes: stripes that fan out from the brow
+      const a = Math.atan2(y + 0.5 - 26, x + 0.5 - 36), band = Math.floor((a + Math.PI) / (Math.PI / 15));
+      const shade = x > 40 ? 1 : 0; col = band % 2 ? (shade ? DARK : LIGHT) : shade ? DEEP : MID;
+    }
+    px(x, y, 1, 1, col);
+  }
+  // the headband and the cobra (uraeus) on the brow
+  px(23, 25, 26, 2, HI); px(23, 27, 26, 1, OUT); px(34, 17, 4, 8, HI); px(33, 15, 6, 3, LIGHT); px(35, 13, 2, 2, HI); px(34, 20, 1, 5, DARK); px(38, 17, 1, 8, OUT);
+  // brows, almond eyes with their kohl lines
+  px(25, 34, 9, 1, DEEP); px(38, 34, 9, 1, DEEP);
+  px(26, 37, 7, 2, OUT); px(27, 37, 4, 1, HI); px(29, 37, 2, 2, DEEP); px(22, 38, 4, 1, OUT);
+  px(39, 37, 7, 2, OUT); px(40, 37, 4, 1, LIGHT); px(42, 37, 2, 2, DEEP); px(46, 38, 4, 1, OUT);
+  // nose, lips, chin
+  px(35, 36, 2, 10, HI); px(37, 37, 1, 9, DARK); px(33, 46, 6, 1, OUT); px(34, 45, 1, 1, DARK); px(38, 45, 1, 1, DEEP);
+  px(31, 50, 10, 1, OUT); px(32, 49, 8, 1, LIGHT); px(32, 51, 8, 1, DARK); px(30, 50, 1, 1, DEEP); px(41, 50, 1, 1, DEEP);
+  px(33, 55, 6, 1, DARK);
+  // ears, half under the headdress, and a few cracks: it is old
+  px(22, 38, 2, 7, MID); px(22, 38, 1, 7, OUT); px(48, 38, 2, 7, DARK); px(49, 38, 1, 7, OUT);
+  px(12, 44, 1, 9, DEEP); px(13, 52, 3, 1, DEEP); px(55, 30, 1, 7, OUT); px(56, 36, 3, 1, OUT); px(44, 44, 1, 5, DEEP); px(45, 48, 2, 1, DEEP);
   const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 

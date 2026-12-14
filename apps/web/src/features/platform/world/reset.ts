@@ -1,7 +1,7 @@
 // Owned by platform. Reset: "A short block, on purpose. The desert is temporary." Dunes at sunset under a huge low sun,
 // sandstone ruins, sand blowing across the trail, and a colossal stone head half buried where the trail ends. The same
 // engine as the other worlds: only this file differs. Art: the repo's cloud and mist bands. The sand, the sandstone, the sky,
-// and the sun are generated; the head is cut from the approved Reset picture.
+// the sun and the head are generated.
 import { smooth, type WorldConfig } from './config';
 
 export const RESET: WorldConfig = {
@@ -41,7 +41,7 @@ export const RESET: WorldConfig = {
     { x: 6.8, z: -0.4, y: -0.25, w: 3.0, h: 0.8, d: 0.8, rot: 0.5 }, { x: -7.8, z: 1.6, y: -0.3, w: 2.2, h: 0.8, d: 0.8, rot: -0.3 }, // fallen drums, half in the sand
   ],
   flats: [],
-  colossus: { x: 2.2, z: -29, size: 12, rot: -0.1, sink: 0.4, file: '/world-lab/reset/colossus-head.png', px: [133, 90] }, // cut from the approved picture
+  colossus: { x: 3.4, z: -26, size: 8.5, rot: -0.12, sink: 1.6, topple: -0.55 }, // a pharaoh's head, toppled and half buried
   staffs: true,
   clear: 1.6,
   cairn: { x: -1.6, z: -18.4 },
