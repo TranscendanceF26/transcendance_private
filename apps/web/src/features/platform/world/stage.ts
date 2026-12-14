@@ -29,6 +29,10 @@ export interface Stage {
 const ATH = '/world-lab/athlete/';
 const SPRITE = { src: '/quest/athlete/athlete-sheet.png', frames: 36, fw: 32, fh: 48, walk: [0, 1, 2, 3, 4, 5, 6, 7], idle: [8, 9, 10, 11, 12, 13, 14, 15], cheer: [16, 17] };
 const STRONG = { walk: [18, 19, 20, 21, 22, 23, 24, 25], cheer: [26, 27] }; // the sheet's muscular athlete
+// per-cel durations of the training clips (public/world-lab/athlete/athlete-training-pivots.json), in ms
+const BURPEE_MS = [110, 105, 100, 95, 140, 90, 105, 115, 130, 130], CURL_MS = [130, 85, 78, 120, 135, 145, 160, 180];
+/** The cel a timed loop shows at time t (s). */
+function frameAt(ms: number[], t: number) { let e = (t * 1000) % ms.reduce((a, b) => a + b, 0); for (let i = 0; i < ms.length; i++) { if (e < ms[i]!) return i; e -= ms[i]!; } return 0; }
 const PX_PER_M = 24; // the athlete's pixel scale: 48 px frame = 2 m
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const sstep = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -332,6 +336,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   // Clips: [frames, pivot x, pivot y]. The rear sheet (the repo's) has its feet on the frame's last row (y = 48); the new views use y = 44.
   const clip = (file: string, frames: number, px = 16, py = 44) => { const tex = keep(pixelImage(file, kick)); tex.repeat.x = 1 / frames; return { tex, frames, dx: (16 - px) / PX_PER_M, lift: (py - 44) / PX_PER_M }; };
   const CLIPS = { rear: clip(SPRITE.src, SPRITE.frames, 16, 48), front: clip(`${ATH}athlete-walk-front.png`, 8), profile: clip(`${ATH}athlete-walk-profile-right.png`, 8),
+    burpee: clip(`${ATH}athlete-burpee-profile-right.png`, 10), curl: clip(`${ATH}athlete-curl-front.png`, 8),
     lookUp: clip(`${ATH}athlete-idle-look-up.png`, 1), planted: clip(`${ATH}athlete-settle-planted.png`, 1), pushup: clip(`${ATH}athlete-pushup-profile-right.png`, 8, 23) };
   const TUCK = { tex: keep(tuckTexture()), frames: 1, dx: 0, lift: 0 };
   const actorMat = keep(new THREE.MeshBasicMaterial({ map: CLIPS.rear.tex, alphaTest: 0.5, fog: true }));
@@ -398,6 +403,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   const dives = cfg.travel === 'dive' && !!cfg.water && !!cfg.dive, D = { phase: 'land' as 'land' | 'air' | 'water', t: 0, splash: -1 }, off = new THREE.Vector3(), endDir = new THREE.Vector3();
   const SINK = 1.2;
   let lens = 0, lensWant = 0, lensSet = 0;
+  const spot = cfg.travel === 'spot'; if (spot) { S.s = S.sT = LEN * (cfg.spot ?? 1); } // works on the spot: the scroll moves the camera only
   let pRaw = 0; // where the page's scroll is, even when the athlete no longer follows it // how far below the surface the feet hang: only the head stays out
   // the splash: drops thrown up from the water, and rings that spread on it
   const DROPS = 26, dropGeo = keep(new THREE.BufferGeometry()), dropPos = new Float32Array(DROPS * 3), dropVel = new Float32Array(DROPS * 3);
@@ -416,15 +422,16 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   function desiredCamera(idleAmt: number) {
     const arrive = sstep(0.86, 1, S.s / LEN);
     const swim = dives && D.phase !== 'land' ? 1 : 0; // in the water: the camera comes forward over the deck and rises, so the deck does not hide the swimmer
-    const top = cfg.camera?.summit, rise = top ? sstep(0, 1, S.s / LEN) : 0; // a summit shot: the further the athlete goes, the closer the camera comes, until it is over its head at the end
-    const far0 = cfg.camera?.arriveBack, back0 = far0 !== undefined ? (S.portrait ? 11.5 : 9.6) + arrive * (far0 - (S.portrait ? 11.5 : 9.6)) : (1 - swim * 0.52) * (S.portrait ? 11.5 - arrive * 3 : 9.6), up0 = swim * 1.3 + (S.portrait ? 4.6 : 3.7) * (cfg.camera ? cfg.camera.up / 3.7 : 1);
+    const top = cfg.camera?.summit, rise = top ? sstep(0, 1, spot ? pRaw : S.s / LEN) : 0; // a summit shot: the further the athlete goes, the closer the camera comes, until it is over its head at the end
+    const far0 = cfg.camera?.arriveBack, back0 = far0 !== undefined ? (S.portrait ? 11.5 : 9.6) + arrive * (far0 - (S.portrait ? 11.5 : 9.6)) : (1 - swim * 0.52) * (spot && cfg.camera?.far ? cfg.camera.far.back * (S.portrait ? 1.2 : 1) : S.portrait ? 11.5 - arrive * 3 : 9.6), up0 = spot && cfg.camera?.far ? cfg.camera.far.up : swim * 1.3 + (S.portrait ? 4.6 : 3.7) * (cfg.camera ? cfg.camera.up / 3.7 : 1);
     const back = top ? back0 + (top.back * (S.portrait ? 1.25 : 1) - back0) * rise : back0, up = top ? up0 + (top.up - up0) * rise : up0, side = (S.portrait ? 0.25 : 0.55) * (1 - rise);
     const sc = S.s - back;
-    if (sc >= 0) at(sc, camRail, camTan); else { camRail.copy(start).addScaledVector(startTan, sc); camTan.copy(startTan); } // before the trailhead: straight back
+    if (spot) { camRail.copy(P0).addScaledVector(T0, -back); camTan.copy(T0); } // straight behind the athlete, wherever the trail went
+    else if (sc >= 0) at(sc, camRail, camTan); else { camRail.copy(start).addScaledVector(startTan, sc); camTan.copy(startTan); } // before the trailhead: straight back
     const rx = -camTan.z, rz = camTan.x; // right of the trail
     const drift = Math.sin(S.t * 0.16) * 0.45 * idleAmt, lift = Math.sin(S.t * 0.11 + 1) * 0.16 * idleAmt;
     wantPos.set(camRail.x + rx * (side + drift), 0, camRail.z + rz * (side + drift));
-    const duck = 1 - sstep(2.5, 6.5, Math.abs(sc - gateS));
+    const duck = spot ? 0 : 1 - sstep(2.5, 6.5, Math.abs(sc - gateS));
     wantPos.y = Math.max(P0.y + up + lift - duck * (up - 1.9), ground(wantPos.x, wantPos.z) + 1.5);
     // on arrival the quest board covers the lower screen: aim lower, so the athlete and the cairn sit above it
     const aim = cfg.camera?.aim ?? 1.5;
@@ -499,6 +506,8 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
       show(TUCK, 0); const r = 10 / PX_PER_M; spin.position.y = r; actor.position.y -= r; spin.rotation.z = -S.dist / r; // the ball's centre is 10 px above the foot line: it rolls without sliding
     } else if (moving) { if (facing === 'rear') show(CLIPS.rear, WALK[stride]!); else if (facing === 'front') show(CLIPS.front, stride); else show(CLIPS.profile, stride, flip); }
     else if (now < S.cheerUntil) show(CLIPS.rear, CHEER[Math.floor(now / 300) % 2]!);
+    else if (cfg.rest === 'burpees') { show(CLIPS.burpee, paused ? 0 : frameAt(BURPEE_MS, S.t)); facing = 'rear'; } // the whole rep is one painted loop, the jump included: no offset is added
+    else if (cfg.rest === 'curls') { show(CLIPS.curl, paused ? 0 : frameAt(CURL_MS, S.t)); facing = 'front'; } // the bar, the plates and the arms are painted in the cels
     else if (facing === 'front' && S.idle < 2.5) show(CLIPS.planted, 0); // just walked back towards us: stands planted, facing us
     else if (cfg.rest === 'pushups' && S.idle > pushWait && (S.idle - pushWait) % 11 < 9.4 && !paused) show(CLIPS.pushup, Math.floor((S.idle - pushWait) / 0.1125) % 8); // sets of 8 push-ups on the spot, then a breather
     else if (cfg.rest === 'stand' && cfg.glance !== false && S.idle > 5 && (S.idle - 5) % 10 < 2.8 && S.s < LEN - 0.5) show(CLIPS.lookUp, 0); // every so often, looks up the trail
@@ -623,6 +632,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     setTarget(p) {
       pRaw = clamp(p, 0, 1);
       // a rolling world is one move: the first scroll sends the athlete all the way, in one roll, and it stays there
+      if (spot) { kick(); return; }
       if (cfg.travel === 'roll') { if (p > 0.03) S.sT = LEN; }
       else if (dives && D.phase !== 'land') S.sT = LEN; // in the water for good: scrolling back does not bring it out
       else S.sT = clamp(p, 0, 1) * LEN;

@@ -1,0 +1,553 @@
+{
+  "schemaVersion": 1,
+  "pixelScale": 24,
+  "frameSize": [
+    32,
+    48
+  ],
+  "footLineY": 44,
+  "pivotConvention": "Origin top-left, fixed world pivot (16,44). In airborne cel source art is already above ground: do not apply a second vertical offset. Contact Y=44 is the line below the painted pixel row.",
+  "clips": {
+    "curl-front": {
+      "file": "athlete-curl-front.png",
+      "loop": true,
+      "facing": "front",
+      "frames": [
+        {
+          "rectPx": [
+            0,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": {
+            "leftGrip": [
+              7,
+              29
+            ],
+            "rightGrip": [
+              24,
+              29
+            ],
+            "leftShoe": [
+              11,
+              44
+            ],
+            "rightShoe": [
+              19,
+              44
+            ]
+          },
+          "durationMs": 130,
+          "phase": "bas"
+        },
+        {
+          "rectPx": [
+            32,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": {
+            "leftGrip": [
+              8,
+              24
+            ],
+            "rightGrip": [
+              23,
+              24
+            ],
+            "leftShoe": [
+              11,
+              44
+            ],
+            "rightShoe": [
+              19,
+              44
+            ]
+          },
+          "durationMs": 85,
+          "phase": "montee 1"
+        },
+        {
+          "rectPx": [
+            64,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": {
+            "leftGrip": [
+              9,
+              18
+            ],
+            "rightGrip": [
+              22,
+              18
+            ],
+            "leftShoe": [
+              11,
+              44
+            ],
+            "rightShoe": [
+              19,
+              44
+            ]
+          },
+          "durationMs": 78,
+          "phase": "montee 2"
+        },
+        {
+          "rectPx": [
+            96,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": {
+            "leftGrip": [
+              10,
+              15
+            ],
+            "rightGrip": [
+              21,
+              15
+            ],
+            "leftShoe": [
+              11,
+              44
+            ],
+            "rightShoe": [
+              19,
+              44
+            ]
+          },
+          "durationMs": 120,
+          "phase": "haut"
+        },
+        {
+          "rectPx": [
+            128,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": {
+            "leftGrip": [
+              9,
+              17
+            ],
+            "rightGrip": [
+              22,
+              17
+            ],
+            "leftShoe": [
+              11,
+              44
+            ],
+            "rightShoe": [
+              19,
+              44
+            ]
+          },
+          "durationMs": 135,
+          "phase": "descente 1"
+        },
+        {
+          "rectPx": [
+            160,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": {
+            "leftGrip": [
+              8,
+              21
+            ],
+            "rightGrip": [
+              23,
+              21
+            ],
+            "leftShoe": [
+              11,
+              44
+            ],
+            "rightShoe": [
+              19,
+              44
+            ]
+          },
+          "durationMs": 145,
+          "phase": "descente 2"
+        },
+        {
+          "rectPx": [
+            192,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": {
+            "leftGrip": [
+              8,
+              25
+            ],
+            "rightGrip": [
+              23,
+              25
+            ],
+            "leftShoe": [
+              11,
+              44
+            ],
+            "rightShoe": [
+              19,
+              44
+            ]
+          },
+          "durationMs": 160,
+          "phase": "descente 3"
+        },
+        {
+          "rectPx": [
+            224,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": {
+            "leftGrip": [
+              7,
+              28
+            ],
+            "rightGrip": [
+              24,
+              28
+            ],
+            "leftShoe": [
+              11,
+              44
+            ],
+            "rightShoe": [
+              19,
+              44
+            ]
+          },
+          "durationMs": 180,
+          "phase": "descente 4"
+        }
+      ]
+    },
+    "burpee-profile-right": {
+      "file": "athlete-burpee-profile-right.png",
+      "loop": true,
+      "facing": "right",
+      "frames": [
+        {
+          "rectPx": [
+            0,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": {
+            "nearShoe": [
+              16,
+              44
+            ],
+            "farShoe": [
+              19,
+              44
+            ]
+          },
+          "durationMs": 110,
+          "phase": "ready"
+        },
+        {
+          "rectPx": [
+            32,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": {
+            "nearShoe": [
+              15,
+              44
+            ],
+            "farShoe": [
+              18,
+              44
+            ]
+          },
+          "durationMs": 105,
+          "phase": "squat"
+        },
+        {
+          "rectPx": [
+            64,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": {
+            "nearPalm": [
+              23,
+              44
+            ],
+            "farPalm": [
+              26,
+              44
+            ],
+            "nearShoe": [
+              11,
+              44
+            ],
+            "farShoe": [
+              14,
+              44
+            ]
+          },
+          "durationMs": 100,
+          "phase": "plant"
+        },
+        {
+          "rectPx": [
+            96,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": {
+            "nearPalm": [
+              23,
+              44
+            ],
+            "farPalm": [
+              26,
+              44
+            ],
+            "nearToe": [
+              3,
+              44
+            ],
+            "farToe": [
+              5,
+              44
+            ]
+          },
+          "durationMs": 95,
+          "phase": "plank"
+        },
+        {
+          "rectPx": [
+            128,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": {
+            "nearPalm": [
+              23,
+              44
+            ],
+            "farPalm": [
+              26,
+              44
+            ],
+            "nearToe": [
+              3,
+              44
+            ],
+            "farToe": [
+              5,
+              44
+            ]
+          },
+          "durationMs": 140,
+          "phase": "push-low"
+        },
+        {
+          "rectPx": [
+            160,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": {
+            "nearPalm": [
+              23,
+              44
+            ],
+            "farPalm": [
+              26,
+              44
+            ],
+            "nearToe": [
+              3,
+              44
+            ],
+            "farToe": [
+              5,
+              44
+            ]
+          },
+          "durationMs": 90,
+          "phase": "plank-up"
+        },
+        {
+          "rectPx": [
+            192,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": {
+            "nearPalm": [
+              23,
+              44
+            ],
+            "farPalm": [
+              26,
+              44
+            ],
+            "nearShoe": [
+              13,
+              44
+            ],
+            "farShoe": [
+              16,
+              44
+            ]
+          },
+          "durationMs": 105,
+          "phase": "tuck"
+        },
+        {
+          "rectPx": [
+            224,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": {
+            "nearShoe": [
+              16,
+              44
+            ],
+            "farShoe": [
+              19,
+              44
+            ]
+          },
+          "durationMs": 115,
+          "phase": "extend"
+        },
+        {
+          "rectPx": [
+            256,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": {},
+          "durationMs": 130,
+          "phase": "airborne"
+        },
+        {
+          "rectPx": [
+            288,
+            0,
+            32,
+            48
+          ],
+          "pivotPx": [
+            16,
+            44
+          ],
+          "contactsPx": {
+            "nearShoe": [
+              16,
+              44
+            ],
+            "farShoe": [
+              19,
+              44
+            ]
+          },
+          "durationMs": 130,
+          "phase": "land"
+        }
+      ]
+    }
+  }
+}
