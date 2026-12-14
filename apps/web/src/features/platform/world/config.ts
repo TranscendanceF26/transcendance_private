@@ -68,7 +68,9 @@ export interface WorldConfig {
   /** What the athlete does when it has stopped: stand (idle), or sets of push-ups. */
   rest: 'stand' | 'pushups';
   /** How the athlete travels: walking with the scroll (default), or one forward roll: the first scroll sends it the whole route in one go, and it stays at the end. */
-  travel?: 'walk' | 'roll';
+  travel?: 'walk' | 'roll' | 'dive';
+  /** With travel 'dive' (needs `water`): the athlete hops for joy when idle, runs with the scroll, and at the end of the route jumps this far (m) into the water. It then stays there, only its head above the surface. */
+  dive?: { distance: number; height: number };
   /** A carved relief of an athlete flexing, lit by the fires: where it stands and how tall it is (m). Generated art. */
   statue?: { x: number; z: number; h: number };
   /** The still: the whole experience without motion, and the placeholder while the live scene loads. */
