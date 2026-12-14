@@ -5,7 +5,7 @@
 // Everything world-specific comes from a WorldConfig (config.ts): Pre-prep and The Grind are two configs of this file.
 import * as THREE from 'three';
 import type { WorldConfig } from './config';
-import { bandTexture, glitterTexture, gradientTexture, pixelImage, rng, shadowTexture, blockTexture, castleTexture, colossusTexture, sandTexture, statueTexture, sunTexture, tuckTexture, waterTexture } from './textures';
+import { bandTexture, glitterTexture, gradientTexture, pixelImage, rng, shadowTexture, blockTexture, castleTexture, sandTexture, sunTexture, waterTexture } from './textures';
 
 export type StageMode = 'full' | 'lite';
 export interface StageStats { frameMsP95: number; drawCalls: number; triangles: number; internal: string; s: number; length: number; grounded: boolean; anchor: string; running: boolean }
@@ -26,13 +26,19 @@ export interface Stage {
   destroy(): void;
 }
 
-const ATH = '/world-lab/athlete/';
+const ATH = '/world-lab/athlete/', PACK = '/world-lab/worlds/';
 const SPRITE = { src: '/quest/athlete/athlete-sheet.png', frames: 36, fw: 32, fh: 48, walk: [0, 1, 2, 3, 4, 5, 6, 7], idle: [8, 9, 10, 11, 12, 13, 14, 15], cheer: [16, 17] };
 const STRONG = { walk: [18, 19, 20, 21, 22, 23, 24, 25], cheer: [26, 27] }; // the sheet's muscular athlete
 // per-cel durations of the training clips (public/world-lab/athlete/athlete-training-pivots.json), in ms
 const BURPEE_MS = [110, 105, 100, 95, 140, 90, 105, 115, 130, 130], CURL_MS = [130, 85, 78, 120, 135, 145, 160, 180];
+// per-cel durations of the later worlds' clips (public/world-lab/worlds/registration.json), in ms
+const DIVE_MS = [107, 85, 95, 90, 80, 65], FLEX_MS = [120, 95, 95, 165, 115, 120, 115, 125], FLAME_MS = [79, 93, 72, 85, 81, 76];
+// the swimmer looks around slowly: [cel, seconds]. Cels: 0 right, 1 towards the shore, 2 left, 3 out over the lake
+const SWIM: [number, number][] = [[3, 3.6], [0, 1.2], [1, 2.2], [2, 1.2]];
 /** The cel a timed loop shows at time t (s). */
 function frameAt(ms: number[], t: number) { let e = (t * 1000) % ms.reduce((a, b) => a + b, 0); for (let i = 0; i < ms.length; i++) { if (e < ms[i]!) return i; e -= ms[i]!; } return 0; }
+/** The cel a clip that plays once shows at time t (s): it holds its last cel. */
+function frameOnce(ms: number[], t: number) { let e = t * 1000; for (let i = 0; i < ms.length; i++) { if (e < ms[i]!) return i; e -= ms[i]!; } return ms.length - 1; }
 const PX_PER_M = 24; // the athlete's pixel scale: 48 px frame = 2 m
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const sstep = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -82,8 +88,11 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   const skyAt = 'file' in cfg.sky ? { w: cfg.sky.w, h: cfg.sky.h, x: cfg.sky.x, y: cfg.sky.y } : { w: 900, h: 300, x: 0, y: 40 };
   // The sky plate is mirrored once to the left, so the view never runs past its edge (its sun stays where the config puts it).
   const skyTex = 'file' in cfg.sky ? art(cfg.sky.file) : keep(gradientTexture(cfg.sky.gradient));
-  if ('file' in cfg.sky) { skyTex.wrapS = THREE.MirroredRepeatWrapping; skyTex.repeat.x = 2; skyTex.offset.x = 1; }
-  const skyWide = 'file' in cfg.sky ? 2 : 1, skyShift = 'file' in cfg.sky ? -skyAt.w / 2 : 0;
+  // A square night backdrop (`show`) is framed on its lower part and mirrored on both sides; the wide day plate is mirrored once, to the left.
+  const mirrored = 'file' in cfg.sky, square = 'file' in cfg.sky && !!cfg.sky.show;
+  if (mirrored) { skyTex.wrapS = THREE.MirroredRepeatWrapping; skyTex.repeat.x = square ? 3 : 2; skyTex.offset.x = 1; }
+  if ('file' in cfg.sky && cfg.sky.show) skyTex.repeat.y = cfg.sky.show;
+  const skyWide = square ? 3 : mirrored ? 2 : 1, skyShift = mirrored && !square ? -skyAt.w / 2 : 0;
   const sky = new THREE.Mesh(plane(skyAt.w * skyWide, skyAt.h), basic(skyTex, { depthWrite: false }));
   sky.position.set(skyAt.x + skyShift, skyAt.y, -300); sky.renderOrder = -20; add('sky', sky);
   const sunDisc = cfg.sunDisc ? new THREE.Mesh(plane(cfg.sunDisc.size, cfg.sunDisc.size), basic(keep(sunTexture(cfg.sunDisc.colors)), { transparent: true, depthWrite: false })) : null;
@@ -110,7 +119,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     const pathA = new THREE.Color(T.path[0]), pathB = new THREE.Color(T.path[1]), landA = new THREE.Color(T.land[0]), landB = new THREE.Color(T.land[1]), farC = new THREE.Color(T.far), c = new THREE.Color();
     for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
       const x = X0 + (X1 - X0) * i / nx, z = Z0 + (Z1 - Z0) * j / nz, d = distToRoute(x, z);
-      pos.push(x, cfg.height(x, z, d) - (underSteps(z, d) ? 0.7 : 0), z); uv.push(x / (64 / PX_PER_M), z / (64 / PX_PER_M)); // the ground tile at the athlete's pixel scale
+      pos.push(x, cfg.height(x, z, d) - (underSteps(z, d) ? 0.7 : 0), z); uv.push(x / ((T.tilePx ?? 64) / PX_PER_M), z / ((T.tilePx ?? 64) / PX_PER_M)); // the ground tile at the athlete's pixel scale
       const k = r();
       if (d < cfg.halfWidth * 0.8) c.copy(k < 0.5 ? pathA : pathB); else if (d < cfg.halfWidth * 1.5) c.copy(k < 0.5 ? pathB : landB); else c.copy(k < 0.55 ? landA : landB);
       if (z < T.farFrom) c.lerp(farC, clamp((T.farFrom - z) / 8, 0, 1));
@@ -127,9 +136,9 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   if (cfg.floor) { const m = new THREE.Mesh(plane(900, 900), keep(new THREE.MeshBasicMaterial({ color: cfg.floor.color, fog: true }))); m.rotation.x = -Math.PI / 2; m.position.set(0, cfg.floor.y, -200); add('floor', m); }
   // ---------- lava: a flat glowing surface under the rock, its texture scrolling ----------
   // ---------- water: a flat, slowly drifting surface, and the low sun's glitter trail on it ----------
-  const waterTex = cfg.water ? keep(waterTexture(cfg.water.colors)) : null, glitterTex = cfg.water?.glitter ? keep(glitterTexture()) : null;
+  const waterTex = cfg.water ? (cfg.water.map ? art(cfg.water.map, 'xy') : keep(waterTexture(cfg.water.colors))) : null, glitterTex = cfg.water?.glitter ? keep(glitterTexture()) : null;
   if (cfg.water && waterTex) {
-    waterTex.repeat.set(360 / (64 / PX_PER_M) / 3, 360 / (64 / PX_PER_M) / 3); // 3× the athlete's pixel scale: wide, calm ripples
+    { const k = cfg.water.map ? 2 : 3; waterTex.repeat.set(360 / (64 / PX_PER_M) / k, 360 / (64 / PX_PER_M) / k); } // 2 to 3× the athlete's pixel scale: wide, calm ripples
     const m = new THREE.Mesh(plane(360, 360), keep(new THREE.MeshBasicMaterial({ map: waterTex, fog: true }))); m.rotation.x = -Math.PI / 2; m.position.set(0, cfg.water.y, -150); add('water', m);
     if (cfg.water.glitter && glitterTex) {
       const G = cfg.water.glitter; glitterTex.repeat.set(1, 14);
@@ -194,11 +203,15 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   if (cfg.pillars.length || cfg.stairs || cfg.flights || cfg.blocks || cfg.spires) add('stonework', ruins);
 
   // ---------- painted ruins: flat cut-outs standing in the world (they hide and are hidden like anything else) ----------
-  let gate: { x: number; z: number } | null = null;
+  let gate: { x: number; z: number } | null = null; const flatLights: THREE.MeshBasicMaterial[] = [];
   for (const f of cfg.flats) {
     const mPerPx = f.size / f.px[0], h = f.px[1] * mPerPx, g = keep(new THREE.PlaneGeometry(f.size, h)); g.translate(0, h / 2 - (f.base ?? 0) * mPerPx, 0);
-    const m = new THREE.Mesh(g, keep(new THREE.MeshBasicMaterial({ map: art(f.file), alphaTest: 0.5, side: THREE.DoubleSide, color: L.athlete })));
-    m.position.set(f.x, ground(f.x, f.z), f.z); m.rotation.y = f.rot ?? 0; add(f.name, m);
+    const m = new THREE.Mesh(g, keep(new THREE.MeshBasicMaterial({ map: art(f.file), alphaTest: 0.5, side: THREE.DoubleSide, color: f.glow ? '#ffffff' : L.athlete, fog: !f.glow })));
+    m.position.set(f.x, ground(f.x, f.z) + (f.y ?? 0), f.z); m.rotation.y = f.rot ?? 0; add(f.name, m);
+    if (f.light) { // light in its opening: the mask sits just behind the frame, on the same pivot
+      const lm = keep(new THREE.MeshBasicMaterial({ map: art(f.light.file), color: f.light.color, transparent: true, opacity: 0.2, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+      const l = new THREE.Mesh(g, lm); l.position.copy(m.position); l.position.x -= Math.sin(m.rotation.y) * 0.06; l.position.z -= Math.cos(m.rotation.y) * 0.06; l.rotation.y = m.rotation.y; l.renderOrder = 1; add(`${f.name}-light`, l); flatLights.push(lm);
+    }
     if (f.name === cfg.gate) gate = { x: f.x, z: f.z };
   }
 
@@ -224,18 +237,6 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     const m = new THREE.Mesh(rockGeo, rockMat), s = 0.25 + P() * 0.6; m.scale.set(s * (0.8 + P() * 0.6), s * 0.7, s); m.position.set(x, ground(x, z) + s * 0.2, z); m.rotation.set(P() * 3, P() * 3, P() * 3); props.add(m);
   }
   add('rocks', props);
-  for (const [i, T] of (cfg.trees ?? []).entries()) { // a blossom tree: a leaning trunk, boughs, and a canopy of flat-shaded clumps
-    const r = rng(T.seed), tree = new THREE.Group(), y0 = ground(T.x, T.z); tree.position.set(T.x, y0 - 0.2, T.z);
-    const trunk = (w: number, h: number, x: number, y: number, lean: number) => { const b = new THREE.Mesh(keep(new THREE.BoxGeometry(w, h, w)), woodMat); b.position.set(x, y + h / 2, 0); b.rotation.z = lean; tree.add(b); };
-    trunk(0.7, T.h * 0.5, 0, 0, -0.12); trunk(0.5, T.h * 0.4, 0.35, T.h * 0.45, -0.3); trunk(0.36, T.h * 0.36, -0.5, T.h * 0.5, 0.5); trunk(0.3, T.h * 0.3, 1.1, T.h * 0.72, -0.9);
-    const mats = T.colors.map((c) => keep(new THREE.MeshLambertMaterial({ color: c, flatShading: true })));
-    for (let k = 0; k < 34; k++) { // many small clumps: at this pixel size they read as blossom, not as boulders
-      const a = r() * 6.28, rad = Math.sqrt(r()) * T.spread, s = 0.42 + r() * 0.5, m = new THREE.Mesh(rockGeo, mats[k % mats.length]!);
-      const up = T.h * 0.92 + (1 - rad / T.spread) * T.spread * 0.45 + (r() - 0.5) * 0.7; // a dome, fuller in the middle
-      m.scale.set(s * 1.25, s * 0.85, s * 1.15); m.position.set(0.4 + Math.cos(a) * rad, up, Math.sin(a) * rad * 0.85); m.rotation.set(r() * 3, r() * 3, r() * 3); tree.add(m);
-    }
-    add(`tree-${i + 1}`, tree);
-  }
   const cairn = new THREE.Group(), cz = cfg.cairn, cy = ground(cz.x, cz.z);
   [[0.62, 0.42], [0.48, 0.36], [0.36, 0.3], [0.24, 0.24]].reduce((y, [rad, h]) => { const m = new THREE.Mesh(rockGeo, rockMat); m.scale.set(rad!, h! * 0.75, rad!); m.position.set(cz.x + (P() - 0.5) * 0.08, y + h! * 0.5, cz.z); m.rotation.y = P() * 3; cairn.add(m); return y + h! * 0.78; }, cy - 0.05);
   // the lantern: a lit / unlit pair on the same spot (cross-faded), and its halo
@@ -262,13 +263,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     add('barbells', gym);
   }
   // ---------- the statue: a carved relief, lit warm by the fires ----------
-  const statueMat = cfg.statue ? keep(new THREE.MeshBasicMaterial({ map: keep(statueTexture()), alphaTest: 0.5, fog: false })) : null;
-  if (cfg.colossus) { // a giant head, toppled and half buried in the sand
-    const K = cfg.colossus, h = K.size * 84 / 72, g = keep(new THREE.PlaneGeometry(K.size, h)); g.translate(0, h * 0.18, 0); // it turns around a point low in the head
-    const m = new THREE.Mesh(g, keep(new THREE.MeshBasicMaterial({ map: keep(colossusTexture()), alphaTest: 0.5, side: THREE.DoubleSide, color: L.athlete })));
-    const tilt = new THREE.Group(); tilt.add(m); m.rotation.z = K.topple ?? -0.5; // fallen to one side
-    tilt.position.set(K.x, ground(K.x, K.z) + h * 0.32 - K.sink, K.z); tilt.rotation.set(-0.16, K.rot ?? 0, 0); add('colossus', tilt);
-  }
+  const statueMat = cfg.statue ? keep(new THREE.MeshBasicMaterial({ map: art(cfg.statue.file), alphaTest: 0.5, fog: false })) : null;
   // ---------- the castle: a glowing relief, with a wide halo behind it ----------
   const castleHalo = cfg.castle ? keep(new THREE.MeshBasicMaterial({ map: art('/world-lab/preprep/lantern-halo-32.png'), color: '#ffc860', transparent: true, opacity: 0.55, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })) : null;
   if (cfg.castle && castleHalo) {
@@ -277,19 +272,22 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     const m = new THREE.Mesh(g, keep(new THREE.MeshBasicMaterial({ map: keep(castleTexture()), alphaTest: 0.5, fog: false }))); m.position.set(C.x, y0 - 0.1, C.z); add('castle', m);
   }
   if (cfg.statue && statueMat) {
-    const T = cfg.statue, w = T.h * 64 / 76, g = keep(new THREE.PlaneGeometry(w, T.h)); g.translate(0, T.h / 2, 0);
-    const m = new THREE.Mesh(g, statueMat); m.position.set(T.x, ground(T.x, T.z), T.z); add('statue', m);
+    const T = cfg.statue, w = T.h * T.px[0] / T.px[1], g = keep(new THREE.PlaneGeometry(w, T.h)); g.translate(0, T.h / 2, 0); // a plaque set in the wall
+    const m = new THREE.Mesh(g, statueMat); m.position.set(T.x, ground(T.x, T.z) + (T.y ?? 0), T.z); add('statue', m);
   }
   // ---------- braziers: a stone post, a bowl, a flame that flickers and the light it throws ----------
-  const flames: { flame: THREE.Mesh; halo: THREE.Mesh; light: THREE.PointLight | null; ph: number }[] = [];
+  const flames: { flame: THREE.Mesh; halo: THREE.Mesh; light: THREE.PointLight | null; ph: number }[] = [], flameTex: THREE.Texture[] = [];
   if (cfg.braziers?.length) {
     const fires = new THREE.Group(), haloTex = art(`${LAN}lantern-halo-32.png`);
-    const flameMat = keep(new THREE.MeshBasicMaterial({ color: '#ffd27a', fog: false })), flameGeo = keep(new THREE.ConeGeometry(0.2, 0.62, 5));
+    // the flame is a painted loop of 6 cels (16 × 24 px, pivot (8, 23) on the bowl); three copies, so the fires do not burn in step
+    for (let j = 0; j < 3; j++) { const t = art(`${PACK}fx/brazier-flame.png`); t.repeat.x = 1 / 6; flameTex.push(t); }
+    const flameMats = flameTex.map((map) => keep(new THREE.MeshBasicMaterial({ map, alphaTest: 0.5, fog: false }))), FW_ = 16 / PX_PER_M * 1.5, FH_ = 24 / PX_PER_M * 1.5;
+    const flameGeo = keep(new THREE.PlaneGeometry(FW_, FH_)); flameGeo.translate(0, FH_ / 2 - FH_ / 24, 0);
     cfg.braziers.forEach((B, i) => {
       const y0 = ground(B.x, B.z), post = box(0.55, B.h + 0.4, 0.55, stone); post.position.set(B.x, y0 - 0.4 + (B.h + 0.4) / 2, B.z); fires.add(post);
       const bowl = new THREE.Mesh(keep(new THREE.BoxGeometry(0.8, 0.18, 0.8)), ironMat); bowl.position.set(B.x, y0 + B.h + 0.09, B.z); fires.add(bowl);
-      const flame = new THREE.Mesh(flameGeo, flameMat); flame.position.set(B.x, y0 + B.h + 0.48, B.z); fires.add(flame);
-      const halo = new THREE.Mesh(plane(2.6, 2.6), keep(new THREE.MeshBasicMaterial({ map: haloTex, color: '#ff9a3a', transparent: true, opacity: 0.8, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }))); halo.position.copy(flame.position); halo.renderOrder = 7; fires.add(halo);
+      const flame = new THREE.Mesh(flameGeo, flameMats[i % 3]!); flame.position.set(B.x, y0 + B.h + 0.18, B.z); fires.add(flame);
+      const halo = new THREE.Mesh(plane(2.6, 2.6), keep(new THREE.MeshBasicMaterial({ map: haloTex, color: '#ff9a3a', transparent: true, opacity: 0.8, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }))); halo.position.set(B.x, y0 + B.h + 0.6, B.z); halo.renderOrder = 7; fires.add(halo);
       let light: THREE.PointLight | null = null;
       if (i < 3) { light = new THREE.PointLight('#ff9440', 0, 12, 1.5); light.position.set(B.x, y0 + B.h + 0.9, B.z + 0.4); scene.add(light); }
       flames.push({ flame, halo, light, ph: i * 1.7 });
@@ -338,7 +336,9 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   const CLIPS = { rear: clip(SPRITE.src, SPRITE.frames, 16, 48), front: clip(`${ATH}athlete-walk-front.png`, 8), profile: clip(`${ATH}athlete-walk-profile-right.png`, 8),
     burpee: clip(`${ATH}athlete-burpee-profile-right.png`, 10), curl: clip(`${ATH}athlete-curl-front.png`, 8),
     lookUp: clip(`${ATH}athlete-idle-look-up.png`, 1), planted: clip(`${ATH}athlete-settle-planted.png`, 1), pushup: clip(`${ATH}athlete-pushup-profile-right.png`, 8, 23) };
-  const TUCK = { tex: keep(tuckTexture()), frames: 1, dx: 0, lift: 0 };
+  const SPR = `${PACK}sprites/`;
+  const run = cfg.run ? clip(`${SPR}run-rear.png`, 8) : null, roll = cfg.travel === 'roll' ? clip(`${SPR}roll-profile-right.png`, 8) : null, staff = cfg.staffs ? clip(`${SPR}walk-staffs-rear.png`, 8) : null, flex = cfg.flex ? clip(`${SPR}muscular-celebrate-front.png`, 8) : null;
+  const diveClip = cfg.travel === 'dive' ? clip(`${SPR}jump-dive-profile-right.png`, 6) : null, swim = cfg.travel === 'dive' ? clip(`${SPR}swim-head.png`, 4, 16, 42) : null; // the swimmer's pivot is on the waterline
   const actorMat = keep(new THREE.MeshBasicMaterial({ map: CLIPS.rear.tex, alphaTest: 0.5, fog: true }));
   const actorGeo = keep(new THREE.PlaneGeometry(SPRITE.fw / PX_PER_M, SPRITE.fh / PX_PER_M)); actorGeo.translate(0, SPRITE.fh / PX_PER_M / 2 - 4 / PX_PER_M, 0); // pivot (16, 44) sits on the origin
   const actor = new THREE.Mesh(actorGeo, actorMat);
@@ -350,19 +350,14 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   const shadow = new THREE.Mesh(plane(0.95, 0.42), keep(new THREE.MeshBasicMaterial({ map: keep(shadowTexture()), transparent: true, depthWrite: false, opacity: 0.8 }))); shadow.rotation.x = -Math.PI / 2; shadow.renderOrder = 1;
   const spin = new THREE.Group(); spin.add(actor); // a roll turns the athlete around its middle
   const billboard = new THREE.Group(); billboard.add(spin); billboard.scale.setScalar(cfg.athleteScale ?? 1);
-  // two tall staffs, held: each one stands in a hand (the sprite's hands are 8.5 px from its middle, about 1 m up), with a fist on the shaft
-  const staffs: THREE.Group[] = [], HAND_X = 8.5 / PX_PER_M, HAND_Y = 1.0;
-  if (cfg.staffs) {
-    const shaftMat = keep(new THREE.MeshBasicMaterial({ color: '#5a3a22' })), goldMat = keep(new THREE.MeshBasicMaterial({ color: '#f2c14e' })), fistMat = keep(new THREE.MeshBasicMaterial({ color: '#e8b98a' }));
-    for (const side of [-1, 1]) {
-      const g = new THREE.Group(), shaft = new THREE.Mesh(keep(new THREE.BoxGeometry(0.07, 1.9, 0.05)), shaftMat); shaft.position.y = 0.95; g.add(shaft);
-      const band = new THREE.Mesh(keep(new THREE.BoxGeometry(0.11, 0.1, 0.06)), goldMat); band.position.y = 1.6; g.add(band);
-      const head = new THREE.Mesh(keep(new THREE.BoxGeometry(0.26, 0.1, 0.06)), goldMat); head.position.set(side * 0.08, 1.93, 0); head.rotation.z = side * 0.5; g.add(head);
-      const fist = new THREE.Mesh(keep(new THREE.BoxGeometry(0.15, 0.15, 0.07)), fistMat); fist.position.y = HAND_Y; g.add(fist); // the hand that holds it
-      g.position.set(side * HAND_X, 0, 0.03); billboard.add(g); staffs.push(g);
-    }
-  }
   const actorGroup = new THREE.Group(); actorGroup.add(billboard, shadow); add('athlete', actorGroup);
+  // the guests: painted loops of 4 cels, each on its own clock
+  const guests = (cfg.guests ?? []).map((G, i) => {
+    const tex = art(G.file); tex.repeat.x = 1 / G.ms.length;
+    const m = new THREE.Mesh(actorGeo, keep(new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, color: L.athlete }))), y = ground(G.x, G.z); m.position.set(G.x, y, G.z); add(`guest-${i + 1}`, m);
+    const sh = new THREE.Mesh(shadow.geometry, shadow.material); sh.rotation.x = -Math.PI / 2; sh.position.set(G.x, y + 0.06, G.z); sh.renderOrder = 1; scene.add(sh);
+    return { m, tex, ms: G.ms, delay: G.delay };
+  });
 
   // ---------- debug view: route, walkable ribbon, anchors, foot contact, camera vectors ----------
   const dbg = new THREE.Group(); dbg.visible = false; scene.add(dbg);
@@ -401,7 +396,6 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   let facing: 'rear' | 'front' | 'profile' = 'rear', flip = false, camReady = false, skyY0 = 0;
   // the dive (travel 'dive'): on land, then in the air off the end of the route, then in the water for good
   const dives = cfg.travel === 'dive' && !!cfg.water && !!cfg.dive, D = { phase: 'land' as 'land' | 'air' | 'water', t: 0, splash: -1 }, off = new THREE.Vector3(), endDir = new THREE.Vector3();
-  const SINK = 1.2;
   let lens = 0, lensWant = 0, lensSet = 0;
   const spot = cfg.travel === 'spot'; if (spot) { S.s = S.sT = LEN * (cfg.spot ?? 1); } // works on the spot: the scroll moves the camera only
   let pRaw = 0; // where the page's scroll is, even when the athlete no longer follows it // how far below the surface the feet hang: only the head stays out
@@ -440,7 +434,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     wantLook.set(P0.x + heading.x * 5, P0.y + aim - drop, P0.z + heading.z * 5);
     if (top) { const far = 5 + 40 * rise; wantLook.set(P0.x + heading.x * far, P0.y + aim + (top.aim - aim) * rise, P0.z + heading.z * far); } // level, far out: the whole view
     lensWant = top ? top.lift * rise : (cfg.camera?.lift ?? 0) * arrive;
-    if (dives && D.phase !== 'land') { const board = sstep(0.35, 0.9, pRaw); wantLook.set(P0.x + off.x, P0.y + off.y + SINK + 0.9 - board * (S.portrait ? 3.8 : 2.8), P0.z + off.z); } // with the page scrolled back up there is no board to clear: look out over the lake // follow the jump, then keep the swimmer's head above the quest board
+    if (dives && D.phase !== 'land') { const board = sstep(0.35, 0.9, pRaw); wantLook.set(P0.x + off.x, P0.y + off.y + 0.9 - board * (S.portrait ? 3.8 : 2.8), P0.z + off.z); } // with the page scrolled back up there is no board to clear: look out over the lake // follow the jump, then keep the swimmer's head above the quest board
     if (S.portrait) wantLook.x += (cfg.cairn.x - P0.x) * 0.45 * arrive; // the narrow frame turns a little towards the cairn
   }
 
@@ -474,20 +468,24 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     let diveDone = false;
     if (dives) {
       const W = cfg.water!, J = cfg.dive!;
-      if (D.phase === 'land' && S.sT >= LEN - 0.01 && S.s >= LEN - 0.01) { D.phase = 'air'; D.t = 0; endDir.copy(T0); } // the end of the deck: jump
+      if (D.phase === 'land' && S.sT >= LEN - 0.01 && S.s >= LEN - 0.01) { D.phase = 'air'; D.t = 0; endDir.set(T0.x - T0.z * 0.6, 0, T0.z + T0.x * 0.6).normalize(); } // the end of the deck: jump, forward and to the right (the clip is a right profile)
       if (D.phase === 'air') {
-        D.t += dt; const k = Math.min(1, D.t / 0.8), drop = W.y - SINK - P0.y;
-        off.set(endDir.x * J.distance * k, 4 * J.height * k * (1 - k) + drop * k * k, endDir.z * J.distance * k);
-        show(CLIPS.rear, CHEER[0]!); diveDone = true; // arms up, all the way down
+        // the clip plays once: two cels of take-off on the edge, then four in the air. Its rise and its nose-down are painted in the cels:
+        // the only height added here is the real drop from the deck to the water (the last cel's impact point, 2 px above its pivot, ends on the surface)
+        const prep = (DIVE_MS[0]! + DIVE_MS[1]!) / 1000, air = (DIVE_MS[2]! + DIVE_MS[3]! + DIVE_MS[4]! + DIVE_MS[5]!) / 1000;
+        D.t += dt; const k = clamp((D.t - prep) / air, 0, 1), drop = W.y - 2 / PX_PER_M - P0.y;
+        off.set(endDir.x * J.distance * k, drop * k * k, endDir.z * J.distance * k);
+        show(diveClip!, frameOnce(DIVE_MS, D.t)); diveDone = true;
         if (k >= 1) { // the splash
           D.phase = 'water'; D.t = 0; D.splash = S.t;
           for (let i = 0; i < DROPS; i++) { const a = dropRnd() * 6.28, sp = 0.6 + dropRnd() * 2.2; dropPos.set([P0.x + off.x, W.y + 0.05, P0.z + off.z], i * 3); dropVel.set([Math.cos(a) * sp, 2.6 + dropRnd() * 3.4, Math.sin(a) * sp], i * 3); }
         }
       } else if (D.phase === 'water') {
         D.t += dt; const bob = paused ? 0 : Math.sin(S.t * 1.7) * 0.05 + Math.sin(S.t * 0.6) * 0.03, dunk = Math.max(0, 1 - D.t / 0.9); // goes under on impact, comes back up
-        off.set(endDir.x * J.distance, W.y - SINK - P0.y + bob - dunk * dunk * 0.7, endDir.z * J.distance);
-        // chill: floats facing the shore he came from, and looks around now and then
-        const look = D.t > 4 && (D.t - 4) % 9 < 3; if (look) show(CLIPS.lookUp, 0, (D.t - 4) % 18 < 9); else show(CLIPS.planted, 0);
+        off.set(endDir.x * J.distance, W.y - P0.y + bob - dunk * dunk * 0.7, endDir.z * J.distance);
+        // chill: only the head above the water, looking out over the lake, then slowly around
+        let e = D.t % SWIM.reduce((a, [, d]) => a + d, 0), cel = 3; for (const [c, d] of SWIM) { if (e < d) { cel = c; break; } e -= d; }
+        show(swim!, paused ? 3 : cel);
         diveDone = true;
       } else if (!moving && now >= S.cheerUntil) { // on land and not running: happy, hopping with both arms up
         const hop = paused ? 0 : Math.abs(Math.sin(S.t * 5.2)); show(CLIPS.rear, CHEER[hop > 0.35 ? 1 : 0]!); off.y = hop * 0.22; diveDone = true;
@@ -502,9 +500,11 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
       });
     }
     if (diveDone) { /* the dive chose the frame */ } else
-    if (moving && rolls) { // tucked into a ball, turning as it travels
-      show(TUCK, 0); const r = 10 / PX_PER_M; spin.position.y = r; actor.position.y -= r; spin.rotation.z = -S.dist / r; // the ball's centre is 10 px above the foot line: it rolls without sliding
-    } else if (moving) { if (facing === 'rear') show(CLIPS.rear, WALK[stride]!); else if (facing === 'front') show(CLIPS.front, stride); else show(CLIPS.profile, stride, flip); }
+    if (moving && rolls) { // one painted roll: he gathers at the start, tumbles all the way (the four turning cels, a turn every 2.6 m), and comes up at the end
+      const left = LEN - S.s; show(roll!, S.s < 0.5 ? 0 : S.s < 1.1 ? 1 : left < 0.45 ? 7 : left < 1.2 ? 6 : 2 + Math.floor(S.dist / 0.65) % 4);
+    } else if (moving) { if (facing === 'rear') { if (staff) show(staff, stride); else if (run && !cfg.strong) show(run, ((Math.floor(S.dist / 0.42) % 8) + 8) % 8); else show(CLIPS.rear, WALK[stride]!); } else if (facing === 'front') show(CLIPS.front, stride); else show(CLIPS.profile, stride, flip); }
+    else if (flex) { facing = 'front'; show(flex, paused ? 0 : frameAt(FLEX_MS, S.t)); } // the party: he turns to us and flexes
+    else if (staff) { facing = 'rear'; show(staff, 2); if (now < S.cheerUntil && !paused) off.y = Math.abs(Math.sin(S.t * 7)) * 0.2; } // stands on both staffs (they are painted in his hands); a cheer is a hop
     else if (now < S.cheerUntil) show(CLIPS.rear, CHEER[Math.floor(now / 300) % 2]!);
     else if (cfg.rest === 'burpees') { show(CLIPS.burpee, paused ? 0 : frameAt(BURPEE_MS, S.t)); facing = 'rear'; } // the whole rep is one painted loop, the jump included: no offset is added
     else if (cfg.rest === 'curls') { show(CLIPS.curl, paused ? 0 : frameAt(CURL_MS, S.t)); facing = 'front'; } // the bar, the plates and the arms are painted in the cels
@@ -513,10 +513,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     else if (cfg.rest === 'stand' && cfg.glance !== false && S.idle > 5 && (S.idle - 5) % 10 < 2.8 && S.s < LEN - 0.5) show(CLIPS.lookUp, 0); // every so often, looks up the trail
     else if ((cfg.triumph && S.s >= LEN - 0.3) || cfg.party) { const hop = paused ? 0 : Math.abs(Math.sin(S.t * 5.2)); facing = 'rear'; show(CLIPS.rear, CHEER[hop > 0.35 ? 1 : 0]!); off.y = hop * 0.22; } // made it: hops with both arms up
     else { facing = 'rear'; show(CLIPS.rear, SPRITE.idle[Math.floor(S.t / 0.17) % 8]!); }
-    staffs.forEach((g, i) => { // each staff stays in its hand: it lifts and comes down with that arm's swing, and goes up with the arms on a cheer
-      const ph = S.dist / 2.88 * Math.PI * 2 + i * Math.PI, sw = moving ? Math.sin(ph) : 0, up = now < S.cheerUntil ? 0.5 : 0;
-      g.visible = facing === 'rear' || !moving; g.position.y = Math.max(0, sw) * 0.12 + up; g.rotation.x = sw * 0.18; g.rotation.z = 0;
-    });
+    for (const g of guests) { g.tex.offset.x = frameAt(g.ms, S.t + g.delay) / g.ms.length; g.m.rotation.y = Math.atan2(camera.position.x - g.m.position.x, camera.position.z - g.m.position.z); }
     actorGroup.position.copy(P0).add(off);
     shadow.position.y = 0.03 - off.y; shadow.visible = !dives || D.phase === 'land'; // the shadow stays on the ground under a hop
 
@@ -571,10 +568,12 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
       f.g.attributes.position!.needsUpdate = true; f.mat.opacity = Math.max(0, 1 - f.t / f.life);
     }
     if (castleHalo) castleHalo.opacity = paused ? 0.55 : 0.5 + 0.1 * Math.sin(S.t * 1.3); // the castle's glow breathes
+    for (const m of flatLights) m.opacity = paused ? 0.2 : 0.18 + 0.06 * Math.sin(S.t * 1.1); // the light in the gate breathes
     if (statueMat) statueMat.color.setScalar(paused ? 1 : 0.9 + 0.1 * Math.sin(S.t * 7.1) * Math.sin(S.t * 4.3)); // the firelight plays on the stone
+    flameTex.forEach((t, j) => { t.offset.x = frameAt(FLAME_MS, S.t + j * 0.17) / 6; });
     for (const f of flames) { // each fire flickers on its own
       const k = paused ? 1 : 0.86 + 0.14 * Math.sin(S.t * 9.3 + f.ph) * Math.sin(S.t * 5.7 + f.ph * 2) + 0.06 * Math.sin(S.t * 21 + f.ph);
-      f.flame.scale.set(0.85 + 0.2 * k, 0.7 + 0.5 * k, 0.85 + 0.2 * k); f.flame.rotation.y = S.t * 2 + f.ph;
+      f.flame.rotation.y = Math.atan2(camera.position.x - f.flame.position.x, camera.position.z - f.flame.position.z);
       f.halo.quaternion.copy(camera.quaternion); f.halo.scale.setScalar(0.8 + 0.35 * k); (f.halo.material as THREE.MeshBasicMaterial).opacity = 0.55 + 0.3 * k;
       if (f.light) f.light.intensity = mode === 'full' ? 9 * k : 0;
     }
@@ -635,7 +634,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
       if (spot) { kick(); return; }
       if (cfg.travel === 'roll') { if (p > 0.03) S.sT = LEN; }
       else if (dives && D.phase !== 'land') S.sT = LEN; // in the water for good: scrolling back does not bring it out
-      else S.sT = clamp(p, 0, 1) * LEN;
+      else S.sT = clamp(cfg.camera?.summit ? p / 0.8 : p, 0, 1) * LEN; // a summit world: he is at the very top a little before the quest board is fully up
       kick();
     },
     setPaused(on) { paused = on; kick(); },
