@@ -203,3 +203,37 @@ export function blockTexture(seed = 43) {
   }
   const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; return t;
 }
+
+/** A golden castle with blue spires, lit windows, banners and flags, as a pixel relief on transparent. Generated art, 112 × 96. */
+export function castleTexture() {
+  const W = 112, H = 96, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d')!;
+  const OUT = '#4a3010', DEEP = '#a8741e', DARK = '#cf9a34', MID = '#f0c050', LIGHT = '#ffe08a', HI = '#fff6cc', BLUE = '#3a62c8', BLUE2 = '#243e8e', BLUE3 = '#7ea0f0', WIN = '#fffbe0';
+  const px = (x: number, y: number, w: number, h: number, col: string) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  /** A wall block: lit on the left, shaded on the right, an outline, crenellations on top. */
+  const wall = (x: number, y: number, w: number, h: number, cren = true) => {
+    px(x - 1, y - 1, w + 2, h + 1, OUT); px(x, y, w, h, MID); px(x, y, Math.max(1, w * 0.3), h, LIGHT); px(x + w * 0.72, y, w * 0.28, h, DARK); px(x, y, w, 1, HI);
+    if (cren) for (let i = 0; i < w; i += 4) { px(x + i - 0.5, y - 3, 3, 3, OUT); px(x + i, y - 2, 2, 2, LIGHT); }
+  };
+  /** A round tower with a blue cone spire and a flag. */
+  const tower = (cx: number, base: number, w: number, h: number, spire: number, flag = false) => {
+    const x = cx - w / 2, y = base - h; wall(x, y, w, h, false);
+    px(x - 2, y - 2, w + 4, 3, OUT); px(x - 1, y - 1, w + 2, 2, LIGHT); // the parapet
+    for (let i = 0; i < spire; i++) { const k = 1 - i / spire, hw = (w / 2 + 1.5) * k; px(cx - hw - 1, y - 3 - i, hw * 2 + 2, 1, OUT); px(cx - hw, y - 3 - i, hw * 2, 1, BLUE); px(cx - hw, y - 3 - i, Math.max(1, hw * 0.6), 1, BLUE3); px(cx + hw * 0.35, y - 3 - i, hw * 0.65, 1, BLUE2); }
+    px(cx - 0.5, y - 3 - spire - 4, 1, 5, OUT); if (flag) { px(cx + 0.5, y - 3 - spire - 4, 4, 2, HI); px(cx + 0.5, y - 3 - spire - 2, 3, 1, LIGHT); }
+    for (let wy = y + 4; wy < base - 4; wy += 7) { px(cx - 1, wy, 2, 3, OUT); px(cx - 0.5, wy + 0.5, 1, 2, WIN); } // windows
+  };
+  const B = 94; // the ground line
+  // back row: the great keep and its tall towers
+  tower(56, B, 14, 62, 16, true); tower(40, B, 8, 50, 12); tower(72, B, 8, 50, 12); tower(30, B, 7, 38, 10, true); tower(82, B, 7, 38, 10, true);
+  // the main hall, its banners and its gate
+  wall(26, B - 30, 60, 30);
+  for (const bx of [38, 56, 74]) { px(bx - 3, B - 27, 6, 15, BLUE2); px(bx - 2, B - 27, 4, 14, BLUE); px(bx - 1, B - 22, 2, 4, HI); px(bx - 3, B - 13, 2, 2, BLUE2); px(bx + 1, B - 13, 2, 2, BLUE2); }
+  px(50, B - 12, 12, 12, OUT); px(51, B - 11, 10, 11, DEEP); px(52, B - 10, 8, 10, '#6a4410'); px(55, B - 13, 2, 2, OUT); // the gate
+  for (const wx of [31, 45, 65, 79]) { px(wx - 1, B - 24, 3, 5, OUT); px(wx - 0.5, B - 23.5, 2, 4, WIN); }
+  // front row: the outer towers and the low wall
+  tower(16, B, 9, 30, 11, true); tower(96, B, 9, 30, 11, true); tower(24, B, 6, 20, 8); tower(88, B, 6, 20, 8);
+  wall(8, B - 10, 96, 10); tower(8, B, 7, 18, 9); tower(104, B, 7, 18, 9);
+  for (let x = 14; x < 100; x += 9) { if (x > 46 && x < 64) continue; px(x, B - 7, 2, 3, OUT); px(x + 0.5, B - 6.5, 1, 2, WIN); }
+  px(0, B, W, 2, OUT);
+  const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; return t;
+}

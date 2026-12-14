@@ -5,7 +5,7 @@
 // Everything world-specific comes from a WorldConfig (config.ts): Pre-prep and The Grind are two configs of this file.
 import * as THREE from 'three';
 import type { WorldConfig } from './config';
-import { bandTexture, glitterTexture, gradientTexture, pixelImage, rng, shadowTexture, blockTexture, colossusTexture, sandTexture, statueTexture, sunTexture, tuckTexture, waterTexture } from './textures';
+import { bandTexture, glitterTexture, gradientTexture, pixelImage, rng, shadowTexture, blockTexture, castleTexture, colossusTexture, sandTexture, statueTexture, sunTexture, tuckTexture, waterTexture } from './textures';
 
 export type StageMode = 'full' | 'lite';
 export interface StageStats { frameMsP95: number; drawCalls: number; triangles: number; internal: string; s: number; length: number; grounded: boolean; anchor: string; running: boolean }
@@ -253,6 +253,13 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     const tilt = new THREE.Group(); tilt.add(m); m.rotation.z = K.topple ?? -0.5; // fallen to one side
     tilt.position.set(K.x, ground(K.x, K.z) + h * 0.32 - K.sink, K.z); tilt.rotation.set(-0.16, K.rot ?? 0, 0); add('colossus', tilt);
   }
+  // ---------- the castle: a glowing relief, with a wide halo behind it ----------
+  const castleHalo = cfg.castle ? keep(new THREE.MeshBasicMaterial({ map: art('/world-lab/preprep/lantern-halo-32.png'), color: '#ffc860', transparent: true, opacity: 0.55, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })) : null;
+  if (cfg.castle && castleHalo) {
+    const C = cfg.castle, w = C.h * 112 / 96, y0 = ground(C.x, C.z), g = keep(new THREE.PlaneGeometry(w, C.h)); g.translate(0, C.h / 2, 0);
+    const halo = new THREE.Mesh(plane(w * 2.1, C.h * 2.1), castleHalo); halo.position.set(C.x, y0 + C.h * 0.55, C.z - 0.6); halo.renderOrder = -1; add('castle-glow', halo);
+    const m = new THREE.Mesh(g, keep(new THREE.MeshBasicMaterial({ map: keep(castleTexture()), alphaTest: 0.5, fog: false }))); m.position.set(C.x, y0 - 0.1, C.z); add('castle', m);
+  }
   if (cfg.statue && statueMat) {
     const T = cfg.statue, w = T.h * 64 / 76, g = keep(new THREE.PlaneGeometry(w, T.h)); g.translate(0, T.h / 2, 0);
     const m = new THREE.Mesh(g, statueMat); m.position.set(T.x, ground(T.x, T.z), T.z); add('statue', m);
@@ -468,6 +475,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     else if (facing === 'front' && S.idle < 2.5) show(CLIPS.planted, 0); // just walked back towards us: stands planted, facing us
     else if (cfg.rest === 'pushups' && S.idle > pushWait && (S.idle - pushWait) % 11 < 9.4 && !paused) show(CLIPS.pushup, Math.floor((S.idle - pushWait) / 0.1125) % 8); // sets of 8 push-ups on the spot, then a breather
     else if (cfg.rest === 'stand' && cfg.glance !== false && S.idle > 5 && (S.idle - 5) % 10 < 2.8 && S.s < LEN - 0.5) show(CLIPS.lookUp, 0); // every so often, looks up the trail
+    else if (cfg.triumph && S.s >= LEN - 0.3) { const hop = paused ? 0 : Math.abs(Math.sin(S.t * 5.2)); facing = 'rear'; show(CLIPS.rear, SPRITE.cheer[hop > 0.35 ? 1 : 0]!); off.y = hop * 0.22; } // made it: hops with both arms up
     else { facing = 'rear'; show(CLIPS.rear, SPRITE.idle[Math.floor(S.t / 0.17) % 8]!); }
     staffs.forEach((g, i) => { // each staff stays in its hand: it lifts and comes down with that arm's swing, and goes up with the arms on a cheer
       const ph = S.dist / 2.88 * Math.PI * 2 + i * Math.PI, sw = moving ? Math.sin(ph) : 0, up = now < S.cheerUntil ? 0.5 : 0;
@@ -515,6 +523,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     const flicker = paused ? 1 : 0.9 + 0.1 * Math.sin(S.t * 9) * Math.sin(S.t * 5.3);
     const power = S.litLevel * flicker + S.flare * 0.8;
     lamp.intensity = mode === 'full' ? power * 16 : 0;
+    if (castleHalo) castleHalo.opacity = paused ? 0.55 : 0.5 + 0.1 * Math.sin(S.t * 1.3); // the castle's glow breathes
     if (statueMat) statueMat.color.setScalar(paused ? 1 : 0.9 + 0.1 * Math.sin(S.t * 7.1) * Math.sin(S.t * 4.3)); // the firelight plays on the stone
     for (const f of flames) { // each fire flickers on its own
       const k = paused ? 1 : 0.86 + 0.14 * Math.sin(S.t * 9.3 + f.ph) * Math.sin(S.t * 5.7 + f.ph * 2) + 0.06 * Math.sin(S.t * 21 + f.ph);
