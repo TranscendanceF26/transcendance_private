@@ -1,64 +1,84 @@
-// Owned by platform. Disneyland: "Look how far you have come." The final destination: a golden castle with blue spires on
-// an island in the clouds, at night, at the top of a lit stairway. The same engine as the other worlds: only this file
-// differs. Art: the repo's cloud and mist bands and The Grind's rock tile. The castle, the steps, the sky and the trees
-// are generated.
-import { flightY, smooth, type WorldConfig } from './config';
+// Owned by platform. Disneyland: "Look how far you have come." The final destination, and it is a party: the rooftop
+// terrace of the golden castle, above the clouds at night, with the castle's blue spires all round, a red carpet, string
+// lights, confetti, fireworks, and a banquet table at the end (caviar, gold goblets, champagne, a cake, candles). The
+// athlete is the muscular one, drawn bigger, and it celebrates whenever it stands still.
+// Art: the repo's cloud bands, ridge strip and athlete sheet. Everything else is generated shapes.
+import type { WorldConfig } from './config';
 
-const FLIGHTS = { list: [{ z0: 8, n: 9 }, { z0: -2.4, n: 9 }, { z0: -12.4, n: 8 }], run: 0.8, rise: 0.36, width: 4.2 };
-const TOP = FLIGHTS.rise * 26;
+type Block = NonNullable<WorldConfig['blocks']>[number];
+const GOLD = '#f2c14e', CLOTH = '#fff6e6', BULBS = ['#ffd866', '#ff7aa8', '#7ec8ff', '#9af0a0'];
+
+// the parapet: a low golden wall with merlons, down both sides and across the far end (open in the middle, for the view)
+const parapet: Block[] = [];
+for (const x of [-8.6, 8.6]) { parapet.push({ x, z: -5, y: 0, w: 0.7, h: 1.0, d: 34 }); for (let z = -21; z <= 11; z += 2) parapet.push({ x, z, y: 1.0, w: 0.7, h: 0.5, d: 0.9 }); }
+for (const x of [-6, 6]) { parapet.push({ x, z: -22, y: 0, w: 5.2, h: 1.0, d: 0.7 }); for (let k = -2; k <= 2; k += 2) parapet.push({ x: x + k, z: -22, y: 1.0, w: 0.9, h: 0.5, d: 0.7 }); }
+// string lights: five garlands across the terrace, sagging in the middle, bulbs of four colours
+const lights: Block[] = [];
+for (const z of [8, 2, -4, -10, -16]) {
+  for (const x of [-8.2, 8.2]) lights.push({ x, z, y: 1.0, w: 0.16, h: 4.2, d: 0.16, color: '#4a3010' }); // posts
+  for (let i = 0; i <= 14; i++) { const u = i / 14, x = -8.2 + 16.4 * u; lights.push({ x, z, y: 5.1 - Math.sin(u * Math.PI) * 1.3, w: 0.2, h: 0.2, d: 0.2, color: BULBS[(i + Math.abs(z)) % 4]!, glow: true }); }
+}
+// the banquet: a long table under a white cloth, and what is on it
+const TZ = -17.2, TOP = 0.95, banquet: Block[] = [
+  { x: 0, z: TZ, y: 0, w: 7.6, h: TOP, d: 1.7, color: CLOTH }, { x: 0, z: TZ, y: TOP, w: 7.6, h: 0.03, d: 0.5, color: GOLD, glow: true }, // the cloth and its gold runner
+  // the cake, three tiers, with a candle
+  { x: 0, z: TZ, y: TOP, w: 1.0, h: 0.34, d: 1.0, color: '#ffd0e0' }, { x: 0, z: TZ, y: TOP + 0.34, w: 0.72, h: 0.3, d: 0.72, color: '#fff6e6' }, { x: 0, z: TZ, y: TOP + 0.64, w: 0.46, h: 0.26, d: 0.46, color: '#ffb0cc' },
+  { x: 0, z: TZ, y: TOP + 0.9, w: 0.06, h: 0.22, d: 0.06, color: '#fff6e6' }, { x: 0, z: TZ, y: TOP + 1.12, w: 0.1, h: 0.14, d: 0.1, color: '#ffd070', glow: true },
+];
+for (const x of [-2.9, -1.5, 1.5, 2.9]) banquet.push({ x, z: TZ + 0.15, y: TOP, w: 0.62, h: 0.16, d: 0.62, color: GOLD, glow: true }, { x, z: TZ + 0.15, y: TOP + 0.16, w: 0.46, h: 0.07, d: 0.46, color: '#17131c' }); // caviar: gold bowls heaped with black pearls
+for (const x of [-3.4, -2.2, -0.9, 0.9, 2.2, 3.4]) banquet.push({ x, z: TZ + 0.6, y: TOP, w: 0.1, h: 0.2, d: 0.1, color: GOLD, glow: true }, { x, z: TZ + 0.6, y: TOP + 0.2, w: 0.2, h: 0.2, d: 0.2, color: GOLD, glow: true }); // gold goblets
+for (const x of [-2.2, 2.2]) banquet.push({ x, z: TZ - 0.35, y: TOP, w: 0.2, h: 0.55, d: 0.2, color: '#1f4a2e' }, { x, z: TZ - 0.35, y: TOP + 0.55, w: 0.1, h: 0.22, d: 0.1, color: GOLD, glow: true }); // champagne
+for (const x of [-3.5, -0.75, 0.75, 3.5]) banquet.push({ x, z: TZ - 0.45, y: TOP, w: 0.08, h: 0.5, d: 0.08, color: '#fff6e6' }, { x, z: TZ - 0.45, y: TOP + 0.5, w: 0.12, h: 0.16, d: 0.12, color: '#ffd070', glow: true }); // candles
+for (const [x, c] of [[-1.1, '#c8324a'], [-0.85, '#7a3a9a'], [1.0, '#e8862e'], [1.25, '#c8324a']] as const) banquet.push({ x, z: TZ + 0.3, y: TOP, w: 0.22, h: 0.2, d: 0.22, color: c }); // fruit
 
 export const DISNEY: WorldConfig = {
-  id: 'disney', version: 1, art: '/world-lab/grind/',
-  route: [[0.4, 12], [0.2, 8], [0, 3], [0, -3], [0, -8], [0, -13], [0, -17], [0, -20.6]],
+  id: 'disney', version: 2, art: '/world-lab/grind/',
+  route: [[0, 10], [0, 4], [0, -2], [0, -8], [0, -13.6]], // down the red carpet to the banquet
   halfWidth: 0.95,
-  anchors: [{ name: 'foot of the stairway', at: 0 }, { name: 'first landing', at: 0.38 }, { name: 'second landing', at: 0.68 }, { name: 'the castle gate', at: 1 }],
-  height(x, z, d) {
-    const stairs = flightY(z, FLIGHTS);
-    const side = z < -19 ? Math.min(d, Math.max(0, Math.abs(x) - 9)) : d; // the castle's island is wide and flat at the top
-    const fall = smooth(2.6, 8, side) * 10 + smooth(8, 30, side) * 8; // the island's flanks drop into the clouds
-    const rock = (Math.sin(x * 0.6 + 0.3) * Math.cos(z * 0.5) * 0.8 + Math.sin(x * 1.4 + z * 0.8) * 0.25) * smooth(3.4, 6, side);
-    return stairs - fall + rock - smooth(-50, -56, z) * 16;
-  },
-  terrain: { map: 'dark-rock-32.png', path: ['#ffe9a8', '#f6d27e'], land: ['#8fb27a', '#7a9c6a'], far: '#5a6a8a', farFrom: -30, glow: 0.5 },
-  stone: { map: 'gen:blocks', cap: '#e8c060', tint: '#f0cc78' }, // golden steps
-  sky: { gradient: [[0, '#0c0a24'], [0.3, '#1c1648'], [0.48, '#4a2a6e'], [0.58, '#a04a7a'], [0.64, '#f0804a'], [0.68, '#ffc070'], [0.73, '#5a3a6e'], [1, '#1c1438']] },
-  sunDisc: { x: 150, y: 2, size: 44, colors: ['#ffd070', '#ff9a3c', '#e0602c'] }, // the sun going down, far to the right
-  ridges: [],
+  anchors: [{ name: 'the rooftop door', at: 0 }, { name: 'under the lights', at: 0.45 }, { name: 'the banquet', at: 1 }],
+  height(x, z) { return Math.abs(x) < 9.2 && z > -22.6 && z < 14 ? 0 : -40; }, // a flat terrace, and a long way down
+  terrain: { map: 'gen:blocks', path: ['#fff0c0', '#f6dc98'], land: ['#f0d288', '#e2c074'], far: '#5a4a7a', farFrom: -60, glow: 0.35 },
+  stone: { map: 'gen:blocks', cap: '#e8c060', tint: '#f4cf78' }, // golden stone
+  sky: { gradient: [[0, '#0a0822'], [0.34, '#1a1448'], [0.52, '#3a2470'], [0.62, '#8a3e80'], [0.68, '#e0705a'], [0.72, '#ffb86a'], [0.76, '#4a3068'], [1, '#1a1438']] },
+  sunDisc: { x: -78, y: 46, size: 34, colors: ['#fffbe6', '#f2ecc8', '#c8c4e8'] }, // the moon
+  stars: 220,
+  fireworks: ['#ffd866', '#ff7aa8', '#7ec8ff', '#ffffff', '#9af0a0'],
+  ridges: [{ name: 'night-peaks', file: '/world-lab/preprep/ridge-far-snow-512x128.png', z: -270, top: 30, tileW: 420, tiles: 2, show: 0.7, order: -18, color: '#7a78c0' }],
   bands: [
-    { name: 'clouds-dusk', file: '/world-lab/preprep/cloud-band-512x112.png', z: -250, y: 40, w: 760, h: 60, rep: 2, opacity: 0.85, speed: 0.004, order: -16, color: '#d06a8a' },
-    { name: 'clouds-island', file: '/world-lab/preprep/cloud-band-512x112.png', z: -60, y: TOP - 4, w: 300, h: 34, rep: 2.5, opacity: 0.95, speed: 0.01, order: -8, color: '#e8dcff' }, // the island floats on them
-    { name: 'clouds-below', file: '/world-lab/preprep/mist-band-512x112.png', z: -30, y: -6, w: 200, h: 22, rep: 2.5, opacity: 0.9, speed: 0.02, order: -5, color: '#cfc0f4', lite: true },
-    { name: 'stardust', file: 'ash-embers-rgba-512x112.png', z: -9, y: TOP / 2 + 3, w: 46, h: 14, rep: 1.4, opacity: 0.9, speed: 0.03, order: 5, color: '#ffe9a8', additive: true, near: true },
-    { name: 'stardust-high', file: 'ash-embers-rgba-512x112.png', z: -26, y: TOP + 9, w: 70, h: 20, rep: 1.6, opacity: 0.9, speed: 0.02, order: 4, color: '#fff2c8', additive: true, lite: true },
+    { name: 'clouds-dusk', file: '/world-lab/preprep/cloud-band-512x112.png', z: -250, y: 34, w: 760, h: 56, rep: 2, opacity: 0.8, speed: 0.004, order: -16, color: '#b85a8a' },
+    { name: 'sea-far', file: '/world-lab/preprep/cloud-band-512x112.png', z: -170, y: -4, w: 600, h: 44, rep: 2.5, opacity: 0.95, speed: 0.006, order: -12, color: '#cdbcf4' },
+    { name: 'sea-near', file: '/world-lab/preprep/mist-band-512x112.png', z: -70, y: -9, w: 340, h: 30, rep: 3, opacity: 0.95, speed: 0.014, order: -8, color: '#e0d4ff' },
+    { name: 'confetti-pink', file: 'ash-embers-rgba-512x112.png', z: -3, y: 3.4, w: 30, h: 11, rep: 1.2, repY: 2, opacity: 1, speed: 0.03, fall: 0.09, order: 5, color: '#ff8ab8', near: true },
+    { name: 'confetti-gold', file: 'ash-embers-rgba-512x112.png', z: -9, y: 3.6, w: 34, h: 12, rep: 1.5, repY: 2, opacity: 1, speed: 0.02, fall: 0.07, order: 5, color: '#ffe07a', near: true },
+    { name: 'confetti-blue', file: 'ash-embers-rgba-512x112.png', z: -14.5, y: 3.6, w: 36, h: 12, rep: 1.7, repY: 2, opacity: 1, speed: 0.025, fall: 0.08, order: 5, color: '#8ad0ff', near: true, lite: true },
   ],
   pillars: [],
+  blocks: [
+    { x: 0, z: -1.6, y: 0, w: 2.4, h: 0.04, d: 25, color: '#b8283c' }, { x: -1.25, z: -1.6, y: 0, w: 0.1, h: 0.05, d: 25, color: GOLD, glow: true }, { x: 1.25, z: -1.6, y: 0, w: 0.1, h: 0.05, d: 25, color: GOLD, glow: true }, // the red carpet, gold-edged
+    ...parapet, ...lights, ...banquet,
+  ],
   flats: [],
-  flights: FLIGHTS,
-  castle: { x: 0, z: -44, h: 17 },
-  // a lit way up: braziers at the foot, on both landings and at the gate
-  braziers: [
-    { x: -2.8, z: 8.6, h: 1.5 }, { x: 2.8, z: -1.4, h: 1.5 }, { x: -2.8, z: -11.6, h: 1.5 },
-    { x: 2.8, z: 8.6, h: 1.5 }, { x: -2.8, z: -1.4, h: 1.5 }, { x: 2.8, z: -11.6, h: 1.5 }, { x: -4.6, z: -22.5, h: 1.9 }, { x: 4.6, z: -22.5, h: 1.9 },
+  // the castle rises all round: its keep and towers
+  spires: [
+    { x: -24, z: -36, w: 8, top: 15, cone: 12 }, { x: 24, z: -38, w: 7, top: 12, cone: 11 }, { x: -15, z: -29, w: 4, top: 8, cone: 8 }, { x: 15.5, z: -29, w: 4, top: 7, cone: 8 }, // the keep and its towers stand to the sides: the middle is open on the view
+    { x: -12.5, z: -20, w: 3.6, top: 6.5, cone: 6 }, { x: 12.5, z: -20, w: 3.6, top: 6.5, cone: 6 },
+    { x: -12.5, z: -4, w: 3.2, top: 4.5, cone: 5 }, { x: 12.5, z: -4, w: 3.2, top: 4.5, cone: 5 }, { x: -12.5, z: 10, w: 3.2, top: 3.5, cone: 5 }, { x: 12.5, z: 10, w: 3.2, top: 3.5, cone: 5 },
   ],
-  // round topiary trees along the way and in front of the castle
-  trees: [
-    { x: -5.2, z: 3.6, h: 2.6, spread: 1.5, colors: ['#3f7a48', '#5a9a5a', '#2f5f3a'], seed: 3 }, { x: 5.4, z: -5.6, h: 2.8, spread: 1.6, colors: ['#3f7a48', '#5a9a5a', '#2f5f3a'], seed: 7 },
-    { x: -8.6, z: -25, h: 3.2, spread: 1.8, colors: ['#3f7a48', '#62a662', '#2f5f3a'], seed: 9 }, { x: 8.6, z: -25, h: 3.2, spread: 1.8, colors: ['#3f7a48', '#62a662', '#2f5f3a'], seed: 13 },
-  ],
-  wood: '#5a4030',
-  floor: { y: -13, color: '#2c2452' },
-  clear: 2.7,
-  camera: { up: 2.5, aim: 3.7, lift: 0.5, arriveBack: 18 }, // low behind the athlete, looking up at the castle; level on arrival
-  cairn: { x: 2.3, z: -19.4 },
+  braziers: [{ x: -6.6, z: -19.4, h: 1.6 }, { x: 6.6, z: -19.4, h: 1.6 }, { x: -6.8, z: 5, h: 1.6 }, { x: 6.8, z: 5, h: 1.6 }, { x: -6.8, z: -7, h: 1.6 }, { x: 6.8, z: -7, h: 1.6 }],
+  floor: { y: -15, color: '#3a2f66' },
+  clear: 40, // a terrace: no rocks
+  camera: { up: 2.9, aim: 2.5, lift: 0.5, arriveBack: 12.5 }, // level on arrival: the athlete, the banquet and the view, above the quest board
+  cairn: { x: 3.6, z: -14.2 },
   tufts: { grass: [], reeds: [], grassEach: 0, reedEach: 0 },
-  rocks: { count: 22, color: '#6a6078' },
-  // night: a deep blue sky, the gold of the castle and the fires on everything
-  light: { sky: '#8a84c8', ground: '#ffc870', hemi: 2.4, sun: '#ffd080', sunPower: 1.6, sunFrom: [0, 20, -60], fill: '#a8a0e0', fillPower: 0.9, athlete: '#fff0d0' },
-  wind: 0.6,
-  fog: { color: '#241c4a', near: 30, far: 150 },
+  rocks: { count: 0, color: '#e2c074' },
+  // night, but everything up here is lit gold
+  light: { sky: '#c0b8f4', ground: '#ffd890', hemi: 2.7, sun: '#ffdc9a', sunPower: 1.5, sunFrom: [10, 24, 30], fill: '#b0a8e8', fillPower: 1.0, athlete: '#fff4dc' },
+  wind: 0.5,
+  fog: { color: '#2a2052', near: 40, far: 190 },
   rest: 'stand',
   glance: false,
-  speed: 6, // he runs up: it is the last climb
-  triumph: true,
+  speed: 5,
+  strong: true, athleteScale: 1.25,
+  triumph: true, party: true,
   poster: '/quest/worlds/disney.webp',
 };

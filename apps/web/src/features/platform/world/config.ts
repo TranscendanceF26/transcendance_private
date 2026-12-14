@@ -7,7 +7,7 @@
 export interface Pillar { name: string; x: number; z: number; w: number; h: number; d: number; cap?: boolean; rot?: number; /** Plain wood instead of the stone tile. */ wood?: boolean }
 /** A painted, flat ruin standing on the ground (transparent PNG). `size` is its width in metres; `base` px sit below the ground line. */
 export interface Flat { name: string; file: string; x: number; z: number; size: number; px: [number, number]; base?: number; rot?: number }
-export interface Ridge { name: string; file: string; z: number; top: number; tileW: number; tiles: number; show: number; order: number }
+export interface Ridge { /** Tint (night mountains). */ color?: string; name: string; file: string; z: number; top: number; tileW: number; tiles: number; show: number; order: number }
 export interface Band { name: string; file: string; z: number; y: number; w: number; h: number; rep: number; opacity: number; speed: number; order: number; color?: string;
   /** Fades as the camera reaches it (a bank the trail walks through). */ near?: boolean; /** Glows (embers). */ additive?: boolean; /** Also scrolls downward at this speed, tiling in Y (falling petals). */ fall?: number; /** Tiles this many times in Y (with `fall`). */ repY?: number; /** Not drawn in Lite. */ lite?: boolean }
 
@@ -39,7 +39,7 @@ export interface WorldConfig {
   /** Flights of real steps ON the route (the athlete climbs them): each flight starts at z0 and has n steps towards −Z. `height()` must use the same numbers (see flightY). */
   flights?: { list: { z0: number; n: number }[]; run: number; rise: number; width: number };
   /** Plain stone blocks (lintels, roofs): centre x / z, bottom y above the ground there, size. */
-  blocks?: { x: number; z: number; y: number; w: number; h: number; d: number; wood?: boolean; /** Dark iron. */ iron?: boolean; /** Pale carved stone (a statue). */ pale?: boolean; rot?: number }[];
+  blocks?: { x: number; z: number; y: number; w: number; h: number; d: number; wood?: boolean; /** Dark iron. */ iron?: boolean; /** Pale carved stone (a statue). */ pale?: boolean; rot?: number; /** A plain colour instead of stone; `glow` makes it self-lit (lights, flames, gold). */ color?: string; glow?: boolean }[];
   /** Still water at height y (a generated tile, slowly drifting), with the low sun's glitter trail on it at x. */
   water?: { y: number; colors: [string, string, string]; glitter?: { x: number; width: number; color: string } };
   /** Blossom trees: a leaning trunk and a canopy of flat-shaded clumps. */
@@ -81,6 +81,16 @@ export interface WorldConfig {
   rest: 'stand' | 'pushups';
   /** At the end of the route the athlete celebrates for good: it hops with both arms up. */
   triumph?: boolean;
+  /** A party: the athlete celebrates whenever it is not moving, anywhere on the route. */
+  party?: boolean;
+  /** The muscular athlete (the sheet's strong walk and cheer), and how much bigger it is drawn. */
+  strong?: boolean; athleteScale?: number;
+  /** Castle towers standing round the scene: a golden shaft rising from far below to `top` (m), a blue cone spire and a flag. */
+  spires?: { x: number; z: number; w: number; top: number; cone: number }[];
+  /** Fireworks bursting in the sky ahead: one burst colour each. */
+  fireworks?: string[];
+  /** Stars in the sky. */
+  stars?: number;
   /** A golden castle with blue spires, glowing (a generated pixel relief): where it stands and how tall it is (m). */
   castle?: { x: number; z: number; h: number };
   /** How the athlete travels: walking with the scroll (default), or one forward roll: the first scroll sends it the whole route in one go, and it stays at the end. */
