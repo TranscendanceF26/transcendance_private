@@ -48,6 +48,10 @@ export const WORLDS: Record<WorldId, World> = {
     path: [[470, 356, 1.0], [446, 324, 0.96], [416, 290, 0.9], [386, 258, 0.84], [356, 226, 0.78], [334, 196, 0.72], [318, 168, 0.66], [306, 140, 0.6], [302, 122, 0.56]], stairs: [[302, 122, 0.56], [300, 110, 0.54]],
     ambient: { clouds: { y0: 120, y1: 360, a: 0.4 }, spark: { x0: 220, x1: 390, y0: 0, y1: 120 }, glow: [[300, 60, 160, 'rgba(255,230,170,.25)'], [380, 230, 40, 'rgba(255,150,60,.3)'], [430, 290, 40, 'rgba(255,150,60,.3)']], sunpulse: [300, 60, 200] }, haze: 'rgba(60,20,70,.14)' },
 };
+/** The label shown where the scroll arrives and Today's quests begin: where this world's athlete ends up. */
+export const ARRIVAL: Record<WorldId, string> = {
+  preprep: 'THE LEDGE', grind: 'THE LAVA PLATFORM', reverse: 'THE SUMMIT', stepzero: 'THE LAKE', leanbulk: 'THE STATUE', reset: 'THE BURIED HEAD', disney: 'THE BANQUET',
+};
 export const WORLD_ORDER: WorldId[] = ['preprep', 'grind', 'reverse', 'stepzero', 'leanbulk', 'reset', 'disney'];
 
 /** Engine phase → world (CLAUDE.md B.6). deficit_up is The Grind again, "climbing back". */
