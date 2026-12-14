@@ -80,6 +80,8 @@ body:has(#v-data.on) #quest-coach{display:flex}
 .q-room{--room-show:var(--grind);--room-wash:#21131ca6;position:relative;isolation:isolate;min-height:calc(100svh - var(--shell-h,64px));background:#342025}
 .q-room::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#291925c9,var(--room-wash) 65%,#1a141a52),var(--room-show) center/cover no-repeat fixed;image-rendering:pixelated}
 .q-room-wrap{padding:clamp(42px,10svh,100px) 0 64px}
+/* a live room (features/platform/world/room) draws behind the page: the picture steps aside, the wash stays for the text */
+.q-room:has(.wl-room[data-ready=true]){--room-show:none}
 .q-kitchen{--room-show:var(--kitchen);--room-wash:#361c1c33}
 .q-camp{--room-wash:#481d2477}
 .q-lodge{--room-show:var(--home);--room-wash:#35222644}
