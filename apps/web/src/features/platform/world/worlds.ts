@@ -4,7 +4,8 @@ import type { WorldConfig } from './config';
 import { GRIND } from './grind';
 import { LEANBULK } from './leanbulk';
 import { PREPREP } from './preprep';
+import { RESET } from './reset';
 import { REVERSE } from './reverse';
 import { STEPZERO } from './stepzero';
 
-export const WORLD_CONFIGS: Partial<Record<string, WorldConfig>> = { preprep: PREPREP, grind: GRIND, reverse: REVERSE, stepzero: STEPZERO, leanbulk: LEANBULK };
+export const WORLD_CONFIGS: Partial<Record<string, WorldConfig>> = { preprep: PREPREP, grind: GRIND, reverse: REVERSE, stepzero: STEPZERO, leanbulk: LEANBULK, reset: RESET };
