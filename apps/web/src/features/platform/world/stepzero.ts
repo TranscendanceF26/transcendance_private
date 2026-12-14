@@ -34,8 +34,8 @@ export const STEPZERO: WorldConfig = {
     { name: 'clouds-far', file: 'cloud-band-512x112.png', z: -245, y: 34, w: 700, h: 50, rep: 2, opacity: 0.7, speed: 0.004, order: -16, color: '#ffe0c0' },
     { name: 'lake-haze', file: 'mist-band-512x112.png', z: -120, y: 2.5, w: 420, h: 22, rep: 3, opacity: 0.55, speed: 0.008, order: -8, color: '#eef2ff' }, // low over the far water
     { name: 'shore-mist', file: 'mist-band-512x112.png', z: -34, y: 0.6, w: 180, h: 9, rep: 2.5, opacity: 0.4, speed: 0.016, order: -5, color: '#f4f6ff', lite: true },
-    { name: 'petals', file: '/world-lab/grind/ash-embers-rgba-512x112.png', z: -1.6, y: 3.2, w: 30, h: 13, rep: 1.2, repY: 2, opacity: 1, speed: 0.035, fall: 0.07, order: 5, color: '#ffd0f0', near: true }, // off the blossom tree, across the path
-    { name: 'petals-far', file: '/world-lab/grind/ash-embers-rgba-512x112.png', z: -9, y: 3, w: 44, h: 14, rep: 1.8, repY: 2, opacity: 0.8, speed: 0.028, fall: 0.05, order: 4, color: '#ffd6e6', near: true, lite: true },
+    { name: 'petals', file: '/world-lab/worlds/landmarks/step-zero-petals-repeat.png', z: -1.6, y: 3.2, w: 30, h: 13, rep: 1.2, repY: 2, opacity: 1, speed: 0.035, fall: 0.07, order: 5, near: true }, // off the blossom tree, across the path
+    { name: 'petals-far', file: '/world-lab/worlds/landmarks/step-zero-petals-repeat.png', z: -9, y: 3, w: 44, h: 14, rep: 1.8, repY: 2, opacity: 0.8, speed: 0.028, fall: 0.05, order: 4, near: true, lite: true },
   ],
   // the wooden fence along the path, and the deck's two lantern posts
   pillars: [
@@ -50,10 +50,11 @@ export const STEPZERO: WorldConfig = {
     { x: 5.2, z: -18.2, y: 0.02, w: 3.4, h: 0.14, d: 3.6, wood: true, rot: 0.1 }, // the deck
   ],
   flats: [
+    { name: 'blossom tree', file: '/world-lab/worlds/landmarks/step-zero-blossom-tree.png', x: -7.2, z: -2.6, size: 6.6, px: [96, 112], base: 2, rot: 0.3 },
+    { name: 'blossom tree far', file: '/world-lab/worlds/landmarks/step-zero-blossom-tree.png', x: -12.5, z: -13, size: 5.2, px: [96, 112], base: 2, rot: 0.3 },
     { name: 'old wall', file: 'ruin-broken-wall-96x64.png', x: -10.4, z: 4.2, size: 4.0, px: [96, 64], base: 2, rot: 0.35 },
   ],
-  water: { y: WATER, colors: ['#35619a', '#4d7db6', '#86aed6'], glitter: { x: 18, width: 14, color: '#ffb24a' } },
-  trees: [{ x: -7.2, z: -2.6, h: 5.0, spread: 2.9, colors: ['#f29abb', '#ffbdd6', '#ffe0ec'], seed: 5 }, { x: -12.5, z: -13, h: 4.0, spread: 2.4, colors: ['#ee93b6', '#ffb9d2', '#ffd9e8'], seed: 11 }],
+  water: { y: WATER, colors: ['#35619a', '#4d7db6', '#86aed6'], map: '/world-lab/worlds/tiles/step-zero-still-water-64.png', glitter: { x: 18, width: 14, color: '#ffb24a' } },
   wood: '#7a5236',
   clear: 1.5,
   cairn: { x: 6.3, z: -17.4 },
@@ -64,6 +65,7 @@ export const STEPZERO: WorldConfig = {
   wind: 0.7,
   fog: { color: '#a9bbdc', near: 30, far: 150 },
   rest: 'stand',
-  travel: 'dive', dive: { distance: 5.2, height: 1.6 }, // happy on the shore, a fast run with the scroll, then off the end of the deck into the lake
+  run: true,
+  travel: 'dive', dive: { distance: 5 }, // happy on the shore, a fast run with the scroll, then off the end of the deck into the lake
   poster: '/quest/worlds/stepzero.webp',
 };

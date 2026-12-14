@@ -19,7 +19,7 @@ export const LEANBULK: WorldConfig = {
   },
   terrain: { map: 'dark-rock-32.png', path: ['#ffe9c8', '#f0d4ac'], land: ['#d9b890', '#c4a27c'], far: '#5a4a5a', farFrom: -26, glow: 0.42 },
   stone: { map: 'dark-rock-32.png', cap: '#3a3038' },
-  sky: { gradient: [[0, '#0d0b1e'], [0.34, '#1c1840'], [0.5, '#4a2a5e'], [0.58, '#b0506a'], [0.63, '#ff9a52'], [0.67, '#ffd28a'], [0.72, '#6a4a6e'], [1, '#2a2040']] }, // night, with the last light on the horizon
+  sky: { file: '/world-lab/worlds/skies/lean-bulk-night-256.png', w: 320, h: 170, x: 0, y: 70, show: 0.6 }, // night, with the last light on the horizon
   ridges: [],
   bands: [
     { name: 'clouds-night', file: '/world-lab/preprep/cloud-band-512x112.png', z: -230, y: 22, w: 700, h: 56, rep: 2, opacity: 0.85, speed: 0.004, order: -16, color: '#8a78c8' },
@@ -63,6 +63,6 @@ export const LEANBULK: WorldConfig = {
   fog: { color: '#1d1638', near: 22, far: 120 },
   rest: 'pushups', // it is a gym: he trains whenever he stops
   travel: 'roll', // and he gets there in one forward roll
-  statue: { x: 0, z: -20.55, h: 6.6 },
+  statue: { x: 0, z: -20.6, h: 6.8, y: 0.5, file: '/world-lab/worlds/landmarks/lean-bulk-relief-flex.png', px: [96, 112] },
   poster: '/quest/worlds/leanbulk.webp',
 };

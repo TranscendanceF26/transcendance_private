@@ -21,7 +21,7 @@ export const GRIND: WorldConfig = {
   },
   terrain: { map: 'dark-rock-32.png', path: ['#ffffff', '#f0e2d6'], land: ['#a89aa0', '#8d8087'], far: '#6a5358', farFrom: -24, glow: 0.55 },
   stone: { map: 'dark-rock-32.png', cap: '#2a2026' },
-  sky: { gradient: [[0, '#160b12'], [0.4, '#38141a'], [0.62, '#8a2e16'], [0.74, '#e0661e'], [0.8, '#ffb04a'], [1, '#3c1a1a']] },
+  sky: { file: '/world-lab/worlds/skies/the-grind-night-256.png', w: 320, h: 170, x: 0, y: 70, show: 0.6 },
   ridges: [],
   bands: [
     { name: 'smoke-far', file: '/world-lab/preprep/cloud-band-512x112.png', z: -60, y: 9, w: 300, h: 34, rep: 2, opacity: 0.55, speed: 0.006, order: -12, color: '#4a3036' },
