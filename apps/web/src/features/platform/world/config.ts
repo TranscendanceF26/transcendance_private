@@ -65,6 +65,8 @@ export interface WorldConfig {
     arriveBack?: number;
     /** The summit shot, reached progressively along the whole route: the camera closes in on the athlete as it advances and ends just over its head (`up` above its feet, `back` behind), looking out (`aim` above its feet, far ahead) at the whole view. `lift` shifts the picture up (0 → 1 of the half height), so the athlete and the horizon sit above the quest board. */
     summit?: { up: number; back: number; aim: number; lift: number } };
+  /** Stone platforms across the route that the athlete jumps onto and off again (a gate's plinth): centre, size, height (m). The stage builds the block; `lead` is how far before its front face the jump starts. */
+  platforms?: { x: number; z: number; w: number; d: number; h: number; lead: number }[];
   /** Top speed on foot, m/s (default 3.3: a walk; 6 and more reads as a run). */
   speed?: number;
   /** False: the athlete never does the "looks up the trail" idle (a profile glance). */
