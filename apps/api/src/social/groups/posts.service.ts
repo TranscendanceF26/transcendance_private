@@ -1,11 +1,12 @@
 // Owned by crew. Posts (a message to a group), the group feed, likes and comments.
 // Every call first checks that the caller is a member of the post's group: no member, no access.
-import { BadRequestException, HttpException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, HttpException, HttpStatus, Injectable, Optional, NotFoundException } from '@nestjs/common';
 import { LoginLimiter } from '../../auth/login-limiter';
 import { PrismaService } from '../../platform/prisma.service';
 import type { PostFields } from './groups.schemas';
 import { GroupsService } from './groups.service';
 import { PostPhotoStore, processPostPhoto } from './post-photo.store';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 
 export interface AuthorView { id: string; displayName: string; avatarUrl: string | null }
 export interface FeedPost {
@@ -22,6 +23,7 @@ const authorSelect = { id: true, displayName: true, avatarUrl: true } as const;
 @Injectable()
 export class PostsService {
   private readonly postLimiter = new LoginLimiter(20, 60 * 60_000); // 20 posts an hour per user (it counts calls here)
+  @Optional() private readonly events?: EventEmitter2
 
   constructor(private readonly prisma: PrismaService, private readonly groups: GroupsService, private readonly photos: PostPhotoStore) {}
 

@@ -1,14 +1,16 @@
 // Owned by crew. Plan publishes 'activity.created' (ActivityEvent); we keep it to show in the groups' feeds.
 // A bad event is dropped with a warning, never thrown: one broken event must not stop the others.
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { PrismaService } from '../../platform/prisma.service';
 import { activityEventSchema } from './activity.schemas';
 import { ACTIVITY_CREATED } from '@stepzero/contracts';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 
 @Injectable()
 export class ActivityListener {
   private readonly log = new Logger(ActivityListener.name);
+  @Optional() private readonly events?: EventEmitter2
   constructor(private readonly prisma: PrismaService) {}
 
   @OnEvent(ACTIVITY_CREATED)

@@ -31,7 +31,7 @@ const flatten = (where: Row): Row => {
 };
 
 const keyOf = (name: string, r: Row) =>
-  name === 'groupMember' ? `${r.groupId}|${r.userId}` : name === 'postLike' ? `${r.postId}|${r.userId}` : name === 'activityCheer' ? `${r.itemId}|${r.userId}` : name === 'friendship' ? `${r.userLowId}|${r.userHighId}` : r.id;
+  name === 'groupMember' ? `${r.groupId}|${r.userId}` : name === 'postLike' ? `${r.postId}|${r.userId}` : name === 'activityCheer' ? `${r.itemId}|${r.userId}` : name === 'notificationPref' ? r.userId : name === 'pushSubscription' ? r.endpoint : name === 'notification' && r.dedupeKey ? `${r.userId}|${r.dedupeKey}` : name === 'friendship' ? `${r.userLowId}|${r.userHighId}` : r.id;
 
 export function createFakeDb(seed: { users: Row[]; friendships?: Row[] }) {
   let clock = Date.UTC(2026, 11, 9, 10, 0, 0);
@@ -39,7 +39,7 @@ export function createFakeDb(seed: { users: Row[]; friendships?: Row[] }) {
   const tables: Record<string, Row[]> = {
     user: seed.users.map((u) => ({ avatarUrl: null, shareMisses: false, ...u })),
     friendship: seed.friendships ?? [],
-    group: [], groupMember: [], post: [], postLike: [], postComment: [], activityItem: [], activityCheer: [],
+    group: [], groupMember: [], post: [], postLike: [], postComment: [], activityItem: [], activityCheer: [], notification: [], notificationPref: [], pushSubscription: [],
   };
 
   const order = (rows: Row[], orderBy?: Row | Row[]) => {
@@ -60,7 +60,8 @@ export function createFakeDb(seed: { users: Row[]; friendships?: Row[] }) {
     const dup = (r: Row) => rows().some((x) => keyOf(name, x) === keyOf(name, r));
     const insert = (data: Row) => {
       const r: Row = { ...data };
-      if (['group', 'post', 'postComment', 'friendship'].includes(name)) r.id ??= randomUUID();
+      if (['group', 'post', 'postComment', 'friendship', 'notification', 'pushSubscription'].includes(name)) r.id ??= randomUUID();
+      if (name === 'notification') { r.readAt ??= null; r.actorId ??= null; r.refType ??= null; r.refId ??= null; r.groupId ??= null; r.dedupeKey ??= null; }
       r.createdAt ??= tick();
       if (name === 'groupMember') { r.joinedAt ??= tick(); r.role ??= 'MEMBER'; }
       if (name === 'post') { r.hasPhoto ??= false; r.body ??= null; r.recipeId ??= null; r.recipeName ??= null; r.workout ??= null; }
@@ -120,6 +121,7 @@ export function createFakeDb(seed: { users: Row[]; friendships?: Row[] }) {
     tables,
     user: model('user'), friendship: model('friendship'), group: model('group'), groupMember: model('groupMember'),
     post: model('post'), postLike: model('postLike'), postComment: model('postComment'), activityItem: model('activityItem'), activityCheer: model('activityCheer'),
+    notification: model('notification'), notificationPref: model('notificationPref'), pushSubscription: model('pushSubscription'),
     $transaction: async (fn: (tx: unknown) => unknown) => fn(db),
   };
   return db;

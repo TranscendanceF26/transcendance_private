@@ -1,10 +1,12 @@
 // Owned by crew. Cheers (on something done) and nudges (on a miss), and the "share my missed targets" switch.
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { PrismaService } from '../../platform/prisma.service';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 
 @Injectable()
 export class ActivityService {
   constructor(private readonly prisma: PrismaService) {}
+  @Optional() private readonly events?: EventEmitter2
 
   /** The item, only if you may see it: yours, or from someone who shares a group with you (and shares misses, for a miss). */
   private async visibleItem(me: string, itemId: string) {
