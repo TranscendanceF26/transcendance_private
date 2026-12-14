@@ -2,6 +2,7 @@
 // ordinary page, to judge the direction before anything touches My data. The quest board below is a MOCK: it saves to
 // nothing. It exists to prove the rules: the scene never gates the work, and it only celebrates a save that succeeded.
 import { useEffect, useRef, useState } from 'react';
+import { KitchenLab } from './room/KitchenLab';
 import { WORLD_CONFIGS } from './worlds';
 import type { StageStats } from './stage';
 import { WorldStage, type WorldMode, type WorldStageHandle } from './WorldStage';
@@ -13,6 +14,11 @@ const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-r
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 export function WorldLabPage() {
+  if (new URLSearchParams(location.search).get('room') === 'kitchen') return <KitchenLab />;
+  return <WorldLab />;
+}
+
+function WorldLab() {
   const [world, setWorld] = useState<(typeof WORLDS)[number]>(() => WORLDS.find((w) => w[0] === new URLSearchParams(location.search).get('world')) ?? WORLDS[0]);
   const [mode, setMode] = useState<WorldMode>(() => (reduced() ? 'still' : 'full'));
   const [paused, setPaused] = useState(false), [debug, setDebug] = useState(() => new URLSearchParams(location.search).has('debug'));

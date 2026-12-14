@@ -22,6 +22,24 @@ It is drawn at about 300 px high and scaled up with nearest sampling, which keep
 The stage chunk (Three.js + the engine, about 520 kB, 133 kB gzipped) loads on demand on My data only and is excluded
 from the PWA precache (`vite.config.ts`), so offline starts are unchanged.
 
+## Rooms (My meals: the kitchen)
+
+A room is its approved picture, untouched. `room/room.ts` is a second, small engine (2D canvas, no WebGL, about 6 kB)
+that only adds what moves, on the picture's own pixel grid: fire in both stove doors (a small cellular fire) and the
+light it throws, steam off the pot, snow behind the window glass (cut by a mask taken from the picture, so it never
+crosses a mullion, the lantern or the plant), four lamps that breathe, dust in the lamp light, glints on the copper.
+The athlete does one thing: sets of push-ups on the open floor, in a loop. No stations, no walking, no camera move.
+`room/kitchen.ts` holds the positions; it runs on any device, including CI's headless Chrome.
+
+The page tells it two things (`plan/meals/KitchenScene.tsx`), both from the day's saved meals: how bright the main
+lamps burn (cooked / planned), and whether every meal is cooked (then the fire burns low and the pot stops steaming).
+
+Reduced motion, or `sz-world = 2d`, shows the same picture without motion. `/world-lab?room=kitchen` shows the room alone.
+
+Limits: the effects sit on a flat picture, so nothing in it has depth and nothing painted moves (the herbs, the towel).
+The athlete's cels are 32×48 drawn 7× larger, against a picture whose pixels are about 3 px: he is chunkier than the
+room. On a phone the cards cover the room on the list page, so the athlete is hidden there.
+
 ## How it is built
 
 A world is data (`config.ts`): route, anchors, one `height()` function, art, ridges, weather bands, pillars, painted

@@ -1,0 +1,5 @@
+/* Owned by platform. A live room's box: it fills its positioned parent and keeps the canvas in view while the page scrolls. */
+.wl-room{position:absolute;inset:0;z-index:-2;pointer-events:none}
+.wl-room canvas{position:sticky;top:var(--shell-h,64px);display:block;width:100%;height:calc(100svh - var(--shell-h,64px));object-fit:cover;object-position:50% 50%;image-rendering:pixelated;opacity:0;transition:opacity .6s}
+.wl-room[data-ready=true] canvas{opacity:1}
+@media(max-width:740px){.wl-room canvas{height:min(100svh - var(--shell-h,64px),560px);object-position:var(--wl-focus,26%) 50%}}
