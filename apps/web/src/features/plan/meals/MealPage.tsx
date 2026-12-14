@@ -25,7 +25,7 @@ export function MealPage() {
   useEffect(() => { document.title = `${m.data?.name ?? 'Meal'} · Stepzero`; }, [m.data?.name]);
   return (
     <section ref={room} className="q-room q-kitchen -mx-4 -mt-6">
-      {valid && <KitchenScene date={date} station="stir" />}
+      {valid && <KitchenScene date={date} />}
       <div className="q-wrap q-room-wrap">
         <Link to={date === isoDay() ? '/meals' : `/meals?day=${date}`} className="q-back">← {date === isoDay() ? "Today's recipes" : `${dayLabel(date)}'s recipes`}</Link>
         {!valid ? <div className="q-board"><p>This meal doesn't exist. <Link to="/meals" className="underline">Back to My meals</Link></p></div>

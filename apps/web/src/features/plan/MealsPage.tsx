@@ -27,7 +27,7 @@ export function MealsPage() {
   const isToday = day === today;
   return (
     <section ref={room} className="q-room q-kitchen -mx-4 -mt-6">
-      <KitchenScene date={day} station="chop" />
+      <KitchenScene date={day} />
       <div className="q-wrap q-room-wrap">
         {!isToday && <Link className="q-back" to="/meals">← Today</Link>}
         <header className="q-title">
