@@ -8,6 +8,11 @@ export function urlBase64ToUint8Array(b64: string): Uint8Array {
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 }
 
+/** A phone or tablet: the main pointer is a finger and there is no hover. A laptop with a touch screen still counts as a computer. */
+export function isTouchFirstDevice(mm: ((q: string) => { matches: boolean }) | undefined = typeof window !== 'undefined' ? window.matchMedia?.bind(window) : undefined): boolean {
+  return !!mm && mm('(hover: none) and (pointer: coarse)').matches;
+}
+
 export const pushSupported = () => typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
 export async function currentSubscription(): Promise<PushSubscription | null> {

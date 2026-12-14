@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { urlBase64ToUint8Array } from './push';
+import { isTouchFirstDevice, urlBase64ToUint8Array } from './push';
 
 describe('urlBase64ToUint8Array', () => {
   it('decodes base64url without padding', () => {
@@ -15,5 +15,19 @@ describe('urlBase64ToUint8Array', () => {
     const bytes = urlBase64ToUint8Array(key);
     expect(bytes).toHaveLength(65);
     expect(bytes[0]).toBe(0x04); // an uncompressed P-256 point
+  });
+});
+
+describe('isTouchFirstDevice', () => {
+  it('is true on a phone or tablet (finger, no hover)', () => {
+    const asked: string[] = [];
+    expect(isTouchFirstDevice((q) => { asked.push(q); return { matches: true }; })).toBe(true);
+    expect(asked).toEqual(['(hover: none) and (pointer: coarse)']);
+  });
+  it('is false on a computer', () => {
+    expect(isTouchFirstDevice(() => ({ matches: false }))).toBe(false);
+  });
+  it('is false when the browser cannot tell', () => {
+    expect(isTouchFirstDevice(undefined)).toBe(false);
   });
 });

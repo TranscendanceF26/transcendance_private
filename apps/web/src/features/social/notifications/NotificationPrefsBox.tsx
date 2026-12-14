@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getNotificationPrefs, getPushKey, setNotificationPrefs, type NotificationKind } from './notifications-api';
 import { PREF_ROWS } from './notifications-logic';
-import { currentSubscription, disablePush, enablePush, pushSupported } from './push';
+import { currentSubscription, disablePush, enablePush, isTouchFirstDevice, pushSupported } from './push';
 
 export function NotificationPrefsBox() {
   const qc = useQueryClient();
@@ -13,12 +13,15 @@ export function NotificationPrefsBox() {
     onSuccess: (p) => { qc.setQueryData(['notif-prefs'], p); void qc.invalidateQueries({ queryKey: ['notifications'] }); },
   });
 
-  // phone notifications: only when the browser can and the server has VAPID keys (404 otherwise)
-  const key = useQuery({ queryKey: ['push-key'], queryFn: getPushKey, enabled: pushSupported(), retry: false, staleTime: Infinity });
+  // Device notifications: offered on phones and tablets only. On a computer the row is hidden, unless this browser is
+  // already subscribed (then it stays, so that it can be turned off). Needs browser support and VAPID keys on the server (404 otherwise).
+  const touch = isTouchFirstDevice();
   const [phoneOn, setPhoneOn] = useState(false);
   const [phoneMsg, setPhoneMsg] = useState('');
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (key.data) void currentSubscription().then((s) => setPhoneOn(!!s)).catch(() => undefined); }, [key.data]);
+  useEffect(() => { if (pushSupported()) void currentSubscription().then((s) => setPhoneOn(!!s)).catch(() => undefined); }, []);
+  const offered = pushSupported() && (touch || phoneOn);
+  const key = useQuery({ queryKey: ['push-key'], queryFn: getPushKey, enabled: offered, retry: false, staleTime: Infinity });
 
   async function togglePhone(on: boolean) {
     setBusy(true); setPhoneMsg('');
@@ -33,8 +36,9 @@ export function NotificationPrefsBox() {
   }
 
   return (
-    <section className="border border-line bg-surface p-5" aria-labelledby="np-title">
-      <h2 id="np-title" className="display text-xl">Notifications</h2>
+    <section className="q-board" aria-labelledby="np-title">
+      {touch && <h2 id="np-title" className="display text-xl">Notifications</h2>}
+      {!touch && <h2 id="np-title" className="display text-xl">Notifica-tions</h2>}
       <p className="mt-1 text-sm text-ink/60">What your phone tells you about your groups.</p>
       {prefs.isError && <p role="alert" className="mt-3 text-sm text-red-400">Could not load your preferences.</p>}
       <ul className="mt-3 space-y-3">
@@ -46,7 +50,7 @@ export function NotificationPrefsBox() {
             </label>
           </li>
         ))}
-        {key.data && (
+        {offered && key.data && (
           <li className="border-t border-line pt-3">
             <label className="flex cursor-pointer items-start justify-between gap-4">
               <span><span className="block">Notifications on this device</span><span className="block text-sm text-ink/60">Get them even when Stepzero is closed.</span></span>
