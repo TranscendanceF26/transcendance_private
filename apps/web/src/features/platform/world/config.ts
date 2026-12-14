@@ -4,12 +4,12 @@
 // Coordinate system: metres, +Y up, the athlete walks towards −Z. Ground height comes from `height()` and nowhere else:
 // the terrain mesh, the athlete's feet, the props and the debug view all sample the same function.
 
-export interface Pillar { name: string; x: number; z: number; w: number; h: number; d: number; cap?: boolean; rot?: number }
+export interface Pillar { name: string; x: number; z: number; w: number; h: number; d: number; cap?: boolean; rot?: number; /** Plain wood instead of the stone tile. */ wood?: boolean }
 /** A painted, flat ruin standing on the ground (transparent PNG). `size` is its width in metres; `base` px sit below the ground line. */
 export interface Flat { name: string; file: string; x: number; z: number; size: number; px: [number, number]; base?: number; rot?: number }
 export interface Ridge { name: string; file: string; z: number; top: number; tileW: number; tiles: number; show: number; order: number }
 export interface Band { name: string; file: string; z: number; y: number; w: number; h: number; rep: number; opacity: number; speed: number; order: number; color?: string;
-  /** Fades as the camera reaches it (a bank the trail walks through). */ near?: boolean; /** Glows (embers). */ additive?: boolean; /** Not drawn in Lite. */ lite?: boolean }
+  /** Fades as the camera reaches it (a bank the trail walks through). */ near?: boolean; /** Glows (embers). */ additive?: boolean; /** Also scrolls downward at this speed, tiling in Y (falling petals). */ fall?: number; /** Tiles this many times in Y (with `fall`). */ repY?: number; /** Not drawn in Lite. */ lite?: boolean }
 
 export interface WorldConfig {
   id: string; version: number;
@@ -39,7 +39,13 @@ export interface WorldConfig {
   /** Flights of real steps ON the route (the athlete climbs them): each flight starts at z0 and has n steps towards −Z. `height()` must use the same numbers (see flightY). */
   flights?: { list: { z0: number; n: number }[]; run: number; rise: number; width: number };
   /** Plain stone blocks (lintels, roofs): centre x / z, bottom y above the ground there, size. */
-  blocks?: { x: number; z: number; y: number; w: number; h: number; d: number }[];
+  blocks?: { x: number; z: number; y: number; w: number; h: number; d: number; wood?: boolean; rot?: number }[];
+  /** Still water at height y (a generated tile, slowly drifting), with the low sun's glitter trail on it at x. */
+  water?: { y: number; colors: [string, string, string]; glitter?: { x: number; width: number; color: string } };
+  /** Blossom trees: a leaning trunk and a canopy of flat-shaded clumps. */
+  trees?: { x: number; z: number; h: number; spread: number; colors: string[]; seed: number }[];
+  /** The colour of plain wood (fence posts, decks, trunks). */
+  wood?: string;
   /** A flat, endless floor far below (a sea of clouds): its height and colour. */
   floor?: { y: number; color: string };
   /** Kept clear of grass and rocks around the route (m). Default: just the trail. */
