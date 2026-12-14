@@ -67,7 +67,7 @@ export interface WorldConfig {
   fog: { color: string; near: number; far: number };
   /** What the athlete does when it has stopped: stand (idle), or sets of push-ups. */
   rest: 'stand' | 'pushups';
-  /** How the athlete travels: walking (default), or tucked forward rolls (faster). */
+  /** How the athlete travels: walking with the scroll (default), or one forward roll: the first scroll sends it the whole route in one go, and it stays at the end. */
   travel?: 'walk' | 'roll';
   /** A carved relief of an athlete flexing, lit by the fires: where it stands and how tall it is (m). Generated art. */
   statue?: { x: number; z: number; h: number };

@@ -6,7 +6,7 @@ import { smooth, type WorldConfig } from './config';
 export const LEANBULK: WorldConfig = {
   id: 'leanbulk', version: 1, art: '/world-lab/grind/',
   // up the last steps of the cliff path, then across the terrace, between the racks, to the foot of the statue
-  route: [[0.6, 8], [0.2, 5], [-0.4, 1.5], [0, -2.5], [0.4, -6.5], [0.2, -10.5], [0, -13.6], [0, -15.6]], // short on purpose: a few rolls and he is there
+  route: [[0, 8], [0, 2], [0, -4], [0, -10], [0, -15.6]], // dead straight to the statue: one roll and he is there
   halfWidth: 0.95,
   anchors: [{ name: 'cliff path', at: 0 }, { name: 'the terrace', at: 0.2 }, { name: 'the racks', at: 0.6 }, { name: 'the statue', at: 1 }],
   height(x, z, d) {
@@ -49,7 +49,7 @@ export const LEANBULK: WorldConfig = {
     { x: -3.6, z: -11.6, len: 2.8, rot: 0, plates: 3, rack: true },
   ],
   braziers: [
-    { x: -2.6, z: 3.6, h: 1.5 }, { x: 2.9, z: -6.2, h: 1.5 }, { x: -3.4, z: -19.2, h: 1.7 }, // these three light the floor (the last one, the statue)
+    { x: -2.8, z: 3.6, h: 1.5 }, { x: 2.8, z: -6.2, h: 1.5 }, { x: -3.4, z: -19.2, h: 1.7 }, // these three light the floor (the last one, the statue)
     { x: 3.2, z: 3.9, h: 1.5 }, { x: -7.4, z: -3.2, h: 1.9 }, { x: 7.6, z: -3.6, h: 1.9 }, { x: 3.4, z: -19.2, h: 1.7 }, { x: -6.8, z: -13, h: 1.9 }, { x: 7.2, z: -13.6, h: 1.9 },
   ],
   floor: { y: -15, color: '#3a2c58' },
@@ -62,7 +62,7 @@ export const LEANBULK: WorldConfig = {
   wind: 0.6,
   fog: { color: '#1d1638', near: 22, far: 120 },
   rest: 'pushups', // it is a gym: he trains whenever he stops
-  travel: 'roll', // and he gets there in forward rolls
+  travel: 'roll', // and he gets there in one forward roll
   statue: { x: 0, z: -20.55, h: 6.6 },
   poster: '/quest/worlds/leanbulk.webp',
 };

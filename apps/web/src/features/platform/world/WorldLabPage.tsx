@@ -30,7 +30,7 @@ function WorldLab() {
   useEffect(() => { document.title = 'World lab · Stepzero'; }, []);
   // Native scroll only: the page scrolls as usual, the athlete is told where to go and walks there at its own pace.
   useEffect(() => {
-    const onScroll = () => { const el = climb.current; if (!el) return; const top = el.offsetTop - innerHeight * 0.55; setTarget(clamp01((scrollY - top + innerHeight * 0.55) / (el.offsetHeight + innerHeight * 0.3))); };
+    const onScroll = () => { const el = climb.current; if (!el) return; setTarget(clamp01(scrollY / Math.max(1, el.offsetTop + el.offsetHeight - innerHeight * 0.5))); }; // 0 at the top of the page, 1 when the quest board is in view
     onScroll(); addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onScroll);
     return () => { removeEventListener('scroll', onScroll); removeEventListener('resize', onScroll); };
   }, []);

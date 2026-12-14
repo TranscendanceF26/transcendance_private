@@ -367,7 +367,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     const amb = paused ? 0 : dt; // pause freezes the world's own motion; the athlete still answers the user
     S.t += amb;
     // --- athlete: walks to the target at its own speed (never bound to scroll pixels), settles on the route
-    const rolls = cfg.travel === 'roll', gap = S.sT - S.s, far = Math.abs(gap) > 7, vmax = far ? 9.5 : rolls ? 6.2 : 3.3;
+    const rolls = cfg.travel === 'roll', gap = S.sT - S.s, far = Math.abs(gap) > 7, vmax = rolls ? 8.5 : far ? 8.5 : 3.3;
     const want = Math.abs(gap) < 0.015 ? 0 : Math.sign(gap) * Math.min(vmax, Math.abs(gap) * 2.4 + 0.5);
     S.v += clamp(want - S.v, -14 * dt, 14 * dt);
     let step = S.v * dt; if (Math.abs(step) > Math.abs(gap)) { step = gap; S.v = 0; }
@@ -395,7 +395,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     } else if (moving) { if (facing === 'rear') show(CLIPS.rear, SPRITE.walk[stride]!); else if (facing === 'front') show(CLIPS.front, stride); else show(CLIPS.profile, stride, flip); }
     else if (now < S.cheerUntil) show(CLIPS.rear, SPRITE.cheer[Math.floor(now / 300) % 2]!);
     else if (facing === 'front' && S.idle < 2.5) show(CLIPS.planted, 0); // just walked back towards us: stands planted, facing us
-    else if (cfg.rest === 'pushups' && S.idle > pushWait && (S.idle - pushWait) % 11 < 7.2 && !paused) show(CLIPS.pushup, Math.floor((S.idle - pushWait) / 0.1125) % 8); // sets of 8 push-ups on the spot, then a breather
+    else if (cfg.rest === 'pushups' && S.idle > pushWait && (S.idle - pushWait) % 11 < 9.4 && !paused) show(CLIPS.pushup, Math.floor((S.idle - pushWait) / 0.1125) % 8); // sets of 8 push-ups on the spot, then a breather
     else if (cfg.rest === 'stand' && S.idle > 5 && (S.idle - 5) % 10 < 2.8 && S.s < LEN - 0.5) show(CLIPS.lookUp, 0); // every so often, looks up the trail
     else { facing = 'rear'; show(CLIPS.rear, SPRITE.idle[Math.floor(S.t / 0.17) % 8]!); }
     actorGroup.position.copy(P0);
@@ -494,7 +494,12 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   applyMode();
 
   return {
-    setTarget(p) { S.sT = clamp(p, 0, 1) * LEN; kick(); },
+    setTarget(p) {
+      // a rolling world is one move: the first scroll sends the athlete all the way, in one roll, and it stays there
+      if (cfg.travel === 'roll') { if (p > 0.03) S.sT = LEN; }
+      else S.sT = clamp(p, 0, 1) * LEN;
+      kick();
+    },
     setPaused(on) { paused = on; kick(); },
     setMode(m) { mode = m; applyMode(); },
     setDebug(on) {
