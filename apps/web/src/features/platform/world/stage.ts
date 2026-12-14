@@ -68,9 +68,11 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     return Math.sqrt(m);
   };
   const ground = (x: number, z: number) => cfg.height(x, z, distToRoute(x, z));
+  /** The height of the platform under this point of the route, if any (the jump starts `lead` before its front face). */
+  const onPlatform = (x: number, z: number) => { for (const p of cfg.platforms ?? []) if (Math.abs(x - p.x) < p.w / 2 && z < p.z + p.d / 2 + p.lead && z > p.z - p.d / 2) return p.h; return 0; };
   /** Position on the centreline at distance s, clamped to the authored length: never extrapolated, never looped. */
   const at = (s: number, out: THREE.Vector3, tangent?: THREE.Vector3) => {
-    const u = clamp(s / LEN, 0, 1); curve.getPointAt(u, out); out.y = ground(out.x, out.z);
+    const u = clamp(s / LEN, 0, 1); curve.getPointAt(u, out); out.y = ground(out.x, out.z) + onPlatform(out.x, out.z);
     if (tangent) { curve.getTangentAt(u, tangent); tangent.y = 0; tangent.normalize(); }
     return out;
   };
@@ -193,6 +195,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     const flag = new THREE.Mesh(keep(new THREE.BoxGeometry(1.1, 0.55, 0.06)), flat('#fff6cc', true)); flag.position.set(T.x + 0.6, T.top + 0.5 + T.cone + 1.3, T.z); ruins.add(flag);
     for (let y = 1.5; y < T.top - 0.8; y += 2.6) { const w = new THREE.Mesh(keep(new THREE.BoxGeometry(0.5, 0.9, 0.08)), flat('#fffbe0', true)); w.position.set(T.x, y, T.z + T.w / 2 + 0.03); ruins.add(w); } // lit windows
   }
+  for (const p of cfg.platforms ?? []) { const b = box(p.w, p.h + 1, p.d, stone); b.position.set(p.x, ground(p.x, p.z) + (p.h - 1) / 2, p.z); ruins.add(b); }
   if (cfg.stairs) { // steps climbing away from the end of the route
     const st = cfg.stairs, e = new THREE.Vector3(), t = new THREE.Vector3(); at(LEN, e, t);
     for (let i = 0; i < st.count; i++) {
@@ -200,7 +203,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
       b.position.set(e.x + t.x * d, e.y - 0.6 + (st.rise * (i + 1) + 0.6) / 2, e.z + t.z * d); b.rotation.y = Math.atan2(t.x, t.z); ruins.add(b);
     }
   }
-  if (cfg.pillars.length || cfg.stairs || cfg.flights || cfg.blocks || cfg.spires) add('stonework', ruins);
+  if (cfg.pillars.length || cfg.stairs || cfg.flights || cfg.blocks || cfg.spires || cfg.platforms) add('stonework', ruins);
 
   // ---------- painted ruins: flat cut-outs standing in the world (they hide and are hidden like anything else) ----------
   let gate: { x: number; z: number } | null = null; const flatLights: THREE.MeshBasicMaterial[] = [];
@@ -336,6 +339,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   const CLIPS = { rear: clip(SPRITE.src, SPRITE.frames, 16, 48), front: clip(`${ATH}athlete-walk-front.png`, 8), profile: clip(`${ATH}athlete-walk-profile-right.png`, 8),
     burpee: clip(`${ATH}athlete-burpee-profile-right.png`, 10), curl: clip(`${ATH}athlete-curl-front.png`, 8),
     lookUp: clip(`${ATH}athlete-idle-look-up.png`, 1), planted: clip(`${ATH}athlete-settle-planted.png`, 1), pushup: clip(`${ATH}athlete-pushup-profile-right.png`, 8, 23) };
+  const hop = { ready: false, on: false, t: 0, from: 0, y: 0 };
   const SPR = `${PACK}sprites/`;
   const run = cfg.run ? clip(`${SPR}run-rear.png`, 8) : null, roll = cfg.travel === 'roll' ? clip(`${SPR}roll-profile-right.png`, 8) : null, staff = cfg.staffs ? clip(`${SPR}walk-staffs-rear.png`, 8) : null, flex = cfg.flex ? clip(`${SPR}muscular-celebrate-front.png`, 8) : null;
   const diveClip = cfg.travel === 'dive' ? clip(`${SPR}jump-dive-profile-right.png`, 6) : null, swim = cfg.travel === 'dive' ? clip(`${SPR}swim-head.png`, 4, 16, 42) : null; // the swimmer's pivot is on the waterline
@@ -452,7 +456,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     S.idle = moving ? 0 : S.idle + dt;
     at(S.s, P0, T0);
     heading.lerp(T0, 1 - Math.exp(-dt * 3)).normalize();
-    S.grounded = Math.abs(P0.y - ground(P0.x, P0.z)) < 1e-6 && distToRoute(P0.x, P0.z) <= cfg.halfWidth;
+    S.grounded = Math.abs(P0.y - ground(P0.x, P0.z) - onPlatform(P0.x, P0.z)) < 1e-6 && distToRoute(P0.x, P0.z) <= cfg.halfWidth;
     const now = performance.now();
     // which side of the athlete the camera sees: walking away = back, towards us = front, across = profile
     if (moving) {
@@ -465,6 +469,11 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     const pushWait = rolls ? 0.15 : 1.2; // out of a roll, straight into the push-ups
     const stride = ((Math.floor(S.dist / 0.36) % 8) + 8) % 8; // a frame per 36 cm: feet step, they don't slide
     spin.position.y = 0; spin.rotation.z = 0; off.set(0, 0, 0);
+    // a sudden change of level (a platform's edge) is a jump, not a teleport: the feet take an arc from the old height to the new one
+    if (!hop.ready) { hop.ready = true; hop.y = P0.y; }
+    if (!hop.on && Math.abs(P0.y - hop.y) > 0.5) { hop.on = true; hop.t = 0; hop.from = hop.y; }
+    if (hop.on) { hop.t += dt; const k = Math.min(1, hop.t / 0.28); hop.y = hop.from + (P0.y - hop.from) * k + 4 * 0.5 * k * (1 - k); if (k >= 1) { hop.on = false; hop.y = P0.y; } } else hop.y = P0.y;
+    const hopOff = hop.y - P0.y;
     let diveDone = false;
     if (dives) {
       const W = cfg.water!, J = cfg.dive!;
@@ -514,7 +523,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     else if ((cfg.triumph && S.s >= LEN - 0.3) || cfg.party) { const hop = paused ? 0 : Math.abs(Math.sin(S.t * 5.2)); facing = 'rear'; show(CLIPS.rear, CHEER[hop > 0.35 ? 1 : 0]!); off.y = hop * 0.22; } // made it: hops with both arms up
     else { facing = 'rear'; show(CLIPS.rear, SPRITE.idle[Math.floor(S.t / 0.17) % 8]!); }
     for (const g of guests) { g.tex.offset.x = frameAt(g.ms, S.t + g.delay) / g.ms.length; g.m.rotation.y = Math.atan2(camera.position.x - g.m.position.x, camera.position.z - g.m.position.z); }
-    actorGroup.position.copy(P0).add(off);
+    off.y += hopOff; actorGroup.position.copy(P0).add(off);
     shadow.position.y = 0.03 - off.y; shadow.visible = !dives || D.phase === 'land'; // the shadow stays on the ground under a hop
 
     // --- camera: eased towards a pose derived from the athlete's world position
