@@ -24,11 +24,4 @@ export class ActivityController {
 
   @Get('me/sharing') getSharing(@CurrentUserParam() me: CurrentUser) { return this.activity.getSharing(me.id); }
   @Put('me/sharing') setSharing(@CurrentUserParam() me: CurrentUser, @Body() body: unknown) { return this.activity.setSharing(me.id, parseBody(sharingSchema, body).shareMisses); }
-
-  /** DEV_ACTIVITY=true only: publishes a few fake 'activity.created' events for you, like plan will. */
-  @Post('dev/activity') @HttpCode(204)
-  devActivity(@CurrentUserParam() me: CurrentUser): void {
-    if (process.env.DEV_ACTIVITY !== 'true') throw new NotFoundException();
-    for (const e of sampleEvents(me.id)) this.events.emit('activity.created', e);
-  }
 }
