@@ -3,8 +3,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { PrismaService } from '../../platform/prisma.service';
-import { activityEventSchema } from './activity.schemas';
-import { ACTIVITY_CREATED } from '@stepzero/contracts';
+import { ACTIVITY_CREATED, activityEventSchema } from '@stepzero/contracts';
 
 @Injectable()
 export class ActivityListener {

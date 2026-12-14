@@ -2,12 +2,12 @@
 import { Body, Controller, Delete, Get, HttpCode, NotFoundException, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { CurrentUser } from '@stepzero/contracts';
+import { sharingSchema } from '@stepzero/contracts';
 import { CurrentUserParam } from '../../auth/current-user.decorator';
 import { parseBody } from '../../auth/zod';
 import { ActivityService } from './activity.service';
 import { BoardService } from './board.service';
 import { sampleEvents } from './dev-activity.sample';
-import { sharingSchema } from '../groups/groups.schemas';
 
 @Controller()
 export class ActivityController {
