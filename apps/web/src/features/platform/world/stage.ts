@@ -74,8 +74,12 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   const basic = (map: THREE.Texture, o: Partial<THREE.MeshBasicMaterialParameters> = {}) => keep(new THREE.MeshBasicMaterial({ map, fog: false, ...o }));
   const plane = (w: number, h: number) => keep(new THREE.PlaneGeometry(w, h));
   const skyAt = 'file' in cfg.sky ? { w: cfg.sky.w, h: cfg.sky.h, x: cfg.sky.x, y: cfg.sky.y } : { w: 900, h: 300, x: 0, y: 40 };
-  const sky = new THREE.Mesh(plane(skyAt.w, skyAt.h), basic('file' in cfg.sky ? art(cfg.sky.file) : keep(gradientTexture(cfg.sky.gradient)), { depthWrite: false }));
-  sky.position.set(skyAt.x, skyAt.y, -300); sky.renderOrder = -20; add('sky', sky);
+  // The sky plate is mirrored once to the left, so the view never runs past its edge (its sun stays where the config puts it).
+  const skyTex = 'file' in cfg.sky ? art(cfg.sky.file) : keep(gradientTexture(cfg.sky.gradient));
+  if ('file' in cfg.sky) { skyTex.wrapS = THREE.MirroredRepeatWrapping; skyTex.repeat.x = 2; skyTex.offset.x = 1; }
+  const skyWide = 'file' in cfg.sky ? 2 : 1, skyShift = 'file' in cfg.sky ? -skyAt.w / 2 : 0;
+  const sky = new THREE.Mesh(plane(skyAt.w * skyWide, skyAt.h), basic(skyTex, { depthWrite: false }));
+  sky.position.set(skyAt.x + skyShift, skyAt.y, -300); sky.renderOrder = -20; add('sky', sky);
   for (const r of cfg.ridges) { // a strip that tiles in X; `show` keeps only its top part
     const t = art(r.file, 'x'); t.repeat.set(r.tiles, r.show); t.offset.y = 1 - r.show;
     const h = r.tileW / 4 * r.show, m = new THREE.Mesh(plane(r.tileW * r.tiles, h), basic(t, { transparent: true, alphaTest: 0.5 })); m.position.set(0, r.top - h / 2, r.z); m.renderOrder = r.order; add(r.name, m);
@@ -89,13 +93,15 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     bands.push({ mesh, tex, speed: b.speed, base: b.opacity, z: b.z, y: b.y, near: b.near }); add(b.name, mesh);
   }
 
+  /** True under a flight of steps: there the terrain sinks, and the step blocks are the surface the feet stand on. */
+  const underSteps = (z: number, d: number) => !!cfg.flights && d < cfg.flights.width / 2 + 0.6 && cfg.flights.list.some((fl) => z <= fl.z0 + 0.5 && z >= fl.z0 - fl.n * cfg.flights!.run - 0.5);
   // ---------- terrain: one mesh, built from the same height function the feet use ----------
   {
     const X0 = -44, X1 = 44, Z0 = 28, Z1 = -76, nx = 88, nz = 104, pos: number[] = [], col: number[] = [], uv: number[] = [], idx: number[] = [], r = rng(5), T = cfg.terrain;
     const pathA = new THREE.Color(T.path[0]), pathB = new THREE.Color(T.path[1]), landA = new THREE.Color(T.land[0]), landB = new THREE.Color(T.land[1]), farC = new THREE.Color(T.far), c = new THREE.Color();
     for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
       const x = X0 + (X1 - X0) * i / nx, z = Z0 + (Z1 - Z0) * j / nz, d = distToRoute(x, z);
-      pos.push(x, cfg.height(x, z, d), z); uv.push(x / (64 / PX_PER_M), z / (64 / PX_PER_M)); // the ground tile at the athlete's pixel scale
+      pos.push(x, cfg.height(x, z, d) - (underSteps(z, d) ? 0.7 : 0), z); uv.push(x / (64 / PX_PER_M), z / (64 / PX_PER_M)); // the ground tile at the athlete's pixel scale
       const k = r();
       if (d < cfg.halfWidth * 0.8) c.copy(k < 0.5 ? pathA : pathB); else if (d < cfg.halfWidth * 1.5) c.copy(k < 0.5 ? pathB : landB); else c.copy(k < 0.55 ? landA : landB);
       if (z < T.farFrom) c.lerp(farC, clamp((T.farFrom - z) / 8, 0, 1));
@@ -109,6 +115,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     add('terrain', new THREE.Mesh(g, keep(new THREE.MeshLambertMaterial({ vertexColors: true, map, flatShading: true, ...(T.glow ? { emissive: '#ffffff', emissiveMap: map, emissiveIntensity: T.glow } : {}) }))));
   }
 
+  if (cfg.floor) { const m = new THREE.Mesh(plane(900, 900), keep(new THREE.MeshBasicMaterial({ color: cfg.floor.color, fog: true }))); m.rotation.x = -Math.PI / 2; m.position.set(0, cfg.floor.y, -200); add('floor', m); }
   // ---------- lava: a flat glowing surface under the rock, its texture scrolling ----------
   const lavaTex = cfg.lava ? art(cfg.lava.map, 'xy') : null;
   if (cfg.lava && lavaTex) {
@@ -136,6 +143,14 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     if (q.cap) { const m = new THREE.Mesh(keep(new THREE.BoxGeometry(q.w * 0.9, 0.22, q.d * 0.9)), capMat); m.position.y = y + 0.08; g.add(m); const m2 = new THREE.Mesh(keep(new THREE.BoxGeometry(q.w * 0.45, 0.3, q.d * 0.5)), capMat); m2.position.set(q.w * 0.2, y + 0.2, -q.d * 0.1); g.add(m2); }
     ruins.add(g);
   }
+  if (cfg.flights) { // real steps on the route: one block per step, its top exactly where height() puts the feet
+    const F = cfg.flights;
+    for (const fl of F.list) for (let i = 0; i < fl.n; i++) {
+      const zc = fl.z0 - (i + 0.5) * F.run; let best = pts[0]!; for (const q of pts) if (Math.abs(q.z - zc) < Math.abs(best.z - zc)) best = q; // the route's x at this step
+      const top = cfg.height(best.x, zc, 0), h = F.rise + 1.6, b = box(F.width, h, F.run, stone); b.position.set(best.x, top - h / 2, zc); ruins.add(b);
+    }
+  }
+  for (const k of cfg.blocks ?? []) { const b = box(k.w, k.h, k.d, stone); b.position.set(k.x, ground(k.x, k.z) + k.y + k.h / 2, k.z); ruins.add(b); }
   if (cfg.stairs) { // steps climbing away from the end of the route
     const st = cfg.stairs, e = new THREE.Vector3(), t = new THREE.Vector3(); at(LEN, e, t);
     for (let i = 0; i < st.count; i++) {
@@ -143,7 +158,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
       b.position.set(e.x + t.x * d, e.y - 0.6 + (st.rise * (i + 1) + 0.6) / 2, e.z + t.z * d); b.rotation.y = Math.atan2(t.x, t.z); ruins.add(b);
     }
   }
-  if (cfg.pillars.length || cfg.stairs) add('stonework', ruins);
+  if (cfg.pillars.length || cfg.stairs || cfg.flights || cfg.blocks) add('stonework', ruins);
 
   // ---------- painted ruins: flat cut-outs standing in the world (they hide and are hidden like anything else) ----------
   let gate: { x: number; z: number } | null = null;
@@ -172,7 +187,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   const props = new THREE.Group(), P = rng(17);
   const rockMat = keep(new THREE.MeshLambertMaterial({ color: cfg.rocks.color, flatShading: true })), rockGeo = keep(new THREE.IcosahedronGeometry(1, 0));
   for (let i = 0; i < cfg.rocks.count; i++) {
-    const x = (P() - 0.5) * 36, z = 14 - P() * 32, d = distToRoute(x, z); if (d < 1.7 || (cfg.lava && ground(x, z) < cfg.lava.y + 0.2)) continue;
+    const x = (P() - 0.5) * 36, z = 14 - P() * 32, d = distToRoute(x, z); if (d < Math.max(1.7, cfg.clear ?? 0) || (cfg.lava && ground(x, z) < cfg.lava.y + 0.2)) continue;
     const m = new THREE.Mesh(rockGeo, rockMat), s = 0.25 + P() * 0.6; m.scale.set(s * (0.8 + P() * 0.6), s * 0.7, s); m.position.set(x, ground(x, z) + s * 0.2, z); m.rotation.set(P() * 3, P() * 3, P() * 3); props.add(m);
   }
   add('rocks', props);
@@ -203,7 +218,8 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     let n = 0;
     for (let tries = 0; n < count && tries < count * 20; tries++) {
       const x = (r() - 0.5) * 30, z = 16 - r() * 35, d = distToRoute(x, z);
-      if (d < cfg.halfWidth + (nearRoute ? 0.7 : 0.2) || (nearRoute && d > 3.6)) continue;
+      const clear = Math.max(cfg.halfWidth + (nearRoute ? 0.7 : 0.2), cfg.clear ?? 0);
+      if (d < clear || (nearRoute && d > clear + 2.9)) continue;
       const k = 0.7 + r() * 0.7; p.set(x, ground(x, z) - 0.03, z); q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, (r() - 0.5) * 0.6); s.set(k, k, k);
       im.setMatrixAt(n++, m.compose(p, q, s));
     }
@@ -259,7 +275,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   const S = { t: 0, s: 0, sT: 0, v: 0, dist: 0, idle: 0, lit: 0, litLevel: 0, flare: 0, cheerUntil: 0, wind: 1, last: 0, frameMs: [] as number[], w: 0, h: 0, portrait: false, grounded: true, settled: false };
   const P0 = new THREE.Vector3(), T0 = new THREE.Vector3(0, 0, -1), heading = new THREE.Vector3(0, 0, -1), camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), wantPos = new THREE.Vector3(), wantLook = new THREE.Vector3(), tmp = new THREE.Vector3();
   const warm = new THREE.Color('#ffd6a0'), base = new THREE.Color(L.athlete), moveDir = new THREE.Vector3(0, 0, -1), groundGlow = new THREE.Color(L.ground);
-  let facing: 'rear' | 'front' | 'profile' = 'rear', flip = false, camReady = false;
+  let facing: 'rear' | 'front' | 'profile' = 'rear', flip = false, camReady = false, skyY0 = 0;
 
   const camRail = new THREE.Vector3(), camTan = new THREE.Vector3(), start = new THREE.Vector3(), startTan = new THREE.Vector3();
   at(0, start, startTan);
@@ -268,7 +284,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   /** The camera rides the trail behind the athlete (so it goes through the gate too and never ends up inside a ruin). */
   function desiredCamera(idleAmt: number) {
     const arrive = sstep(0.86, 1, S.s / LEN);
-    const back = S.portrait ? 11.5 - arrive * 3 : 9.6, up = S.portrait ? 4.6 : 3.7, side = S.portrait ? 0.25 : 0.55;
+    const back = S.portrait ? 11.5 - arrive * 3 : 9.6, up = (S.portrait ? 4.6 : 3.7) * (cfg.camera ? cfg.camera.up / 3.7 : 1), side = S.portrait ? 0.25 : 0.55;
     const sc = S.s - back;
     if (sc >= 0) at(sc, camRail, camTan); else { camRail.copy(start).addScaledVector(startTan, sc); camTan.copy(startTan); } // before the trailhead: straight back
     const rx = -camTan.z, rz = camTan.x; // right of the trail
@@ -277,7 +293,8 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     const duck = 1 - sstep(2.5, 6.5, Math.abs(sc - gateS));
     wantPos.y = Math.max(P0.y + up + lift - duck * (up - 1.9), ground(wantPos.x, wantPos.z) + 1.5);
     // on arrival the quest board covers the lower screen: aim lower, so the athlete and the cairn sit above it
-    wantLook.set(P0.x + heading.x * 5, P0.y + 1.5 - arrive * (S.portrait ? 3.8 : 2.4), P0.z + heading.z * 5);
+    const aim = cfg.camera?.aim ?? 1.5;
+    wantLook.set(P0.x + heading.x * 5, P0.y + aim - arrive * (aim + (S.portrait ? 2.3 : 0.9)), P0.z + heading.z * 5);
     if (S.portrait) wantLook.x += (cfg.cairn.x - P0.x) * 0.45 * arrive; // the narrow frame turns a little towards the cairn
   }
 
@@ -318,7 +335,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     // --- camera: eased towards a pose derived from the athlete's world position
     const idleAmt = clamp((S.idle - 3) / 3, 0, 1);
     desiredCamera(idleAmt);
-    if (!camReady) { camPos.copy(wantPos); camLook.copy(wantLook); camReady = true; }
+    if (!camReady) { camPos.copy(wantPos); camLook.copy(wantLook); camReady = true; skyY0 = wantPos.y; } // the sky's height is authored for the opening shot
     const k = 1 - Math.exp(-dt * 2.4); camPos.lerp(wantPos, k); camLook.lerp(wantLook, k);
     camPos.y = Math.max(camPos.y, ground(camPos.x, camPos.z) + 1.1);
     camera.position.copy(camPos); camera.lookAt(camLook);
@@ -336,7 +353,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
       }
     }
     if (cfg.lava && lavaTex) { lavaTex.offset.x += cfg.lava.speed[0] * amb; lavaTex.offset.y += cfg.lava.speed[1] * amb; hemi.groundColor.copy(groundGlow).multiplyScalar(0.88 + 0.12 * Math.sin(S.t * 1.7) * Math.sin(S.t * 0.9)); } // the lava breathes
-    sky.position.x = camera.position.x + skyAt.x; // the sky is infinitely far: it follows translation, the ridges do not
+    sky.position.set(camera.position.x + skyAt.x + skyShift, skyAt.y + camera.position.y - skyY0, -300); // the sky is infinitely far: it follows the camera, the ridges do not
     if (cfg.banner) {
       const a = bannerGeo.getAttribute('position') as THREE.BufferAttribute;
       for (let i = 0; i < a.count; i++) { const x = bannerRest[i * 3]!, y = bannerRest[i * 3 + 1]!, hang = (1 - y) / 2; a.setXYZ(i, x + Math.sin(S.t * 1.3 + y * 2) * 0.05 * hang * S.wind, y, Math.sin(S.t * 2.3 + y * 3.1 + x * 2) * 0.2 * hang * S.wind + hang * hang * 0.25 * S.wind); }
