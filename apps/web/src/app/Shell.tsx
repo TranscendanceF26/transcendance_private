@@ -2,9 +2,8 @@
 import { Link, NavLink, Outlet } from 'react-router';
 import { OfflineBanner, useOnline } from '../pwa/OfflineBanner';
 import { routes } from './routes';
-import { useCurrentUser } from './session';
-import { NotificationBell } from '../features/social/notifications/NotificationBell';
 import { isSignedOut, useCurrentUser } from './session';
+import { NotificationBell } from '../features/social/notifications/NotificationBell';
 
 const tabs = routes.filter((r) => r.tab).sort((a, b) => a.tab!.order - b.tab!.order);
 
