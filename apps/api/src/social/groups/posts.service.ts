@@ -1,12 +1,13 @@
 // Owned by crew. Posts (a message to a group), the group feed, likes and comments.
 // Every call first checks that the caller is a member of the post's group: no member, no access.
-import { BadRequestException, HttpException, HttpStatus, Injectable, Optional, NotFoundException } from '@nestjs/common';
+import { BadRequestException, HttpException, HttpStatus, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { LoginLimiter } from '../../auth/login-limiter';
 import { PrismaService } from '../../platform/prisma.service';
 import type { PostFields } from './groups.schemas';
 import { GroupsService } from './groups.service';
 import { PostPhotoStore, processPostPhoto } from './post-photo.store';
-import { EventEmitter2 } from '@nestjs/event-emitter';
+import { CREW_EVENTS } from '../notifications/notification.events';
 
 export interface AuthorView { id: string; displayName: string; avatarUrl: string | null }
 export interface FeedPost {
@@ -23,9 +24,11 @@ const authorSelect = { id: true, displayName: true, avatarUrl: true } as const;
 @Injectable()
 export class PostsService {
   private readonly postLimiter = new LoginLimiter(20, 60 * 60_000); // 20 posts an hour per user (it counts calls here)
-  @Optional() private readonly events?: EventEmitter2
 
-  constructor(private readonly prisma: PrismaService, private readonly groups: GroupsService, private readonly photos: PostPhotoStore) {}
+  constructor(
+    private readonly prisma: PrismaService, private readonly groups: GroupsService, private readonly photos: PostPhotoStore,
+    @Optional() private readonly events?: EventEmitter2,
+  ) {}
 
   /** The post and the caller's role, or "not found" when the post does not exist or the caller is not in its group. */
   private async access(me: string, postId: string) {
@@ -48,6 +51,7 @@ export class PostsService {
     if (processed) {
       try { await this.photos.save(post.id, processed); } catch (e) { await this.prisma.post.delete({ where: { id: post.id } }); throw e; }
     }
+    this.events?.emit(CREW_EVENTS.POST_CREATED, { postId: post.id, groupId, authorId: me, hasPhoto: !!processed });
     return { id: post.id };
   }
 
@@ -103,7 +107,8 @@ export class PostsService {
   /** Idempotent: liking twice, or two clicks at once, is still one like (primary key postId+userId). */
   async like(me: string, postId: string): Promise<void> {
     await this.access(me, postId);
-    await this.prisma.postLike.createMany({ data: [{ postId, userId: me }], skipDuplicates: true });
+    const r = await this.prisma.postLike.createMany({ data: [{ postId, userId: me }], skipDuplicates: true });
+    if (r.count === 1) this.events?.emit(CREW_EVENTS.LIKE_CREATED, { postId, userId: me }); // only the first like notifies
   }
   async unlike(me: string, postId: string): Promise<void> {
     await this.access(me, postId);
@@ -120,6 +125,7 @@ export class PostsService {
   async comment(me: string, postId: string, text: string): Promise<{ id: string }> {
     await this.access(me, postId);
     const c = await this.prisma.postComment.create({ data: { postId, authorId: me, body: text } });
+    this.events?.emit(CREW_EVENTS.COMMENT_CREATED, { postId, commentId: c.id, authorId: me });
     return { id: c.id };
   }
 
