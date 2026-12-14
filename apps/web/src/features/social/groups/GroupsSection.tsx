@@ -1,6 +1,7 @@
 // Owned by crew. "My friends": group tabs, then the selected group's composer and feed (left) with the Today board,
 // the week ranking, privacy and `sidebar` (friends and requests) on the right.
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { useLocation } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '../../../ui/Button';
 import { useCurrentUser } from '../../../app/session';
@@ -11,6 +12,7 @@ import { GroupInfoDialog } from './GroupInfoDialog';
 import { listGroups } from './groups-api';
 import type { FeedFilter } from './groups-logic';
 import { NewGroupDialog } from './NewGroupDialog';
+import { NotificationPrefsBox } from '../notifications/NotificationPrefsBox';
 import { SharingBox } from '../activities/SharingBox';
 import { TodayBoard } from '../activities/TodayBoard';
 import { WeekRanking } from '../activities/WeekRanking';
@@ -31,6 +33,9 @@ export function GroupsSection({ sidebar }: { sidebar: ReactNode }) {
   const list = groups.data ?? [];
   const current = list.find((g) => g.id === chosen) ?? list[0];
   const select = (id: string) => { setChosen(id); write(id); setAuthor(null); setFilter('all'); };
+  // a tap on a notification arrives with the group to open
+  const asked = (useLocation().state as { groupId?: string } | null)?.groupId;
+  useEffect(() => { if (asked) select(asked); }, [asked]); // eslint-disable-line react-hooks/exhaustive-deps
   const authorName = useBoard(current?.id).data?.members.find((m) => m.id === author)?.displayName ?? '';
 
   return (
@@ -47,16 +52,12 @@ export function GroupsSection({ sidebar }: { sidebar: ReactNode }) {
           {groups.isPending && <p className="text-ink/60">Loading…</p>}
           {groups.isError && <div><p role="alert" className="text-red-400">Could not load your groups.</p><Button className="mt-2" onClick={() => void groups.refetch()}>Try again</Button></div>}
           {groups.data && list.length === 0 && (
-            <section className="q-board"><span className="q-kicker">No group yet</span><h2>Light the fire</h2><p>Create a group with your friends to share posts and follow each other&apos;s week.</p></section>
+            <p className="border border-line bg-surface p-5 text-ink/60">No group yet. Create one with your friends to share posts and follow each other&apos;s week.</p>
           )}
           {current && me && (
             <>
-              <section className="q-board" aria-labelledby="gr-name">
-                <span className="q-kicker">Group · {current.memberCount} {current.memberCount === 1 ? 'member' : 'members'}</span>
-                <h2 id="gr-name">{current.name}</h2>
-                <Button className="mb-4 min-h-10 px-3 text-xs" onClick={() => setInfo(true)}>Members and settings</Button>
-                <Composer groupId={current.id} />
-              </section>
+              <div className="mb-3 flex justify-end"><Button className="min-h-10 px-3 text-xs" onClick={() => setInfo(true)}>Members and settings</Button></div>
+              <Composer groupId={current.id} />
               <GroupFeed
                 groupId={current.id} groupName={current.name} meId={me.id} canModerate={current.role === 'OWNER'}
                 filter={filter} onFilter={setFilter} author={author} authorName={authorName} onAuthor={setAuthor}
@@ -73,6 +74,7 @@ export function GroupsSection({ sidebar }: { sidebar: ReactNode }) {
               <WeekRanking groupId={current.id} />
             </>
           )}
+          <NotificationPrefsBox />
           <SharingBox />
           {sidebar}
         </div>
