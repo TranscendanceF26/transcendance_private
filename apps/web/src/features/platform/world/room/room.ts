@@ -9,8 +9,8 @@ export interface RoomConfig {
   picture: string; size: [number, number];
   /** The size of one "art pixel" of the picture, in picture px: effects are drawn in cells of this size. */
   px: number;
-  /** Fire seen through a stove door: a rect [x, y, w, h]. `power` scales its heat. */
-  fires: { rect: [number, number, number, number]; power: number }[];
+  /** Fire seen through a stove door: a mask picture of the glass (white = glass, soft edges) placed at `at`. The fire is drawn only there. `power` scales its heat. */
+  fires: { mask: string; at: [number, number]; power: number }[];
   /** Warm light the fire throws on what is in front of it: [x, y, radius]. */
   fireGlow: [number, number, number][];
   /** Steam: rises from the segment x0 → x1 at height y, up to `rise` px. */
@@ -41,19 +41,24 @@ const load = (src: string) => new Promise<HTMLImageElement>((ok, no) => { const 
 /** Small deterministic random: the room looks the same on every load. */
 function rng(seed: number) { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 // fire palette, cold → hot (the painting's own stove colours)
-const HEAT = ['rgba(120,20,8,0)', 'rgba(170,40,10,.35)', 'rgba(222,78,14,.6)', 'rgba(250,126,20,.78)', 'rgba(255,178,44,.9)', 'rgba(255,226,120,.95)', 'rgba(255,246,206,1)'];
+const HEAT = ['rgba(120,20,8,0)', 'rgba(150,34,8,.16)', 'rgba(206,66,12,.3)', 'rgba(240,112,18,.44)', 'rgba(255,160,36,.56)', 'rgba(255,208,96,.66)', 'rgba(255,238,180,.74)'];
 
 /** Loads the room's art, then draws it on `canvas` until destroy(). Rejects if a file is missing (the page keeps its picture). */
 export async function createRoom(canvas: HTMLCanvasElement, cfg: RoomConfig, first: RoomState): Promise<Room> {
   const [W, H] = cfg.size, P = cfg.px, A = cfg.athlete;
-  const [pic, mask, sheet] = await Promise.all([load(cfg.picture), load(cfg.glass.mask), load(A.file)]);
+  const [pic, mask, sheet, ...doors] = await Promise.all([load(cfg.picture), load(cfg.glass.mask), load(A.file), ...cfg.fires.map((f) => load(f.mask))]);
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d')!;
   const R = rng(20261214);
   const layer = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')!] as const; };
 
   // --- fire: one heat grid per stove door, cooled as it rises (the classic cellular fire), drawn in art-pixel cells
-  const fires = cfg.fires.map((f) => { const cols = Math.max(2, Math.round(f.rect[2] / P)), rows = Math.max(3, Math.round(f.rect[3] / P)); return { f, cols, rows, heat: new Float32Array(cols * rows) }; });
+  // each door has a tiny heat canvas (one canvas pixel per cell: no seams) and a layer its glass mask cuts
+  const fires = cfg.fires.map((f, i) => {
+    const door = doors[i]!, cols = Math.max(2, Math.round(door.width / P)), rows = Math.max(3, Math.round(door.height / P));
+    const [grid, gctx] = layer(cols, rows), [pane, pctx] = layer(door.width, door.height);
+    return { f, door, cols, rows, heat: new Float32Array(cols * rows), grid, gctx, pane, pctx };
+  });
   // --- steam: soft pixel puffs that rise, widen and thin out
   const puffs = Array.from({ length: cfg.steam.count }, () => ({ x: 0, y: 0, age: R() * 4, life: 3 + R() * 2.5, drift: (R() - 0.5) * 10, size: 2 + Math.floor(R() * 3), born: false }));
   // --- snow behind the glass: drawn on its own layer, then cut by the glass mask
@@ -75,16 +80,20 @@ export async function createRoom(canvas: HTMLCanvasElement, cfg: RoomConfig, fir
       for (let x = 0; x < cols; x++) { const edge = 1 - Math.abs((x + 0.5) / cols - 0.5) * 1.1; heat[(rows - 1) * cols + x] = clamp((0.55 + R() * 0.45) * edge * F.f.power * heatAmt, 0, 1) * top; } // the bed of embers
       for (let y = 0; y < rows - 1; y++) for (let x = 0; x < cols; x++) {
         const from = (y + 1) * cols + clamp(x + Math.round((R() - 0.5) * 1.4), 0, cols - 1); // rises, with a little sideways lick
-        heat[y * cols + x] = Math.max(0, heat[from]! - R() * (top / rows) * 1.9);
+        heat[y * cols + x] = Math.max(0, heat[from]! - R() * (top / rows) * 2.3);
       }
     }
   }
   function drawFire() {
-    ctx.globalCompositeOperation = 'lighter';
     for (const F of fires) {
-      const [x0, y0, w, h] = F.f.rect, cw = w / F.cols, ch = h / F.rows;
-      for (let y = 0; y < F.rows; y++) for (let x = 0; x < F.cols; x++) { const v = Math.round(F.heat[y * F.cols + x]!); if (v > 0) { ctx.fillStyle = HEAT[v]!; ctx.fillRect(Math.round(x0 + x * cw), Math.round(y0 + y * ch), Math.ceil(cw), Math.ceil(ch)); } }
+      F.gctx.clearRect(0, 0, F.cols, F.rows);
+      for (let y = 0; y < F.rows; y++) for (let x = 0; x < F.cols; x++) { const v = Math.round(F.heat[y * F.cols + x]!); if (v > 0) { F.gctx.fillStyle = HEAT[v]!; F.gctx.fillRect(x, y, 1, 1); } }
+      F.pctx.globalCompositeOperation = 'source-over'; F.pctx.clearRect(0, 0, F.pane.width, F.pane.height); F.pctx.imageSmoothingEnabled = false;
+      F.pctx.drawImage(F.grid, 0, 0, F.pane.width, F.pane.height);
+      F.pctx.globalCompositeOperation = 'destination-in'; F.pctx.drawImage(F.door, 0, 0); // only behind the glass: its exact shape, soft at the frame
+      ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(F.pane, F.f.at[0], F.f.at[1]); // added to the painted fire, never replacing it
     }
+    ctx.globalCompositeOperation = 'lighter';
     // the light it throws: breathes with the flames, stepped so it stays pixel art
     const flick = 0.8 + 0.2 * Math.sin(t * 9.7) * Math.sin(t * 6.1) + 0.06 * Math.sin(t * 23);
     for (const [gx, gy, r] of cfg.fireGlow) {

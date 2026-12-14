@@ -5,8 +5,8 @@ import type { RoomConfig } from './room';
 export const KITCHEN: RoomConfig = {
   id: 'kitchen', picture: '/quest/rooms/room-kitchen.webp', size: [1440, 810], px: 3,
   fires: [
-    { rect: [757, 478, 40, 80], power: 1 }, // the stove's big door
-    { rect: [701, 455, 15, 30], power: 0.7 }, // the small door on its left
+    { mask: '/world-lab/kitchen/stove-fire-mask.png', at: [752, 474], power: 1 }, // the stove's big door: two slanted panes
+    { mask: '/world-lab/kitchen/stove-fire-small-mask.png', at: [699, 454], power: 0.75 }, // the small door on its left
   ],
   fireGlow: [[776, 530, 150], [730, 690, 170], [708, 470, 60]], // the door, the floor in front of it, the small door
   steam: { x0: 868, x1: 962, y: 326, rise: 150, count: 16 },
