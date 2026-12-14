@@ -340,6 +340,18 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   const P0 = new THREE.Vector3(), T0 = new THREE.Vector3(0, 0, -1), heading = new THREE.Vector3(0, 0, -1), camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), wantPos = new THREE.Vector3(), wantLook = new THREE.Vector3(), tmp = new THREE.Vector3();
   const warm = new THREE.Color('#ffd6a0'), base = new THREE.Color(L.athlete), moveDir = new THREE.Vector3(0, 0, -1), groundGlow = new THREE.Color(L.ground);
   let facing: 'rear' | 'front' | 'profile' = 'rear', flip = false, camReady = false, skyY0 = 0;
+  // the dive (travel 'dive'): on land, then in the air off the end of the route, then in the water for good
+  const dives = cfg.travel === 'dive' && !!cfg.water && !!cfg.dive, D = { phase: 'land' as 'land' | 'air' | 'water', t: 0, splash: -1 }, off = new THREE.Vector3(), endDir = new THREE.Vector3();
+  const SINK = 1.2;
+  let pRaw = 0; // where the page's scroll is, even when the athlete no longer follows it // how far below the surface the feet hang: only the head stays out
+  // the splash: drops thrown up from the water, and rings that spread on it
+  const DROPS = 26, dropGeo = keep(new THREE.BufferGeometry()), dropPos = new Float32Array(DROPS * 3), dropVel = new Float32Array(DROPS * 3);
+  dropGeo.setAttribute('position', new THREE.BufferAttribute(dropPos, 3));
+  const drops = new THREE.Points(dropGeo, keep(new THREE.PointsMaterial({ color: '#eaf6ff', size: 2, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, fog: false }))); drops.frustumCulled = false; drops.renderOrder = 8;
+  const ringMat = [0, 1].map(() => keep(new THREE.MeshBasicMaterial({ color: '#dcecff', transparent: true, opacity: 0, depthWrite: false, fog: false })));
+  const rings = ringMat.map((m) => { const r = new THREE.Mesh(keep(new THREE.RingGeometry(0.42, 0.5, 14)), m); r.rotation.x = -Math.PI / 2; r.renderOrder = 3; return r; });
+  if (dives) { scene.add(drops, ...rings); }
+  const dropRnd = rng(99);
 
   const camRail = new THREE.Vector3(), camTan = new THREE.Vector3(), start = new THREE.Vector3(), startTan = new THREE.Vector3();
   at(0, start, startTan);
@@ -348,7 +360,8 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   /** The camera rides the trail behind the athlete (so it goes through the gate too and never ends up inside a ruin). */
   function desiredCamera(idleAmt: number) {
     const arrive = sstep(0.86, 1, S.s / LEN);
-    const back = S.portrait ? 11.5 - arrive * 3 : 9.6, up = (S.portrait ? 4.6 : 3.7) * (cfg.camera ? cfg.camera.up / 3.7 : 1), side = S.portrait ? 0.25 : 0.55;
+    const swim = dives && D.phase !== 'land' ? 1 : 0; // in the water: the camera comes forward over the deck and rises, so the deck does not hide the swimmer
+    const back = (1 - swim * 0.52) * (S.portrait ? 11.5 - arrive * 3 : 9.6), up = swim * 1.3 + (S.portrait ? 4.6 : 3.7) * (cfg.camera ? cfg.camera.up / 3.7 : 1), side = S.portrait ? 0.25 : 0.55;
     const sc = S.s - back;
     if (sc >= 0) at(sc, camRail, camTan); else { camRail.copy(start).addScaledVector(startTan, sc); camTan.copy(startTan); } // before the trailhead: straight back
     const rx = -camTan.z, rz = camTan.x; // right of the trail
@@ -360,6 +373,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     const aim = cfg.camera?.aim ?? 1.5;
     const low = cfg.rest === 'pushups' ? 1.5 : 0; // push-ups are low: aim lower still, so they stay above the quest board
     wantLook.set(P0.x + heading.x * 5, P0.y + aim - arrive * (aim + low + (S.portrait ? 2.3 : 0.9)), P0.z + heading.z * 5);
+    if (dives && D.phase !== 'land') { const board = sstep(0.35, 0.9, pRaw); wantLook.set(P0.x + off.x, P0.y + off.y + SINK + 0.9 - board * (S.portrait ? 3.8 : 2.8), P0.z + off.z); } // with the page scrolled back up there is no board to clear: look out over the lake // follow the jump, then keep the swimmer's head above the quest board
     if (S.portrait) wantLook.x += (cfg.cairn.x - P0.x) * 0.45 * arrive; // the narrow frame turns a little towards the cairn
   }
 
@@ -367,7 +381,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     const amb = paused ? 0 : dt; // pause freezes the world's own motion; the athlete still answers the user
     S.t += amb;
     // --- athlete: walks to the target at its own speed (never bound to scroll pixels), settles on the route
-    const rolls = cfg.travel === 'roll', gap = S.sT - S.s, far = Math.abs(gap) > 7, vmax = rolls ? 8.5 : far ? 8.5 : 3.3;
+    const rolls = cfg.travel === 'roll', gap = S.sT - S.s, far = Math.abs(gap) > 7, vmax = rolls ? 8.5 : dives ? 9 : far ? 8.5 : 3.3;
     const want = Math.abs(gap) < 0.015 ? 0 : Math.sign(gap) * Math.min(vmax, Math.abs(gap) * 2.4 + 0.5);
     S.v += clamp(want - S.v, -14 * dt, 14 * dt);
     let step = S.v * dt; if (Math.abs(step) > Math.abs(gap)) { step = gap; S.v = 0; }
@@ -389,7 +403,38 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     }
     const pushWait = rolls ? 0.15 : 1.2; // out of a roll, straight into the push-ups
     const stride = ((Math.floor(S.dist / 0.36) % 8) + 8) % 8; // a frame per 36 cm: feet step, they don't slide
-    spin.position.y = 0; spin.rotation.z = 0;
+    spin.position.y = 0; spin.rotation.z = 0; off.set(0, 0, 0);
+    let diveDone = false;
+    if (dives) {
+      const W = cfg.water!, J = cfg.dive!;
+      if (D.phase === 'land' && S.sT >= LEN - 0.01 && S.s >= LEN - 0.01) { D.phase = 'air'; D.t = 0; endDir.copy(T0); } // the end of the deck: jump
+      if (D.phase === 'air') {
+        D.t += dt; const k = Math.min(1, D.t / 0.8), drop = W.y - SINK - P0.y;
+        off.set(endDir.x * J.distance * k, 4 * J.height * k * (1 - k) + drop * k * k, endDir.z * J.distance * k);
+        show(CLIPS.rear, SPRITE.cheer[0]!); diveDone = true; // arms up, all the way down
+        if (k >= 1) { // the splash
+          D.phase = 'water'; D.t = 0; D.splash = S.t;
+          for (let i = 0; i < DROPS; i++) { const a = dropRnd() * 6.28, sp = 0.6 + dropRnd() * 2.2; dropPos.set([P0.x + off.x, W.y + 0.05, P0.z + off.z], i * 3); dropVel.set([Math.cos(a) * sp, 2.6 + dropRnd() * 3.4, Math.sin(a) * sp], i * 3); }
+        }
+      } else if (D.phase === 'water') {
+        D.t += dt; const bob = paused ? 0 : Math.sin(S.t * 1.7) * 0.05 + Math.sin(S.t * 0.6) * 0.03, dunk = Math.max(0, 1 - D.t / 0.9); // goes under on impact, comes back up
+        off.set(endDir.x * J.distance, W.y - SINK - P0.y + bob - dunk * dunk * 0.7, endDir.z * J.distance);
+        // chill: floats facing the shore he came from, and looks around now and then
+        const look = D.t > 4 && (D.t - 4) % 9 < 3; if (look) show(CLIPS.lookUp, 0, (D.t - 4) % 18 < 9); else show(CLIPS.planted, 0);
+        diveDone = true;
+      } else if (!moving && now >= S.cheerUntil) { // on land and not running: happy, hopping with both arms up
+        const hop = paused ? 0 : Math.abs(Math.sin(S.t * 5.2)); show(CLIPS.rear, SPRITE.cheer[hop > 0.35 ? 1 : 0]!); off.y = hop * 0.22; diveDone = true;
+      }
+      // drops fall back, rings spread and fade
+      const age = D.splash < 0 ? 9 : S.t - D.splash, dm = drops.material as THREE.PointsMaterial;
+      if (age < 1.3) { for (let i = 0; i < DROPS; i++) { dropVel[i * 3 + 1]! -= 9.8 * amb; dropPos[i * 3] = dropPos[i * 3]! + dropVel[i * 3]! * amb; dropPos[i * 3 + 1] = Math.max(W.y, dropPos[i * 3 + 1]! + dropVel[i * 3 + 1]! * amb); dropPos[i * 3 + 2] = dropPos[i * 3 + 2]! + dropVel[i * 3 + 2]! * amb; } dropGeo.attributes.position!.needsUpdate = true; dm.opacity = Math.min(1, (1.3 - age) * 2); } else dm.opacity = 0;
+      rings.forEach((r, i) => { // two big rings at the splash, then a slow ripple round the swimmer
+        const a = D.phase !== 'water' ? -1 : age < 2.2 ? age - i * 0.35 : ((S.t * 0.4 + i * 0.5) % 1) * 2.2, big = age < 2.2;
+        if (a < 0) { ringMat[i]!.opacity = 0; return; }
+        r.position.set(P0.x + endDir.x * J.distance, W.y + 0.04, P0.z + endDir.z * J.distance); r.scale.setScalar(1 + a * (big ? 3.2 : 1.1)); ringMat[i]!.opacity = Math.max(0, (big ? 0.9 : 0.45) * (1 - a / 2.2));
+      });
+    }
+    if (diveDone) { /* the dive chose the frame */ } else
     if (moving && rolls) { // tucked into a ball, turning as it travels
       show(TUCK, 0); const r = 10 / PX_PER_M; spin.position.y = r; actor.position.y -= r; spin.rotation.z = -S.dist / r; // the ball's centre is 10 px above the foot line: it rolls without sliding
     } else if (moving) { if (facing === 'rear') show(CLIPS.rear, SPRITE.walk[stride]!); else if (facing === 'front') show(CLIPS.front, stride); else show(CLIPS.profile, stride, flip); }
@@ -398,8 +443,8 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     else if (cfg.rest === 'pushups' && S.idle > pushWait && (S.idle - pushWait) % 11 < 9.4 && !paused) show(CLIPS.pushup, Math.floor((S.idle - pushWait) / 0.1125) % 8); // sets of 8 push-ups on the spot, then a breather
     else if (cfg.rest === 'stand' && S.idle > 5 && (S.idle - 5) % 10 < 2.8 && S.s < LEN - 0.5) show(CLIPS.lookUp, 0); // every so often, looks up the trail
     else { facing = 'rear'; show(CLIPS.rear, SPRITE.idle[Math.floor(S.t / 0.17) % 8]!); }
-    actorGroup.position.copy(P0);
-    shadow.position.y = 0.03;
+    actorGroup.position.copy(P0).add(off);
+    shadow.position.y = 0.03 - off.y; shadow.visible = !dives || D.phase === 'land'; // the shadow stays on the ground under a hop
 
     // --- camera: eased towards a pose derived from the athlete's world position
     const idleAmt = clamp((S.idle - 3) / 3, 0, 1);
@@ -409,7 +454,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     camPos.y = Math.max(camPos.y, ground(camPos.x, camPos.z) + 1.1);
     camera.position.copy(camPos); camera.lookAt(camLook);
     billboard.rotation.y = Math.atan2(camera.position.x - P0.x, camera.position.z - P0.z); // yaw-only billboard
-    S.settled = !moving && camPos.distanceToSquared(wantPos) < 1e-4;
+    S.settled = !moving && camPos.distanceToSquared(wantPos) < 1e-4 && (!dives || (D.phase === 'water' && D.t > 3));
 
     // --- weather: one clock, one wind, each band at its own speed
     S.wind = cfg.wind * (0.75 + 0.35 * Math.sin(S.t * 0.21) + 0.2 * Math.sin(S.t * 0.53 + 1.7)) + S.flare * 0.8;
@@ -495,8 +540,10 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
 
   return {
     setTarget(p) {
+      pRaw = clamp(p, 0, 1);
       // a rolling world is one move: the first scroll sends the athlete all the way, in one roll, and it stays there
       if (cfg.travel === 'roll') { if (p > 0.03) S.sT = LEN; }
+      else if (dives && D.phase !== 'land') S.sT = LEN; // in the water for good: scrolling back does not bring it out
       else S.sT = clamp(p, 0, 1) * LEN;
       kick();
     },

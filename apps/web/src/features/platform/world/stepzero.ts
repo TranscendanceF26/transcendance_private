@@ -9,9 +9,9 @@ const WATER = -0.75;
 export const STEPZERO: WorldConfig = {
   id: 'stepzero', version: 1, art: '/world-lab/preprep/',
   // along the shore, then out onto the headland
-  route: [[-2.6, 12], [-2.2, 8], [-1.2, 4.4], [-0.9, 0.6], [-1.6, -3.2], [-1.4, -7], [0.4, -10.2], [2.8, -12.6], [4.6, -15.4], [5.2, -18]],
+  route: [[-2.6, 12], [-2.2, 8], [-1.2, 4.4], [-0.9, 0.6], [-1.6, -3.2], [-1.4, -7], [0.4, -10.2], [2.8, -12.6], [4.6, -15.4], [5.1, -18.6]],
   halfWidth: 0.95,
-  anchors: [{ name: 'the fence', at: 0 }, { name: 'blossom tree', at: 0.36 }, { name: 'the shore', at: 0.7 }, { name: 'the deck', at: 1 }],
+  anchors: [{ name: 'the fence', at: 0 }, { name: 'blossom tree', at: 0.36 }, { name: 'the shore', at: 0.7 }, { name: 'end of the deck', at: 1 }],
   height(x, z, d) {
     const bank = 1 - smooth(1.6, 4.6, d); // 1 on the path, 0 away from it
     // left of the path the meadow rises gently; right of it the bank slips under the water
@@ -42,18 +42,17 @@ export const STEPZERO: WorldConfig = {
     { name: 'fence 1', x: -4.6, z: 9.4, w: 0.42, h: 1.25, d: 0.42, wood: true }, { name: 'fence 2', x: -4.1, z: 5.6, w: 0.42, h: 1.25, d: 0.42, wood: true },
     { name: 'fence 3', x: -3.2, z: 2.0, w: 0.42, h: 1.25, d: 0.42, wood: true }, { name: 'fence 4', x: 1.2, z: 3.4, w: 0.42, h: 1.15, d: 0.42, wood: true },
     { name: 'fence 5', x: 1.4, z: -0.6, w: 0.42, h: 1.15, d: 0.42, wood: true },
-    { name: 'deck post L', x: 3.9, z: -19.4, w: 0.36, h: 1.5, d: 0.36, wood: true }, { name: 'deck post R', x: 6.6, z: -19.2, w: 0.36, h: 1.5, d: 0.36, wood: true },
+    { name: 'deck post L', x: 3.6, z: -16.8, w: 0.36, h: 1.3, d: 0.36, wood: true }, { name: 'deck post R', x: 6.9, z: -16.6, w: 0.36, h: 1.3, d: 0.36, wood: true }, // at the shore end, so the jump and the swimmer stay in view
   ],
   blocks: [
     { x: -4.35, z: 7.5, y: 0.78, w: 0.14, h: 0.16, d: 3.9, wood: true, rot: -0.13 }, { x: -3.65, z: 3.8, y: 0.78, w: 0.14, h: 0.16, d: 3.8, wood: true, rot: -0.24 }, // fence rails
     { x: 1.3, z: 1.4, y: 0.72, w: 0.14, h: 0.16, d: 4.1, wood: true, rot: -0.05 },
     { x: 5.2, z: -18.2, y: 0.02, w: 3.4, h: 0.14, d: 3.6, wood: true, rot: 0.1 }, // the deck
-    { x: 5.25, z: -19.9, y: 0.86, w: 3.0, h: 0.12, d: 0.14, wood: true, rot: 0.08 }, // its rail, over the water
   ],
   flats: [
     { name: 'old wall', file: 'ruin-broken-wall-96x64.png', x: -10.4, z: 4.2, size: 4.0, px: [96, 64], base: 2, rot: 0.35 },
   ],
-  water: { y: WATER, colors: ['#35619a', '#4d7db6', '#86aed6'], glitter: { x: 9, width: 17, color: '#ffb24a' } },
+  water: { y: WATER, colors: ['#35619a', '#4d7db6', '#86aed6'], glitter: { x: 18, width: 14, color: '#ffb24a' } },
   trees: [{ x: -7.2, z: -2.6, h: 5.0, spread: 2.9, colors: ['#f29abb', '#ffbdd6', '#ffe0ec'], seed: 5 }, { x: -12.5, z: -13, h: 4.0, spread: 2.4, colors: ['#ee93b6', '#ffb9d2', '#ffd9e8'], seed: 11 }],
   wood: '#7a5236',
   clear: 1.5,
@@ -65,5 +64,6 @@ export const STEPZERO: WorldConfig = {
   wind: 0.7,
   fog: { color: '#a9bbdc', near: 30, far: 150 },
   rest: 'stand',
+  travel: 'dive', dive: { distance: 5.2, height: 1.6 }, // happy on the shore, a fast run with the scroll, then off the end of the deck into the lake
   poster: '/quest/worlds/stepzero.webp',
 };
