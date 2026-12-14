@@ -5,7 +5,7 @@
 // Everything world-specific comes from a WorldConfig (config.ts): Pre-prep and The Grind are two configs of this file.
 import * as THREE from 'three';
 import type { WorldConfig } from './config';
-import { bandTexture, glitterTexture, gradientTexture, pixelImage, rng, shadowTexture, blockTexture, colossusTexture, sandTexture, statueTexture, sunTexture, tuckTexture, waterTexture } from './textures';
+import { bandTexture, glitterTexture, gradientTexture, pixelImage, rng, shadowTexture, blockTexture, castleTexture, colossusTexture, sandTexture, statueTexture, sunTexture, tuckTexture, waterTexture } from './textures';
 
 export type StageMode = 'full' | 'lite';
 export interface StageStats { frameMsP95: number; drawCalls: number; triangles: number; internal: string; s: number; length: number; grounded: boolean; anchor: string; running: boolean }
@@ -28,11 +28,13 @@ export interface Stage {
 
 const ATH = '/world-lab/athlete/';
 const SPRITE = { src: '/quest/athlete/athlete-sheet.png', frames: 36, fw: 32, fh: 48, walk: [0, 1, 2, 3, 4, 5, 6, 7], idle: [8, 9, 10, 11, 12, 13, 14, 15], cheer: [16, 17] };
+const STRONG = { walk: [18, 19, 20, 21, 22, 23, 24, 25], cheer: [26, 27] }; // the sheet's muscular athlete
 const PX_PER_M = 24; // the athlete's pixel scale: 48 px frame = 2 m
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const sstep = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: { mode: StageMode; onContextLost: () => void }): Stage {
+  const WALK = cfg.strong ? STRONG.walk : SPRITE.walk, CHEER = cfg.strong ? STRONG.cheer : SPRITE.cheer;
   let mode = opts.mode, paused = false, debug = false, alive = true, raf = 0, running = false;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'low-power' });
   renderer.setPixelRatio(1); renderer.setClearColor(cfg.fog.color);
@@ -84,7 +86,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   if (sunDisc) { sunDisc.renderOrder = -19; add('sun', sunDisc); } // behind every ridge and cloud band, in front of the sky
   for (const r of cfg.ridges) { // a strip that tiles in X; `show` keeps only its top part
     const t = art(r.file, 'x'); t.repeat.set(r.tiles, r.show); t.offset.y = 1 - r.show;
-    const h = r.tileW / 4 * r.show, m = new THREE.Mesh(plane(r.tileW * r.tiles, h), basic(t, { transparent: true, alphaTest: 0.5 })); m.position.set(0, r.top - h / 2, r.z); m.renderOrder = r.order; add(r.name, m);
+    const h = r.tileW / 4 * r.show, m = new THREE.Mesh(plane(r.tileW * r.tiles, h), basic(t, { transparent: true, alphaTest: 0.5, color: r.color ?? '#ffffff' })); m.position.set(0, r.top - h / 2, r.z); m.renderOrder = r.order; add(r.name, m);
   }
   const bands: { mesh: THREE.Mesh; tex: THREE.Texture; speed: number; base: number; z: number; y: number; near?: boolean; fall: number }[] = [];
   for (const b of cfg.bands) {
@@ -114,7 +116,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     const g = keep(new THREE.BufferGeometry());
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.setIndex(idx); g.computeVertexNormals();
-    const map = T.map === 'gen:sand' ? keep(sandTexture()) : art(T.map, 'xy');
+    const map = T.map === 'gen:sand' ? keep(sandTexture()) : T.map === 'gen:blocks' ? keep(blockTexture()) : art(T.map, 'xy');
     add('terrain', new THREE.Mesh(g, keep(new THREE.MeshLambertMaterial({ vertexColors: true, map, flatShading: true, ...(T.glow ? { emissive: '#ffffff', emissiveMap: map, emissiveIntensity: T.glow } : {}) }))));
   }
 
@@ -167,7 +169,17 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
       const top = cfg.height(best.x, zc, 0), h = F.rise + 1.6, b = box(F.width, h, F.run, stone); b.position.set(best.x, top - h / 2, zc); ruins.add(b);
     }
   }
-  for (const k of cfg.blocks ?? []) { const b = k.iron || k.pale ? new THREE.Mesh(keep(new THREE.BoxGeometry(k.w, k.h, k.d)), k.pale ? paleMat : ironMat) : box(k.w, k.h, k.d, k.wood ? woodMat : stone); b.position.set(k.x, ground(k.x, k.z) + k.y + k.h / 2, k.z); b.rotation.y = k.rot ?? 0; ruins.add(b); }
+  const flatMats = new Map<string, THREE.Material>();
+  const flat = (color: string, glow?: boolean) => { const key = color + (glow ? '*' : ''); let m = flatMats.get(key); if (!m) { m = keep(glow ? new THREE.MeshBasicMaterial({ color, fog: false }) : new THREE.MeshLambertMaterial({ color, flatShading: true })); flatMats.set(key, m); } return m; };
+  for (const k of cfg.blocks ?? []) { const b = k.color ? new THREE.Mesh(keep(new THREE.BoxGeometry(k.w, k.h, k.d)), flat(k.color, k.glow)) : k.iron || k.pale ? new THREE.Mesh(keep(new THREE.BoxGeometry(k.w, k.h, k.d)), k.pale ? paleMat : ironMat) : box(k.w, k.h, k.d, k.wood ? woodMat : stone); b.position.set(k.x, ground(k.x, k.z) + k.y + k.h / 2, k.z); b.rotation.y = k.rot ?? 0; ruins.add(b); }
+  for (const T of cfg.spires ?? []) { // a castle tower: a golden shaft from far below, a blue spire, a flag
+    const shaft = box(T.w, T.top + 18, T.w, stone); shaft.position.set(T.x, (T.top - 18) / 2, T.z); ruins.add(shaft);
+    const rim = new THREE.Mesh(keep(new THREE.BoxGeometry(T.w + 0.7, 0.5, T.w + 0.7)), flat('#ffe08a')); rim.position.set(T.x, T.top + 0.25, T.z); ruins.add(rim);
+    const cone = new THREE.Mesh(keep(new THREE.ConeGeometry(T.w * 0.78, T.cone, 6)), flat('#3a62c8')); cone.position.set(T.x, T.top + 0.5 + T.cone / 2, T.z); ruins.add(cone);
+    const mast = new THREE.Mesh(keep(new THREE.BoxGeometry(0.1, 1.6, 0.1)), flat('#4a3010')); mast.position.set(T.x, T.top + 0.5 + T.cone + 0.8, T.z); ruins.add(mast);
+    const flag = new THREE.Mesh(keep(new THREE.BoxGeometry(1.1, 0.55, 0.06)), flat('#fff6cc', true)); flag.position.set(T.x + 0.6, T.top + 0.5 + T.cone + 1.3, T.z); ruins.add(flag);
+    for (let y = 1.5; y < T.top - 0.8; y += 2.6) { const w = new THREE.Mesh(keep(new THREE.BoxGeometry(0.5, 0.9, 0.08)), flat('#fffbe0', true)); w.position.set(T.x, y, T.z + T.w / 2 + 0.03); ruins.add(w); } // lit windows
+  }
   if (cfg.stairs) { // steps climbing away from the end of the route
     const st = cfg.stairs, e = new THREE.Vector3(), t = new THREE.Vector3(); at(LEN, e, t);
     for (let i = 0; i < st.count; i++) {
@@ -175,7 +187,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
       b.position.set(e.x + t.x * d, e.y - 0.6 + (st.rise * (i + 1) + 0.6) / 2, e.z + t.z * d); b.rotation.y = Math.atan2(t.x, t.z); ruins.add(b);
     }
   }
-  if (cfg.pillars.length || cfg.stairs || cfg.flights || cfg.blocks) add('stonework', ruins);
+  if (cfg.pillars.length || cfg.stairs || cfg.flights || cfg.blocks || cfg.spires) add('stonework', ruins);
 
   // ---------- painted ruins: flat cut-outs standing in the world (they hide and are hidden like anything else) ----------
   let gate: { x: number; z: number } | null = null;
@@ -253,6 +265,13 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     const tilt = new THREE.Group(); tilt.add(m); m.rotation.z = K.topple ?? -0.5; // fallen to one side
     tilt.position.set(K.x, ground(K.x, K.z) + h * 0.32 - K.sink, K.z); tilt.rotation.set(-0.16, K.rot ?? 0, 0); add('colossus', tilt);
   }
+  // ---------- the castle: a glowing relief, with a wide halo behind it ----------
+  const castleHalo = cfg.castle ? keep(new THREE.MeshBasicMaterial({ map: art('/world-lab/preprep/lantern-halo-32.png'), color: '#ffc860', transparent: true, opacity: 0.55, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })) : null;
+  if (cfg.castle && castleHalo) {
+    const C = cfg.castle, w = C.h * 112 / 96, y0 = ground(C.x, C.z), g = keep(new THREE.PlaneGeometry(w, C.h)); g.translate(0, C.h / 2, 0);
+    const halo = new THREE.Mesh(plane(w * 2.1, C.h * 2.1), castleHalo); halo.position.set(C.x, y0 + C.h * 0.55, C.z - 0.6); halo.renderOrder = -1; add('castle-glow', halo);
+    const m = new THREE.Mesh(g, keep(new THREE.MeshBasicMaterial({ map: keep(castleTexture()), alphaTest: 0.5, fog: false }))); m.position.set(C.x, y0 - 0.1, C.z); add('castle', m);
+  }
   if (cfg.statue && statueMat) {
     const T = cfg.statue, w = T.h * 64 / 76, g = keep(new THREE.PlaneGeometry(w, T.h)); g.translate(0, T.h / 2, 0);
     const m = new THREE.Mesh(g, statueMat); m.position.set(T.x, ground(T.x, T.z), T.z); add('statue', m);
@@ -325,7 +344,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   };
   const shadow = new THREE.Mesh(plane(0.95, 0.42), keep(new THREE.MeshBasicMaterial({ map: keep(shadowTexture()), transparent: true, depthWrite: false, opacity: 0.8 }))); shadow.rotation.x = -Math.PI / 2; shadow.renderOrder = 1;
   const spin = new THREE.Group(); spin.add(actor); // a roll turns the athlete around its middle
-  const billboard = new THREE.Group(); billboard.add(spin);
+  const billboard = new THREE.Group(); billboard.add(spin); billboard.scale.setScalar(cfg.athleteScale ?? 1);
   // two tall staffs, held: each one stands in a hand (the sprite's hands are 8.5 px from its middle, about 1 m up), with a fist on the shaft
   const staffs: THREE.Group[] = [], HAND_X = 8.5 / PX_PER_M, HAND_Y = 1.0;
   if (cfg.staffs) {
@@ -354,6 +373,21 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   const contactRay = lineOf([new THREE.Vector3(), new THREE.Vector3(0, 1, 0)], '#ff3b3b'), camVec = lineOf([new THREE.Vector3(), new THREE.Vector3(0, 1, 0)], '#ff8a2a');
   const contactRing = new THREE.Mesh(keep(new THREE.RingGeometry(0.22, 0.3, 10)), keep(new THREE.MeshBasicMaterial({ color: '#ff3b3b', fog: false, depthTest: false, side: THREE.DoubleSide }))); contactRing.rotation.x = -Math.PI / 2; contactRing.renderOrder = 52; dbg.add(contactRing);
   const wireMat = keep(new THREE.MeshBasicMaterial({ color: '#39d9ff', wireframe: true, fog: false, transparent: true, opacity: 0.22 }));
+
+  // ---------- stars, and fireworks bursting ahead ----------
+  const starField = new THREE.Group();
+  if (cfg.stars) {
+    const r = rng(61), a = new Float32Array(cfg.stars * 3); for (let i = 0; i < cfg.stars; i++) a.set([(r() - 0.5) * 620, 4 + r() * 150, -286], i * 3);
+    const g = keep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(a, 3));
+    const pts = new THREE.Points(g, keep(new THREE.PointsMaterial({ color: '#fff6dc', size: 1, sizeAttenuation: false, fog: false, depthWrite: false }))); pts.frustumCulled = false; pts.renderOrder = -19; starField.add(pts); add('stars', starField);
+  }
+  const FW = 44, fwRnd = rng(123);
+  const fireworks = (cfg.fireworks ?? []).map((color, i) => {
+    const pos = new Float32Array(FW * 3), vel = new Float32Array(FW * 3), g = keep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = keep(new THREE.PointsMaterial({ color, size: 3, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const pts = new THREE.Points(g, mat); pts.frustumCulled = false; pts.renderOrder = -9; scene.add(pts);
+    return { pos, vel, g, mat, t: 9 - i * 0.8, life: 2.4 };
+  });
 
   // ---------- state ----------
   const S = { t: 0, s: 0, sT: 0, v: 0, dist: 0, idle: 0, lit: 0, litLevel: 0, flare: 0, cheerUntil: 0, wind: 1, last: 0, frameMs: [] as number[], w: 0, h: 0, portrait: false, grounded: true, settled: false };
@@ -437,7 +471,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
       if (D.phase === 'air') {
         D.t += dt; const k = Math.min(1, D.t / 0.8), drop = W.y - SINK - P0.y;
         off.set(endDir.x * J.distance * k, 4 * J.height * k * (1 - k) + drop * k * k, endDir.z * J.distance * k);
-        show(CLIPS.rear, SPRITE.cheer[0]!); diveDone = true; // arms up, all the way down
+        show(CLIPS.rear, CHEER[0]!); diveDone = true; // arms up, all the way down
         if (k >= 1) { // the splash
           D.phase = 'water'; D.t = 0; D.splash = S.t;
           for (let i = 0; i < DROPS; i++) { const a = dropRnd() * 6.28, sp = 0.6 + dropRnd() * 2.2; dropPos.set([P0.x + off.x, W.y + 0.05, P0.z + off.z], i * 3); dropVel.set([Math.cos(a) * sp, 2.6 + dropRnd() * 3.4, Math.sin(a) * sp], i * 3); }
@@ -449,7 +483,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
         const look = D.t > 4 && (D.t - 4) % 9 < 3; if (look) show(CLIPS.lookUp, 0, (D.t - 4) % 18 < 9); else show(CLIPS.planted, 0);
         diveDone = true;
       } else if (!moving && now >= S.cheerUntil) { // on land and not running: happy, hopping with both arms up
-        const hop = paused ? 0 : Math.abs(Math.sin(S.t * 5.2)); show(CLIPS.rear, SPRITE.cheer[hop > 0.35 ? 1 : 0]!); off.y = hop * 0.22; diveDone = true;
+        const hop = paused ? 0 : Math.abs(Math.sin(S.t * 5.2)); show(CLIPS.rear, CHEER[hop > 0.35 ? 1 : 0]!); off.y = hop * 0.22; diveDone = true;
       }
       // drops fall back, rings spread and fade
       const age = D.splash < 0 ? 9 : S.t - D.splash, dm = drops.material as THREE.PointsMaterial;
@@ -463,11 +497,12 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     if (diveDone) { /* the dive chose the frame */ } else
     if (moving && rolls) { // tucked into a ball, turning as it travels
       show(TUCK, 0); const r = 10 / PX_PER_M; spin.position.y = r; actor.position.y -= r; spin.rotation.z = -S.dist / r; // the ball's centre is 10 px above the foot line: it rolls without sliding
-    } else if (moving) { if (facing === 'rear') show(CLIPS.rear, SPRITE.walk[stride]!); else if (facing === 'front') show(CLIPS.front, stride); else show(CLIPS.profile, stride, flip); }
-    else if (now < S.cheerUntil) show(CLIPS.rear, SPRITE.cheer[Math.floor(now / 300) % 2]!);
+    } else if (moving) { if (facing === 'rear') show(CLIPS.rear, WALK[stride]!); else if (facing === 'front') show(CLIPS.front, stride); else show(CLIPS.profile, stride, flip); }
+    else if (now < S.cheerUntil) show(CLIPS.rear, CHEER[Math.floor(now / 300) % 2]!);
     else if (facing === 'front' && S.idle < 2.5) show(CLIPS.planted, 0); // just walked back towards us: stands planted, facing us
     else if (cfg.rest === 'pushups' && S.idle > pushWait && (S.idle - pushWait) % 11 < 9.4 && !paused) show(CLIPS.pushup, Math.floor((S.idle - pushWait) / 0.1125) % 8); // sets of 8 push-ups on the spot, then a breather
     else if (cfg.rest === 'stand' && cfg.glance !== false && S.idle > 5 && (S.idle - 5) % 10 < 2.8 && S.s < LEN - 0.5) show(CLIPS.lookUp, 0); // every so often, looks up the trail
+    else if ((cfg.triumph && S.s >= LEN - 0.3) || cfg.party) { const hop = paused ? 0 : Math.abs(Math.sin(S.t * 5.2)); facing = 'rear'; show(CLIPS.rear, CHEER[hop > 0.35 ? 1 : 0]!); off.y = hop * 0.22; } // made it: hops with both arms up
     else { facing = 'rear'; show(CLIPS.rear, SPRITE.idle[Math.floor(S.t / 0.17) % 8]!); }
     staffs.forEach((g, i) => { // each staff stays in its hand: it lifts and comes down with that arm's swing, and goes up with the arms on a cheer
       const ph = S.dist / 2.88 * Math.PI * 2 + i * Math.PI, sw = moving ? Math.sin(ph) : 0, up = now < S.cheerUntil ? 0.5 : 0;
@@ -515,6 +550,18 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     const flicker = paused ? 1 : 0.9 + 0.1 * Math.sin(S.t * 9) * Math.sin(S.t * 5.3);
     const power = S.litLevel * flicker + S.flare * 0.8;
     lamp.intensity = mode === 'full' ? power * 16 : 0;
+    starField.position.set(camera.position.x, camera.position.y - skyY0, 0);
+    for (const f of fireworks) { // a rocket bursts, its sparks spread, slow and fall, then the next one
+      f.t += amb;
+      if (f.t > f.life + 0.4) {
+        f.t = 0; const cx = P0.x + (fwRnd() - 0.5) * 60, cy = P0.y + 14 + fwRnd() * 14, cz = P0.z - 50 - fwRnd() * 20;
+        for (let i = 0; i < FW; i++) { const a = fwRnd() * 6.28, b = Math.acos(2 * fwRnd() - 1), sp = 7 + fwRnd() * 4; f.pos.set([cx, cy, cz], i * 3); f.vel.set([Math.sin(b) * Math.cos(a) * sp, Math.cos(b) * sp, Math.sin(b) * Math.sin(a) * sp * 0.3], i * 3); }
+      }
+      const drag = Math.max(0, 1 - 1.3 * amb);
+      for (let i = 0; i < FW * 3; i += 3) { f.vel[i] = f.vel[i]! * drag; f.vel[i + 1] = f.vel[i + 1]! * drag - 2.2 * amb; f.vel[i + 2] = f.vel[i + 2]! * drag; f.pos[i] = f.pos[i]! + f.vel[i]! * amb; f.pos[i + 1] = f.pos[i + 1]! + f.vel[i + 1]! * amb; f.pos[i + 2] = f.pos[i + 2]! + f.vel[i + 2]! * amb; }
+      f.g.attributes.position!.needsUpdate = true; f.mat.opacity = Math.max(0, 1 - f.t / f.life);
+    }
+    if (castleHalo) castleHalo.opacity = paused ? 0.55 : 0.5 + 0.1 * Math.sin(S.t * 1.3); // the castle's glow breathes
     if (statueMat) statueMat.color.setScalar(paused ? 1 : 0.9 + 0.1 * Math.sin(S.t * 7.1) * Math.sin(S.t * 4.3)); // the firelight plays on the stone
     for (const f of flames) { // each fire flickers on its own
       const k = paused ? 1 : 0.86 + 0.14 * Math.sin(S.t * 9.3 + f.ph) * Math.sin(S.t * 5.7 + f.ph * 2) + 0.06 * Math.sin(S.t * 21 + f.ph);
