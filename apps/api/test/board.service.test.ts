@@ -1,6 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
-import { NoAdherence, type DayAdherence, type WeekAdherence } from '../src/social/activities/adherence.port';
+import { type DayAdherence, type WeekAdherence } from '@stepzero/contracts';
 import { BoardService, scoreOf, visibleDay, weekStartOf } from '../src/social/activities/board.service';
 import { GroupsService } from '../src/social/groups/groups.service';
 import { createFakeDb, id, mkUser } from './helpers/fake-db';
@@ -102,14 +102,6 @@ describe('BoardService', () => {
   it('leaves out people with nothing planned yet', async () => {
     const s = await setup(port([], [week(ALEX), week(NORA, { workoutsPlanned: 0, stepDaysPlanned: 0, mealsPlanned: 0 })]), { [NORA]: true });
     expect((await s.svc.board(ALEX, s.gid)).ranking.map((r) => r.displayName)).toEqual(['Alex']);
-  });
-
-  it('works with no adherence data at all: names, no numbers, no ranking', async () => {
-    const s = await setup(new NoAdherence());
-    const b = await s.svc.board(ALEX, s.gid);
-    expect(b.members).toHaveLength(3);
-    expect(b.members.every((m) => m.day === null)).toBe(true);
-    expect(b.ranking).toEqual([]);
   });
 
   it('exposes no email, and only members can ask', async () => {

@@ -44,8 +44,8 @@ Stepzero is something you do with friends. The crew pillar is **who you are and 
 - [x] **Accounts**: `User` and sessions in `social.prisma`; signup and login with email and password (argon2, salted), httpOnly session cookie, logout, rate limit on login; zod validation on both sides; the welcome / login screen from the prototype. Then swap platform's dev guard for the real `AuthGuard`.
 - [x] **Settings**: name, avatar upload (type and size checks, EXIF stripped, stored in a Docker volume), language, password change; render the other pillars' `SettingsSection`s.
 - [x] **Friends**: search by name, requests (send, accept, decline, cancel), list, remove, online status (heartbeat or WebSocket presence).
-- [ ] **Groups and feed** (prototype: My friends): create a group, invite friends, a feed per group mixing posts (text, photo, "What I cooked", "My workout") and automatic activity; cheers, comments, nudges; filter All / Posts / Activity or one person; Today board and week ranking by adherence (never weight or calories).
-- [ ] **Activity → feed**: subscribe to `activity.created`; misses are posted only if the user turned on "Share my missed targets".
+- [x] **Groups and feed** (prototype: My friends): create a group, invite friends, a feed per group mixing posts (text, photo, "What I cooked", "My workout") and automatic activity; cheers, comments, nudges; filter All / Posts / Activity or one person; Today board and week ranking by adherence (never weight or calories).
+- [x] **Activity → feed**: subscribe to `activity.created`; misses are posted only if the user turned on "Share my missed targets".
 - [ ] **Notifications**: table, bell with unread count, panel, preferences (done, miss, social, ranking), web push with VAPID keys from `.env`.
 - [ ] Stretch: WebSockets gateway (live feed, likes, comments, notifications, presence).
 - [ ] Stretch: OAuth 2.0 with 42.
