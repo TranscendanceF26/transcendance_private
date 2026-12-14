@@ -634,7 +634,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
       if (spot) { kick(); return; }
       if (cfg.travel === 'roll') { if (p > 0.03) S.sT = LEN; }
       else if (dives && D.phase !== 'land') S.sT = LEN; // in the water for good: scrolling back does not bring it out
-      else S.sT = clamp(p, 0, 1) * LEN;
+      else S.sT = clamp(cfg.camera?.summit ? p / 0.8 : p, 0, 1) * LEN; // a summit world: he is at the very top a little before the quest board is fully up
       kick();
     },
     setPaused(on) { paused = on; kick(); },
