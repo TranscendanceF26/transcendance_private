@@ -1,7 +1,7 @@
 // Owned by platform. Reset: "A short block, on purpose. The desert is temporary." Dunes at sunset under a huge low sun,
 // sandstone ruins, sand blowing across the trail, and a colossal stone head half buried where the trail ends. The same
 // engine as the other worlds: only this file differs. Art: the repo's cloud and mist bands. The sand, the sandstone, the sky,
-// the sun and the head are generated.
+// and the sun are generated; the head is cut from the approved Reset picture.
 import { smooth, type WorldConfig } from './config';
 
 export const RESET: WorldConfig = {
@@ -34,14 +34,15 @@ export const RESET: WorldConfig = {
     { name: 'arch leg L', x: -5.6, z: 8.4, w: 1.3, h: 4.6, d: 1.3 }, { name: 'arch leg R', x: -2.6, z: 8.8, w: 1.3, h: 4.6, d: 1.3 },
     { name: 'column 1', x: 4.6, z: 5.2, w: 0.9, h: 4.2, d: 0.9 }, { name: 'column 2', x: 5.4, z: -4.6, w: 0.9, h: 3.0, d: 0.9 },
     { name: 'column 3', x: -5.2, z: -6.4, w: 0.9, h: 3.8, d: 0.9 }, { name: 'column 4', x: -6.4, z: -9.6, w: 0.9, h: 1.6, d: 0.9 },
-    { name: 'stump', x: 3.8, z: -11.8, w: 1.1, h: 1.1, d: 1.1 },
+    { name: 'stump', x: 6.4, z: -11.8, w: 1.1, h: 1.1, d: 1.1 },
   ],
   blocks: [
     { x: -4.1, z: 8.6, y: 4.5, w: 5.2, h: 0.8, d: 1.5 }, // the arch's lintel
     { x: 6.8, z: -0.4, y: -0.25, w: 3.0, h: 0.8, d: 0.8, rot: 0.5 }, { x: -7.8, z: 1.6, y: -0.3, w: 2.2, h: 0.8, d: 0.8, rot: -0.3 }, // fallen drums, half in the sand
   ],
   flats: [],
-  colossus: { x: 3.9, z: -20.2, size: 9.5, rot: -0.28, sink: 1.5 },
+  colossus: { x: 2.2, z: -29, size: 12, rot: -0.1, sink: 0.4, file: '/world-lab/reset/colossus-head.png', px: [133, 90] }, // cut from the approved picture
+  staffs: true,
   clear: 1.6,
   cairn: { x: -1.6, z: -18.4 },
   tufts: { grass: [], reeds: ['reed-01-16.png', 'reed-03-16.png'], grassEach: 0, reedEach: 12 }, // a few dry stalks
@@ -50,7 +51,7 @@ export const RESET: WorldConfig = {
   light: { sky: '#ffd9a8', ground: '#c98a5a', hemi: 2.2, sun: '#ffb45a', sunPower: 2.6, sunFrom: [50, 16, -90], fill: '#b98aa8', fillPower: 0.8, athlete: '#ffe6c4' },
   wind: 1.3,
   fog: { color: '#f0a868', near: 26, far: 150 },
-  camera: { up: 3.7, aim: 1.5, low: 1.1 },
+  camera: { up: 2.6, aim: 2.7, lift: 0.5, arriveBack: 16 }, // level on arrival: he stops facing the head, both above the quest board
   rest: 'stand',
   glance: false,
   speed: 4.4, // a steady jog: it is a short block

@@ -58,6 +58,10 @@ export interface WorldConfig {
   camera?: { up: number; aim: number;
     /** Extra drop of the aim on arrival (m), so the athlete stands clear above the quest board. */
     low?: number;
+    /** On arrival, keep the camera level and slide the picture up instead (0 → 1 of the half height): the athlete and what stands behind it both stay above the quest board. */
+    lift?: number;
+    /** How far behind the athlete the camera ends on arrival (m): further back fits more of what stands ahead. */
+    arriveBack?: number;
     /** The summit shot, reached progressively along the whole route: the camera closes in on the athlete as it advances and ends just over its head (`up` above its feet, `back` behind), looking out (`aim` above its feet, far ahead) at the whole view. `lift` shifts the picture up (0 → 1 of the half height), so the athlete and the horizon sit above the quest board. */
     summit?: { up: number; back: number; aim: number; lift: number } };
   /** Top speed on foot, m/s (default 3.3: a walk; 6 and more reads as a run). */
@@ -84,7 +88,9 @@ export interface WorldConfig {
   /** A big sun disc in the sky (banded, generated): where it sits relative to the camera's opening view, and its size (m at 290 m). */
   sunDisc?: { x: number; y: number; size: number; colors: [string, string, string] };
   /** A giant stone head half buried in the ground (a generated pixel relief): where, how wide (m), and its turn. */
-  colossus?: { x: number; z: number; size: number; rot?: number; sink: number };
+  colossus?: { x: number; z: number; size: number; rot?: number; sink: number; /** A painted head (its file and pixel size) instead of the generated relief. */ file?: string; px?: [number, number] };
+  /** The athlete carries two tall staffs (Egyptian style: a straight shaft, a gold band and an angled head) and plants them as it walks. */
+  staffs?: boolean;
   /** The still: the whole experience without motion, and the placeholder while the live scene loads. */
   poster: string;
 }

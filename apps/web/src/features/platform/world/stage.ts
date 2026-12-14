@@ -247,10 +247,11 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   }
   // ---------- the statue: a carved relief, lit warm by the fires ----------
   const statueMat = cfg.statue ? keep(new THREE.MeshBasicMaterial({ map: keep(statueTexture()), alphaTest: 0.5, fog: false })) : null;
-  if (cfg.colossus) { // a giant head, half buried, leaning back in the sand
-    const K = cfg.colossus, h = K.size * 56 / 72, g = keep(new THREE.PlaneGeometry(K.size, h)); g.translate(0, h / 2 - K.sink, 0);
-    const m = new THREE.Mesh(g, keep(new THREE.MeshBasicMaterial({ map: keep(colossusTexture()), alphaTest: 0.5, side: THREE.DoubleSide, color: L.athlete })));
-    m.position.set(K.x, ground(K.x, K.z), K.z); m.rotation.set(-0.22, K.rot ?? 0, 0); add('colossus', m);
+  if (cfg.colossus) { // a giant head, half buried in the sand
+    const K = cfg.colossus, ratio = K.px ? K.px[1] / K.px[0] : 56 / 72, h = K.size * ratio, g = keep(new THREE.PlaneGeometry(K.size, h)); g.translate(0, h / 2 - K.sink, 0);
+    const tex = K.file ? art(K.file) : keep(colossusTexture());
+    const m = new THREE.Mesh(g, keep(new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide, color: K.file ? '#ffffff' : L.athlete }))); // a painted head is already lit
+    m.position.set(K.x, ground(K.x, K.z), K.z); m.rotation.set(K.file ? -0.08 : -0.22, K.rot ?? 0, 0); add('colossus', m);
   }
   if (cfg.statue && statueMat) {
     const T = cfg.statue, w = T.h * 64 / 76, g = keep(new THREE.PlaneGeometry(w, T.h)); g.translate(0, T.h / 2, 0);
@@ -325,6 +326,18 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   const shadow = new THREE.Mesh(plane(0.95, 0.42), keep(new THREE.MeshBasicMaterial({ map: keep(shadowTexture()), transparent: true, depthWrite: false, opacity: 0.8 }))); shadow.rotation.x = -Math.PI / 2; shadow.renderOrder = 1;
   const spin = new THREE.Group(); spin.add(actor); // a roll turns the athlete around its middle
   const billboard = new THREE.Group(); billboard.add(spin);
+  // two tall staffs, one in each hand: a dark shaft, a gold band, an angled gold head
+  const staffs: THREE.Group[] = [];
+  if (cfg.staffs) {
+    const shaftMat = keep(new THREE.MeshBasicMaterial({ color: '#5a3a22' })), goldMat = keep(new THREE.MeshBasicMaterial({ color: '#f2c14e' }));
+    for (const side of [-1, 1]) {
+      const g = new THREE.Group(), shaft = new THREE.Mesh(keep(new THREE.BoxGeometry(0.07, 1.95, 0.07)), shaftMat); shaft.position.y = 0.975; g.add(shaft);
+      const band = new THREE.Mesh(keep(new THREE.BoxGeometry(0.11, 0.12, 0.11)), goldMat); band.position.y = 1.62; g.add(band);
+      const head = new THREE.Mesh(keep(new THREE.BoxGeometry(0.3, 0.11, 0.1)), goldMat); head.position.set(side * 0.1, 1.98, 0); head.rotation.z = side * 0.5; g.add(head);
+      const fork = new THREE.Mesh(keep(new THREE.BoxGeometry(0.17, 0.07, 0.07)), goldMat); fork.position.y = 0.03; g.add(fork);
+      g.position.set(side * 0.52, 0, 0.02); billboard.add(g); staffs.push(g);
+    }
+  }
   const actorGroup = new THREE.Group(); actorGroup.add(billboard, shadow); add('athlete', actorGroup);
 
   // ---------- debug view: route, walkable ribbon, anchors, foot contact, camera vectors ----------
@@ -370,7 +383,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     const arrive = sstep(0.86, 1, S.s / LEN);
     const swim = dives && D.phase !== 'land' ? 1 : 0; // in the water: the camera comes forward over the deck and rises, so the deck does not hide the swimmer
     const top = cfg.camera?.summit, rise = top ? sstep(0, 1, S.s / LEN) : 0; // a summit shot: the further the athlete goes, the closer the camera comes, until it is over its head at the end
-    const back0 = (1 - swim * 0.52) * (S.portrait ? 11.5 - arrive * 3 : 9.6), up0 = swim * 1.3 + (S.portrait ? 4.6 : 3.7) * (cfg.camera ? cfg.camera.up / 3.7 : 1);
+    const far0 = cfg.camera?.arriveBack, back0 = far0 !== undefined ? (S.portrait ? 11.5 : 9.6) + arrive * (far0 - (S.portrait ? 11.5 : 9.6)) : (1 - swim * 0.52) * (S.portrait ? 11.5 - arrive * 3 : 9.6), up0 = swim * 1.3 + (S.portrait ? 4.6 : 3.7) * (cfg.camera ? cfg.camera.up / 3.7 : 1);
     const back = top ? back0 + (top.back * (S.portrait ? 1.25 : 1) - back0) * rise : back0, up = top ? up0 + (top.up - up0) * rise : up0, side = (S.portrait ? 0.25 : 0.55) * (1 - rise);
     const sc = S.s - back;
     if (sc >= 0) at(sc, camRail, camTan); else { camRail.copy(start).addScaledVector(startTan, sc); camTan.copy(startTan); } // before the trailhead: straight back
@@ -382,9 +395,10 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     // on arrival the quest board covers the lower screen: aim lower, so the athlete and the cairn sit above it
     const aim = cfg.camera?.aim ?? 1.5;
     const low = cfg.camera?.low ?? (cfg.rest === 'pushups' ? 1.5 : 0); // push-ups are low: aim lower still, so they stay above the quest board
-    wantLook.set(P0.x + heading.x * 5, P0.y + aim - arrive * (aim + low + (S.portrait ? 2.3 : 0.9)), P0.z + heading.z * 5);
+    const drop = cfg.camera?.lift !== undefined ? 0 : arrive * (aim + low + (S.portrait ? 2.3 : 0.9)); // with a lift the camera stays level
+    wantLook.set(P0.x + heading.x * 5, P0.y + aim - drop, P0.z + heading.z * 5);
     if (top) { const far = 5 + 40 * rise; wantLook.set(P0.x + heading.x * far, P0.y + aim + (top.aim - aim) * rise, P0.z + heading.z * far); } // level, far out: the whole view
-    lensWant = top ? top.lift * rise : 0;
+    lensWant = top ? top.lift * rise : (cfg.camera?.lift ?? 0) * arrive;
     if (dives && D.phase !== 'land') { const board = sstep(0.35, 0.9, pRaw); wantLook.set(P0.x + off.x, P0.y + off.y + SINK + 0.9 - board * (S.portrait ? 3.8 : 2.8), P0.z + off.z); } // with the page scrolled back up there is no board to clear: look out over the lake // follow the jump, then keep the swimmer's head above the quest board
     if (S.portrait) wantLook.x += (cfg.cairn.x - P0.x) * 0.45 * arrive; // the narrow frame turns a little towards the cairn
   }
@@ -455,6 +469,10 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     else if (cfg.rest === 'pushups' && S.idle > pushWait && (S.idle - pushWait) % 11 < 9.4 && !paused) show(CLIPS.pushup, Math.floor((S.idle - pushWait) / 0.1125) % 8); // sets of 8 push-ups on the spot, then a breather
     else if (cfg.rest === 'stand' && cfg.glance !== false && S.idle > 5 && (S.idle - 5) % 10 < 2.8 && S.s < LEN - 0.5) show(CLIPS.lookUp, 0); // every so often, looks up the trail
     else { facing = 'rear'; show(CLIPS.rear, SPRITE.idle[Math.floor(S.t / 0.17) % 8]!); }
+    staffs.forEach((g, i) => { // planted in turn with the stride; both planted at rest; raised with the arms on a cheer
+      const ph = S.dist / 2.88 * Math.PI * 2 + i * Math.PI, sw = moving ? Math.sin(ph) : 0, up = now < S.cheerUntil ? 0.55 : 0;
+      g.position.y = Math.max(0, sw) * 0.16 + up; g.rotation.z = (i ? -1 : 1) * (0.05 + Math.max(0, sw) * 0.12); g.rotation.x = sw * 0.25;
+    });
     actorGroup.position.copy(P0).add(off);
     shadow.position.y = 0.03 - off.y; shadow.visible = !dives || D.phase === 'land'; // the shadow stays on the ground under a hop
 
