@@ -129,3 +129,77 @@ export function tuckTexture() {
   }
   const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; return t;
 }
+
+/** A low sun: three banded discs, the 16-bit way. On transparent. */
+export function sunTexture(colors: [string, string, string]) {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d')!;
+  [[31, colors[2]], [27, colors[1]], [22, colors[0]]].forEach(([r, col]) => { g.fillStyle = col as string; for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) if (Math.hypot(x + 0.5 - 32, y + 0.5 - 32) <= (r as number)) g.fillRect(x, y, 1, 1); });
+  const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+/** A pharaoh's head in sandstone, as a pixel relief on transparent: the striped nemes headdress with its two lappets, the cobra on the brow, almond eyes lined with kohl, the false beard. Lit from the upper left. Generated art, 72 × 84, drawn upright (the stage topples and buries it). */
+export function colossusTexture() {
+  const W = 72, H = 84, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d')!;
+  const OUT = '#3a2a22', DEEP = '#6e4c36', DARK = '#946a48', MID = '#bd8e60', LIGHT = '#dfb27a', HI = '#f8d8a0';
+  const px = (x: number, y: number, w: number, h: number, col: string) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  const inEll = (x: number, y: number, cx: number, cy: number, rx: number, ry: number) => ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1;
+  // the silhouette: the nemes (a domed crown that flares to the shoulders), the face, the lappets, the neck and the beard
+  const half = (y: number) => (y < 24 ? 0 : 20 + (y - 24) * 0.27); // the nemes' half width under the crown
+  const nemes = (x: number, y: number) => inEll(x, y, 36, 24, 20, 18) || (y >= 24 && y < 66 && Math.abs(x + 0.5 - 36) <= half(y));
+  const lappet = (x: number, y: number) => y >= 52 && y < 82 && ((x >= 15 && x < 25) || (x >= 47 && x < 57));
+  const face = (x: number, y: number) => inEll(x, y, 36, 42, 13.5, 17.5);
+  const neck = (x: number, y: number) => y >= 56 && y < 72 && x >= 29 && x < 43;
+  const beard = (x: number, y: number) => y >= 58 && y < 80 && Math.abs(x + 0.5 - 36) <= 3.5 - (y - 58) * 0.06;
+  const solid = (x: number, y: number) => nemes(x, y) || lappet(x, y) || face(x, y) || neck(x, y) || beard(x, y);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!solid(x, y)) { if (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1)) px(x, y, 1, 1, OUT); continue; }
+    let col: string;
+    if (face(x, y)) { // the face: a lit left cheek, a shaded right one
+      const dx = (x + 0.5 - 36) / 13.5, dy = (y + 0.5 - 42) / 17.5, lit = -dx * 0.75 - dy * 0.45;
+      col = lit > 0.55 ? HI : lit > 0.12 ? LIGHT : lit > -0.35 ? MID : DARK;
+    } else if (beard(x, y)) col = (y - 58) % 4 < 2 ? MID : DARK; // the plaited false beard
+    else if (neck(x, y)) col = x < 34 ? DARK : DEEP;
+    else if (lappet(x, y)) col = (y % 4 < 2 ? LIGHT : DARK); // lappets: level stripes
+    else { // the nemes: stripes that fan out from the brow
+      const a = Math.atan2(y + 0.5 - 26, x + 0.5 - 36), band = Math.floor((a + Math.PI) / (Math.PI / 15));
+      const shade = x > 40 ? 1 : 0; col = band % 2 ? (shade ? DARK : LIGHT) : shade ? DEEP : MID;
+    }
+    px(x, y, 1, 1, col);
+  }
+  // the headband and the cobra (uraeus) on the brow
+  px(23, 25, 26, 2, HI); px(23, 27, 26, 1, OUT); px(34, 17, 4, 8, HI); px(33, 15, 6, 3, LIGHT); px(35, 13, 2, 2, HI); px(34, 20, 1, 5, DARK); px(38, 17, 1, 8, OUT);
+  // brows, almond eyes with their kohl lines
+  px(25, 34, 9, 1, DEEP); px(38, 34, 9, 1, DEEP);
+  px(26, 37, 7, 2, OUT); px(27, 37, 4, 1, HI); px(29, 37, 2, 2, DEEP); px(22, 38, 4, 1, OUT);
+  px(39, 37, 7, 2, OUT); px(40, 37, 4, 1, LIGHT); px(42, 37, 2, 2, DEEP); px(46, 38, 4, 1, OUT);
+  // nose, lips, chin
+  px(35, 36, 2, 10, HI); px(37, 37, 1, 9, DARK); px(33, 46, 6, 1, OUT); px(34, 45, 1, 1, DARK); px(38, 45, 1, 1, DEEP);
+  px(31, 50, 10, 1, OUT); px(32, 49, 8, 1, LIGHT); px(32, 51, 8, 1, DARK); px(30, 50, 1, 1, DEEP); px(41, 50, 1, 1, DEEP);
+  px(33, 55, 6, 1, DARK);
+  // ears, half under the headdress, and a few cracks: it is old
+  px(22, 38, 2, 7, MID); px(22, 38, 1, 7, OUT); px(48, 38, 2, 7, DARK); px(49, 38, 1, 7, OUT);
+  px(12, 44, 1, 9, DEEP); px(13, 52, 3, 1, DEEP); px(55, 30, 1, 7, OUT); px(56, 36, 3, 1, OUT); px(44, 44, 1, 5, DEEP); px(45, 48, 2, 1, DEEP);
+  const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+/** Sand: a pale grain with a few darker specks and wind ripples. Multiplies the terrain's vertex colours. Tiles. */
+export function sandTexture(seed = 41) {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d')!, r = rng(seed);
+  g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, 64, 64);
+  for (let i = 0; i < 520; i++) { const v = 205 + Math.floor(r() * 50); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(Math.floor(r() * 64), Math.floor(r() * 64), 1, 1); }
+  for (let y = 3; y < 64; y += 8) for (let x = 0; x < 64; x++) if (r() < 0.75) { g.fillStyle = 'rgb(206,206,206)'; g.fillRect(x, y + Math.round(Math.sin(x * 0.4 + y) * 1.2), 1, 1); } // ripples
+  const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; return t;
+}
+
+/** Pale stone blocks with dark joints (sandstone when tinted). Tiles. */
+export function blockTexture(seed = 43) {
+  const c = document.createElement('canvas'); c.width = 32; c.height = 32; const g = c.getContext('2d')!, r = rng(seed);
+  g.fillStyle = '#6a6a6a'; g.fillRect(0, 0, 32, 32);
+  for (let row = 0; row < 4; row++) for (let col = -1; col < 4; col++) {
+    const x = col * 8 + (row % 2 ? 4 : 0), y = row * 8, v = 200 + Math.floor(r() * 50);
+    g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x + 1, y + 1, 7, 7);
+    g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x + 1, y + 1, 7, 1); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(x + 1, y + 7, 7, 1);
+    if (r() < 0.3) { g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(x + 2 + Math.floor(r() * 4), y + 2 + Math.floor(r() * 3), 1, 3); }
+  }
+  const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; return t;
+}
