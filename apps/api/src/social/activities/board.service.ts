@@ -3,7 +3,7 @@
 // (a score would reveal the misses). You always see yourself in full.
 import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../platform/prisma.service';
-import { ADHERENCE_PORT, type AdherencePort, type DayAdherence, type WeekAdherence } from './adherence.port';
+import { ADHERENCE_PORT, type AdherencePort, type DayAdherence, type WeekAdherence } from '@stepzero/contracts';
 import { GroupsService } from '../groups/groups.service';
 
 export interface DayView {
