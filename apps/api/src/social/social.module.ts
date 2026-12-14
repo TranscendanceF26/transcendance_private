@@ -16,6 +16,10 @@ import { ActivityService } from './activities/activity.service';
 import { ActivityListener } from './activities/activity.listener';
 import { BoardService } from './activities/board.service';
 import { PlanModule } from '../plan/plan.module';
+import { NotificationsService } from './notifications/notifications.service';
+import { NotificationsListener } from './notifications/notifications.listener';
+import { RankingNotifier } from './notifications/ranking.notifier';
+import { PushSender } from './notifications/push.sender';
 
 @Module({
     imports: [PlanModule],
@@ -23,5 +27,6 @@ import { PlanModule } from '../plan/plan.module';
     providers: [
     AvatarService, FriendsService, PresenceService, GroupsService, PostsService, PostPhotoStore,
     FeedService, ActivityService, ActivityListener, BoardService,
+    NotificationsService, NotificationsListener, RankingNotifier, PushSender,
   ] })
 export class SocialModule {}

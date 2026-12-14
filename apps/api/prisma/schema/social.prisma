@@ -23,6 +23,11 @@ model User {
   activityItems ActivityItem[] // social
   cheers        ActivityCheer[] // social
 
+  notifications     Notification[]     @relation("NotificationTo") // social
+  notificationsMade Notification[]     @relation("NotificationFrom") // social
+  notificationPref  NotificationPref? // social
+  pushSubscriptions PushSubscription[] // social
+
   // back-relations (one line per pillar):
   profile Profile? // plan
 }
@@ -164,5 +169,53 @@ model ActivityCheer {
   user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([itemId, userId])
+  @@index([userId])
+}
+
+// What the bell shows. `text` is the sentence WITHOUT the person's name ("finished Upper 2"): the name comes from actorId,
+// so a renamed user is renamed everywhere. Never a weight or a calorie number.
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid // who receives it
+  kind      String // done | miss | social | rank  (the four preferences)
+  actorId   String?   @db.Uuid // who did it; null for the app itself (weekly ranking)
+  text      String
+  refType   String? // post | activity | group: where a tap leads
+  refId     String?
+  groupId   String?   @db.Uuid
+  dedupeKey String? // same key twice for one user = one notification (weekly ranking)
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user  User  @relation("NotificationTo", fields: [userId], references: [id], onDelete: Cascade)
+  actor User? @relation("NotificationFrom", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, readAt])
+}
+
+// One row per user; a missing row means everything is on.
+model NotificationPref {
+  userId String  @id @db.Uuid
+  done   Boolean @default(true) // a friend finishes a workout
+  miss   Boolean @default(true) // a friend misses a target (only from friends who share them)
+  social Boolean @default(true) // likes, comments, new posts, cheers
+  rank   Boolean @default(true) // weekly ranking, Sunday 20:00 (UTC)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// A browser or phone that accepted web push. `endpoint` identifies it.
+model PushSubscription {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([userId])
 }
