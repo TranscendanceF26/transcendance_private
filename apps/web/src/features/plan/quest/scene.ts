@@ -78,7 +78,7 @@ export function createScene(els: SceneEls, opts: SceneOptions): Scene {
     if (!S.W || !S.H) return;
     S.dpr = Math.min(2, devicePixelRatio || 1);
     els.canvas.width = Math.round(S.W * S.dpr); els.canvas.height = Math.round(S.H * S.dpr); els.canvas.style.width = `${S.W}px`; els.canvas.style.height = `${S.H}px`;
-    S.climbPx = reduce ? 1 : Math.round(S.H * (mobile() ? 0.95 : 1.15));
+    S.climbPx = reduce ? 1 : Math.round(S.H * (mobile() ? 0.55 : 0.65)); // short: the quests are what the user came for
     const overlap = Math.round(S.H * (mobile() ? 0.22 : 0.3));
     els.climb.style.setProperty('--g-climb', `${S.climbPx - overlap}px`);
     S.top = els.root.getBoundingClientRect().top + scrollY; S.pShown = -1;
