@@ -362,7 +362,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   function desiredCamera(idleAmt: number) {
     const arrive = sstep(0.86, 1, S.s / LEN);
     const swim = dives && D.phase !== 'land' ? 1 : 0; // in the water: the camera comes forward over the deck and rises, so the deck does not hide the swimmer
-    const top = cfg.camera?.summit, rise = top ? arrive : 0; // a summit shot: the camera climbs to the athlete as it arrives
+    const top = cfg.camera?.summit, rise = top ? sstep(0, 1, S.s / LEN) : 0; // a summit shot: the further the athlete goes, the closer the camera comes, until it is over its head at the end
     const back0 = (1 - swim * 0.52) * (S.portrait ? 11.5 - arrive * 3 : 9.6), up0 = swim * 1.3 + (S.portrait ? 4.6 : 3.7) * (cfg.camera ? cfg.camera.up / 3.7 : 1);
     const back = top ? back0 + (top.back * (S.portrait ? 1.25 : 1) - back0) * rise : back0, up = top ? up0 + (top.up - up0) * rise : up0, side = (S.portrait ? 0.25 : 0.55) * (1 - rise);
     const sc = S.s - back;

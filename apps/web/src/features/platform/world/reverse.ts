@@ -59,8 +59,8 @@ export const REVERSE: WorldConfig = {
   flights: FLIGHTS,
   floor: { y: -11, color: '#f6dcc0' },
   clear: 2.5,
-  // low behind the athlete on the stairs, looking up at the light; at the top it climbs to the athlete's shoulder and looks out over everything
-  camera: { up: 2.5, aim: 3.2, summit: { up: 2.2, back: 14, aim: 2.2, lift: 0.5 } },
+  // low behind the athlete on the stairs, looking up at the light; it closes in as he climbs and ends just over his head, looking out over everything
+  camera: { up: 2.5, aim: 3.2, summit: { up: 2.9, back: 2.2, aim: 5.5, lift: 0.5 } },
   speed: 7, // he runs up
   glance: false, // and looks only ahead, at the view
   cairn: { x: 2.6, z: -17.2 },

@@ -56,7 +56,7 @@ export interface WorldConfig {
   clear?: number;
   /** Camera: how high above the athlete it rides, and how far above the athlete's feet it aims. */
   camera?: { up: number; aim: number;
-    /** The arrival shot: instead of looking down at the athlete, the camera rises behind it (`up` above its feet, `back` behind) and looks out level (`aim` above its feet, far ahead) at the whole view. `lift` shifts the picture up (0 → 1 of the half height), so the athlete and the horizon sit above the quest board. */
+    /** The summit shot, reached progressively along the whole route: the camera closes in on the athlete as it advances and ends just over its head (`up` above its feet, `back` behind), looking out (`aim` above its feet, far ahead) at the whole view. `lift` shifts the picture up (0 → 1 of the half height), so the athlete and the horizon sit above the quest board. */
     summit?: { up: number; back: number; aim: number; lift: number } };
   /** Top speed on foot, m/s (default 3.3: a walk; 6 and more reads as a run). */
   speed?: number;
