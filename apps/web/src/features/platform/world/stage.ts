@@ -29,6 +29,10 @@ export interface Stage {
 const ATH = '/world-lab/athlete/';
 const SPRITE = { src: '/quest/athlete/athlete-sheet.png', frames: 36, fw: 32, fh: 48, walk: [0, 1, 2, 3, 4, 5, 6, 7], idle: [8, 9, 10, 11, 12, 13, 14, 15], cheer: [16, 17] };
 const STRONG = { walk: [18, 19, 20, 21, 22, 23, 24, 25], cheer: [26, 27] }; // the sheet's muscular athlete
+// per-cel durations of the training clips (public/world-lab/athlete/athlete-training-pivots.json), in ms
+const BURPEE_MS = [110, 105, 100, 95, 140, 90, 105, 115, 130, 130], CURL_MS = [130, 85, 78, 120, 135, 145, 160, 180];
+/** The cel a timed loop shows at time t (s). */
+function frameAt(ms: number[], t: number) { let e = (t * 1000) % ms.reduce((a, b) => a + b, 0); for (let i = 0; i < ms.length; i++) { if (e < ms[i]!) return i; e -= ms[i]!; } return 0; }
 const PX_PER_M = 24; // the athlete's pixel scale: 48 px frame = 2 m
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const sstep = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -332,6 +336,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   // Clips: [frames, pivot x, pivot y]. The rear sheet (the repo's) has its feet on the frame's last row (y = 48); the new views use y = 44.
   const clip = (file: string, frames: number, px = 16, py = 44) => { const tex = keep(pixelImage(file, kick)); tex.repeat.x = 1 / frames; return { tex, frames, dx: (16 - px) / PX_PER_M, lift: (py - 44) / PX_PER_M }; };
   const CLIPS = { rear: clip(SPRITE.src, SPRITE.frames, 16, 48), front: clip(`${ATH}athlete-walk-front.png`, 8), profile: clip(`${ATH}athlete-walk-profile-right.png`, 8),
+    burpee: clip(`${ATH}athlete-burpee-profile-right.png`, 10), curl: clip(`${ATH}athlete-curl-front.png`, 8),
     lookUp: clip(`${ATH}athlete-idle-look-up.png`, 1), planted: clip(`${ATH}athlete-settle-planted.png`, 1), pushup: clip(`${ATH}athlete-pushup-profile-right.png`, 8, 23) };
   const TUCK = { tex: keep(tuckTexture()), frames: 1, dx: 0, lift: 0 };
   const actorMat = keep(new THREE.MeshBasicMaterial({ map: CLIPS.rear.tex, alphaTest: 0.5, fog: true }));
@@ -356,18 +361,6 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
       const fist = new THREE.Mesh(keep(new THREE.BoxGeometry(0.15, 0.15, 0.07)), fistMat); fist.position.y = HAND_Y; g.add(fist); // the hand that holds it
       g.position.set(side * HAND_X, 0, 0.03); billboard.add(g); staffs.push(g);
     }
-  }
-  // the curl bar: held in both hands, in front of the athlete; it comes up fast and goes down slowly
-  const curlBar = new THREE.Group(); curlBar.visible = false;
-  if (cfg.rest === 'curls') {
-    const iron = keep(new THREE.MeshBasicMaterial({ color: '#2a2630' })), steel = keep(new THREE.MeshBasicMaterial({ color: '#8a8690' })), skin = keep(new THREE.MeshBasicMaterial({ color: '#e8b98a' }));
-    const bar = new THREE.Mesh(keep(new THREE.BoxGeometry(1.7, 0.07, 0.05)), steel); curlBar.add(bar);
-    for (const side of [-1, 1]) {
-      for (const [dx, r] of [[0.66, 0.3], [0.76, 0.24]] as const) { const p = new THREE.Mesh(keep(new THREE.BoxGeometry(0.09, r * 2, 0.06)), iron); p.position.x = side * dx; curlBar.add(p); }
-      const fist = new THREE.Mesh(keep(new THREE.BoxGeometry(0.15, 0.15, 0.07)), skin); fist.position.x = side * 0.3; curlBar.add(fist);
-      const arm = new THREE.Mesh(keep(new THREE.BoxGeometry(0.13, 0.36, 0.06)), skin); arm.position.set(side * 0.31, -0.2, -0.01); arm.name = 'forearm'; curlBar.add(arm);
-    }
-    curlBar.position.z = 0.06; billboard.add(curlBar);
   }
   const actorGroup = new THREE.Group(); actorGroup.add(billboard, shadow); add('athlete', actorGroup);
 
@@ -513,13 +506,8 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
       show(TUCK, 0); const r = 10 / PX_PER_M; spin.position.y = r; actor.position.y -= r; spin.rotation.z = -S.dist / r; // the ball's centre is 10 px above the foot line: it rolls without sliding
     } else if (moving) { if (facing === 'rear') show(CLIPS.rear, WALK[stride]!); else if (facing === 'front') show(CLIPS.front, stride); else show(CLIPS.profile, stride, flip); }
     else if (now < S.cheerUntil) show(CLIPS.rear, CHEER[Math.floor(now / 300) % 2]!);
-    else if (cfg.rest === 'burpees' && !paused) { // a burpee: down for a push-up, back up, jump with the arms up, again
-      const u = S.t % 1.9;
-      if (u < 1.0) show(CLIPS.pushup, Math.floor(u / 0.125) % 8);
-      else if (u < 1.2) show(CLIPS.rear, SPRITE.idle[0]!);
-      else { const k = (u - 1.2) / 0.7; show(CLIPS.rear, CHEER[1]!); off.y = 4 * 0.55 * k * (1 - k); }
-      facing = 'rear';
-    } else if (cfg.rest === 'curls') { show(CLIPS.planted, 0); facing = 'front'; } // faces us, the bar in its hands
+    else if (cfg.rest === 'burpees') { show(CLIPS.burpee, paused ? 0 : frameAt(BURPEE_MS, S.t)); facing = 'rear'; } // the whole rep is one painted loop, the jump included: no offset is added
+    else if (cfg.rest === 'curls') { show(CLIPS.curl, paused ? 0 : frameAt(CURL_MS, S.t)); facing = 'front'; } // the bar, the plates and the arms are painted in the cels
     else if (facing === 'front' && S.idle < 2.5) show(CLIPS.planted, 0); // just walked back towards us: stands planted, facing us
     else if (cfg.rest === 'pushups' && S.idle > pushWait && (S.idle - pushWait) % 11 < 9.4 && !paused) show(CLIPS.pushup, Math.floor((S.idle - pushWait) / 0.1125) % 8); // sets of 8 push-ups on the spot, then a breather
     else if (cfg.rest === 'stand' && cfg.glance !== false && S.idle > 5 && (S.idle - 5) % 10 < 2.8 && S.s < LEN - 0.5) show(CLIPS.lookUp, 0); // every so often, looks up the trail
@@ -529,11 +517,6 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
       const ph = S.dist / 2.88 * Math.PI * 2 + i * Math.PI, sw = moving ? Math.sin(ph) : 0, up = now < S.cheerUntil ? 0.5 : 0;
       g.visible = facing === 'rear' || !moving; g.position.y = Math.max(0, sw) * 0.12 + up; g.rotation.x = sw * 0.18; g.rotation.z = 0;
     });
-    if (cfg.rest === 'curls') { // up in 0.45 s, a squeeze at the top, down in 0.8 s
-      const u = paused ? 0 : S.t % 1.6, k = u < 0.45 ? sstep(0, 0.45, u) : u < 0.65 ? 1 : 1 - sstep(0.65, 1.45, u);
-      curlBar.visible = !moving; curlBar.position.y = 0.8 + k * 0.56;
-      curlBar.children.forEach((c) => { if (c.name === 'forearm') c.visible = k < 0.35; }); // the forearms hang with the bar; up, the fists are at the chest
-    }
     actorGroup.position.copy(P0).add(off);
     shadow.position.y = 0.03 - off.y; shadow.visible = !dives || D.phase === 'land'; // the shadow stays on the ground under a hop
 
