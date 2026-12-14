@@ -59,7 +59,10 @@ export const REVERSE: WorldConfig = {
   flights: FLIGHTS,
   floor: { y: -11, color: '#f6dcc0' },
   clear: 2.5,
-  camera: { up: 2.5, aim: 3.2 }, // low behind the athlete, looking up the stairs at the light
+  // low behind the athlete on the stairs, looking up at the light; it closes in as he climbs and ends just over his head, looking out over everything
+  camera: { up: 2.5, aim: 3.2, summit: { up: 2.9, back: 2.2, aim: 5.5, lift: 0.5 } },
+  speed: 7, // he runs up
+  glance: false, // and looks only ahead, at the view
   cairn: { x: 2.6, z: -17.2 },
   tufts: { grass: [1, 2, 3, 4].map((n) => `grass-0${n}-16.png`), reeds: [1, 2].map((n) => `reed-0${n}-16.png`), grassEach: 150, reedEach: 14 },
   rocks: { count: 40, color: '#8a8388' },
