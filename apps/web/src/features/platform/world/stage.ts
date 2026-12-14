@@ -357,6 +357,18 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
       g.position.set(side * HAND_X, 0, 0.03); billboard.add(g); staffs.push(g);
     }
   }
+  // the curl bar: held in both hands, in front of the athlete; it comes up fast and goes down slowly
+  const curlBar = new THREE.Group(); curlBar.visible = false;
+  if (cfg.rest === 'curls') {
+    const iron = keep(new THREE.MeshBasicMaterial({ color: '#2a2630' })), steel = keep(new THREE.MeshBasicMaterial({ color: '#8a8690' })), skin = keep(new THREE.MeshBasicMaterial({ color: '#e8b98a' }));
+    const bar = new THREE.Mesh(keep(new THREE.BoxGeometry(1.7, 0.07, 0.05)), steel); curlBar.add(bar);
+    for (const side of [-1, 1]) {
+      for (const [dx, r] of [[0.66, 0.3], [0.76, 0.24]] as const) { const p = new THREE.Mesh(keep(new THREE.BoxGeometry(0.09, r * 2, 0.06)), iron); p.position.x = side * dx; curlBar.add(p); }
+      const fist = new THREE.Mesh(keep(new THREE.BoxGeometry(0.15, 0.15, 0.07)), skin); fist.position.x = side * 0.3; curlBar.add(fist);
+      const arm = new THREE.Mesh(keep(new THREE.BoxGeometry(0.13, 0.36, 0.06)), skin); arm.position.set(side * 0.31, -0.2, -0.01); arm.name = 'forearm'; curlBar.add(arm);
+    }
+    curlBar.position.z = 0.06; billboard.add(curlBar);
+  }
   const actorGroup = new THREE.Group(); actorGroup.add(billboard, shadow); add('athlete', actorGroup);
 
   // ---------- debug view: route, walkable ribbon, anchors, foot contact, camera vectors ----------
@@ -398,6 +410,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   const dives = cfg.travel === 'dive' && !!cfg.water && !!cfg.dive, D = { phase: 'land' as 'land' | 'air' | 'water', t: 0, splash: -1 }, off = new THREE.Vector3(), endDir = new THREE.Vector3();
   const SINK = 1.2;
   let lens = 0, lensWant = 0, lensSet = 0;
+  const spot = cfg.travel === 'spot'; if (spot) { S.s = S.sT = LEN * (cfg.spot ?? 1); } // works on the spot: the scroll moves the camera only
   let pRaw = 0; // where the page's scroll is, even when the athlete no longer follows it // how far below the surface the feet hang: only the head stays out
   // the splash: drops thrown up from the water, and rings that spread on it
   const DROPS = 26, dropGeo = keep(new THREE.BufferGeometry()), dropPos = new Float32Array(DROPS * 3), dropVel = new Float32Array(DROPS * 3);
@@ -416,15 +429,16 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   function desiredCamera(idleAmt: number) {
     const arrive = sstep(0.86, 1, S.s / LEN);
     const swim = dives && D.phase !== 'land' ? 1 : 0; // in the water: the camera comes forward over the deck and rises, so the deck does not hide the swimmer
-    const top = cfg.camera?.summit, rise = top ? sstep(0, 1, S.s / LEN) : 0; // a summit shot: the further the athlete goes, the closer the camera comes, until it is over its head at the end
-    const far0 = cfg.camera?.arriveBack, back0 = far0 !== undefined ? (S.portrait ? 11.5 : 9.6) + arrive * (far0 - (S.portrait ? 11.5 : 9.6)) : (1 - swim * 0.52) * (S.portrait ? 11.5 - arrive * 3 : 9.6), up0 = swim * 1.3 + (S.portrait ? 4.6 : 3.7) * (cfg.camera ? cfg.camera.up / 3.7 : 1);
+    const top = cfg.camera?.summit, rise = top ? sstep(0, 1, spot ? pRaw : S.s / LEN) : 0; // a summit shot: the further the athlete goes, the closer the camera comes, until it is over its head at the end
+    const far0 = cfg.camera?.arriveBack, back0 = far0 !== undefined ? (S.portrait ? 11.5 : 9.6) + arrive * (far0 - (S.portrait ? 11.5 : 9.6)) : (1 - swim * 0.52) * (spot && cfg.camera?.far ? cfg.camera.far.back * (S.portrait ? 1.2 : 1) : S.portrait ? 11.5 - arrive * 3 : 9.6), up0 = spot && cfg.camera?.far ? cfg.camera.far.up : swim * 1.3 + (S.portrait ? 4.6 : 3.7) * (cfg.camera ? cfg.camera.up / 3.7 : 1);
     const back = top ? back0 + (top.back * (S.portrait ? 1.25 : 1) - back0) * rise : back0, up = top ? up0 + (top.up - up0) * rise : up0, side = (S.portrait ? 0.25 : 0.55) * (1 - rise);
     const sc = S.s - back;
-    if (sc >= 0) at(sc, camRail, camTan); else { camRail.copy(start).addScaledVector(startTan, sc); camTan.copy(startTan); } // before the trailhead: straight back
+    if (spot) { camRail.copy(P0).addScaledVector(T0, -back); camTan.copy(T0); } // straight behind the athlete, wherever the trail went
+    else if (sc >= 0) at(sc, camRail, camTan); else { camRail.copy(start).addScaledVector(startTan, sc); camTan.copy(startTan); } // before the trailhead: straight back
     const rx = -camTan.z, rz = camTan.x; // right of the trail
     const drift = Math.sin(S.t * 0.16) * 0.45 * idleAmt, lift = Math.sin(S.t * 0.11 + 1) * 0.16 * idleAmt;
     wantPos.set(camRail.x + rx * (side + drift), 0, camRail.z + rz * (side + drift));
-    const duck = 1 - sstep(2.5, 6.5, Math.abs(sc - gateS));
+    const duck = spot ? 0 : 1 - sstep(2.5, 6.5, Math.abs(sc - gateS));
     wantPos.y = Math.max(P0.y + up + lift - duck * (up - 1.9), ground(wantPos.x, wantPos.z) + 1.5);
     // on arrival the quest board covers the lower screen: aim lower, so the athlete and the cairn sit above it
     const aim = cfg.camera?.aim ?? 1.5;
@@ -499,6 +513,13 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
       show(TUCK, 0); const r = 10 / PX_PER_M; spin.position.y = r; actor.position.y -= r; spin.rotation.z = -S.dist / r; // the ball's centre is 10 px above the foot line: it rolls without sliding
     } else if (moving) { if (facing === 'rear') show(CLIPS.rear, WALK[stride]!); else if (facing === 'front') show(CLIPS.front, stride); else show(CLIPS.profile, stride, flip); }
     else if (now < S.cheerUntil) show(CLIPS.rear, CHEER[Math.floor(now / 300) % 2]!);
+    else if (cfg.rest === 'burpees' && !paused) { // a burpee: down for a push-up, back up, jump with the arms up, again
+      const u = S.t % 1.9;
+      if (u < 1.0) show(CLIPS.pushup, Math.floor(u / 0.125) % 8);
+      else if (u < 1.2) show(CLIPS.rear, SPRITE.idle[0]!);
+      else { const k = (u - 1.2) / 0.7; show(CLIPS.rear, CHEER[1]!); off.y = 4 * 0.55 * k * (1 - k); }
+      facing = 'rear';
+    } else if (cfg.rest === 'curls') { show(CLIPS.planted, 0); facing = 'front'; } // faces us, the bar in its hands
     else if (facing === 'front' && S.idle < 2.5) show(CLIPS.planted, 0); // just walked back towards us: stands planted, facing us
     else if (cfg.rest === 'pushups' && S.idle > pushWait && (S.idle - pushWait) % 11 < 9.4 && !paused) show(CLIPS.pushup, Math.floor((S.idle - pushWait) / 0.1125) % 8); // sets of 8 push-ups on the spot, then a breather
     else if (cfg.rest === 'stand' && cfg.glance !== false && S.idle > 5 && (S.idle - 5) % 10 < 2.8 && S.s < LEN - 0.5) show(CLIPS.lookUp, 0); // every so often, looks up the trail
@@ -508,6 +529,11 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
       const ph = S.dist / 2.88 * Math.PI * 2 + i * Math.PI, sw = moving ? Math.sin(ph) : 0, up = now < S.cheerUntil ? 0.5 : 0;
       g.visible = facing === 'rear' || !moving; g.position.y = Math.max(0, sw) * 0.12 + up; g.rotation.x = sw * 0.18; g.rotation.z = 0;
     });
+    if (cfg.rest === 'curls') { // up in 0.45 s, a squeeze at the top, down in 0.8 s
+      const u = paused ? 0 : S.t % 1.6, k = u < 0.45 ? sstep(0, 0.45, u) : u < 0.65 ? 1 : 1 - sstep(0.65, 1.45, u);
+      curlBar.visible = !moving; curlBar.position.y = 0.8 + k * 0.56;
+      curlBar.children.forEach((c) => { if (c.name === 'forearm') c.visible = k < 0.35; }); // the forearms hang with the bar; up, the fists are at the chest
+    }
     actorGroup.position.copy(P0).add(off);
     shadow.position.y = 0.03 - off.y; shadow.visible = !dives || D.phase === 'land'; // the shadow stays on the ground under a hop
 
@@ -623,6 +649,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     setTarget(p) {
       pRaw = clamp(p, 0, 1);
       // a rolling world is one move: the first scroll sends the athlete all the way, in one roll, and it stays there
+      if (spot) { kick(); return; }
       if (cfg.travel === 'roll') { if (p > 0.03) S.sT = LEN; }
       else if (dives && D.phase !== 'land') S.sT = LEN; // in the water for good: scrolling back does not bring it out
       else S.sT = clamp(p, 0, 1) * LEN;

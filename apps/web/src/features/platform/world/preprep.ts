@@ -50,6 +50,8 @@ export const PREPREP: WorldConfig = {
   light: { sky: '#e6dcdc', ground: '#6a6068', hemi: 2.3, sun: '#ffbf78', sunPower: 2.0, sunFrom: [-70, 16, -90], fill: '#b9c0e6', fillPower: 0.9, athlete: '#fff1e4' },
   wind: 1,
   fog: { color: '#93a4c6', near: 24, far: 110 },
-  rest: 'stand',
+  // the work before the climb: he is already at the edge of the ledge, doing burpees. The camera starts far behind, comes in with the scroll, and ends over his head on the whole valley.
+  travel: 'spot', rest: 'burpees',
+  camera: { up: 3.7, aim: 1.5, far: { back: 15, up: 4.6 }, summit: { up: 3.2, back: 2.2, aim: 4.5, lift: 0.5 } },
   poster: '/world-lab/preprep/still.webp',
 };
