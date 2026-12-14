@@ -36,6 +36,16 @@ export interface WorldConfig {
   columns?: { count: number; seed: number; above: number; /** Kept clear around the trail (m). */ clear: number; /** Tallest column (m). */ tall: number };
   /** A flat, glowing, scrolling surface (lava) at height y. */
   lava?: { y: number; map: string; speed: [number, number] };
+  /** Flights of real steps ON the route (the athlete climbs them): each flight starts at z0 and has n steps towards −Z. `height()` must use the same numbers (see flightY). */
+  flights?: { list: { z0: number; n: number }[]; run: number; rise: number; width: number };
+  /** Plain stone blocks (lintels, roofs): centre x / z, bottom y above the ground there, size. */
+  blocks?: { x: number; z: number; y: number; w: number; h: number; d: number }[];
+  /** A flat, endless floor far below (a sea of clouds): its height and colour. */
+  floor?: { y: number; color: string };
+  /** Kept clear of grass and rocks around the route (m). Default: just the trail. */
+  clear?: number;
+  /** Camera: how high above the athlete it rides, and how far above the athlete's feet it aims. */
+  camera?: { up: number; aim: number };
   /** Steps climbing away from the end of the route. */
   stairs?: { count: number; rise: number; run: number; width: number };
   banner?: { file: string; x: number; y: number; z: number };
@@ -52,3 +62,10 @@ export interface WorldConfig {
 }
 
 export const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+/** The height of a stairway made of flights (going towards −Z): flat before a flight, one rise per run inside it, flat after. */
+export function flightY(z: number, f: NonNullable<WorldConfig['flights']>) {
+  let y = 0;
+  for (const fl of f.list) y += f.rise * Math.min(fl.n, Math.max(0, Math.ceil((fl.z0 - z) / f.run)));
+  return y;
+}
