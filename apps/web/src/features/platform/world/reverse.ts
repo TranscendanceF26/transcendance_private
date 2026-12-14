@@ -52,6 +52,7 @@ export const REVERSE: WorldConfig = {
     { name: 'broken wall', file: 'ruin-broken-wall-96x64.png', x: 6.6, z: 9.6, size: 4.2, px: [96, 64], base: 2, rot: -0.3 },
   ],
   flights: FLIGHTS,
+  platforms: [{ x: 0.2, z: -17.7, w: 7.6, d: 1.7, h: 1.8, lead: 0.7 }], // the gate's plinth (painted on the gate's front): he jumps onto it, and off it on the far side
   floor: { y: -11, color: '#f6dcc0' },
   clear: 2.5,
   // low behind the athlete on the stairs, looking up at the light; it closes in as he climbs and ends just over his head, looking out over everything
