@@ -24,7 +24,7 @@ export interface WorldConfig {
   /** The one ground function of the world. `d` is the distance to the route centreline. */
   height(x: number, z: number, d: number): number;
   terrain: { map: string; path: [string, string]; land: [string, string]; far: string; farFrom: number; /** Self-lit share of the ground texture (a dark tile under a dark sky). */ glow?: number };
-  stone: { map: string; cap: string };
+  stone: { map: string; cap: string; /** Tints the stone tile (sandstone, for instance). */ tint?: string };
   sky: { file: string; w: number; h: number; x: number; y: number } | { gradient: [number, string][] };
   ridges: Ridge[];
   bands: Band[];
@@ -56,6 +56,8 @@ export interface WorldConfig {
   clear?: number;
   /** Camera: how high above the athlete it rides, and how far above the athlete's feet it aims. */
   camera?: { up: number; aim: number;
+    /** Extra drop of the aim on arrival (m), so the athlete stands clear above the quest board. */
+    low?: number;
     /** The summit shot, reached progressively along the whole route: the camera closes in on the athlete as it advances and ends just over its head (`up` above its feet, `back` behind), looking out (`aim` above its feet, far ahead) at the whole view. `lift` shifts the picture up (0 → 1 of the half height), so the athlete and the horizon sit above the quest board. */
     summit?: { up: number; back: number; aim: number; lift: number } };
   /** Top speed on foot, m/s (default 3.3: a walk; 6 and more reads as a run). */
@@ -79,6 +81,10 @@ export interface WorldConfig {
   dive?: { distance: number; height: number };
   /** A carved relief of an athlete flexing, lit by the fires: where it stands and how tall it is (m). Generated art. */
   statue?: { x: number; z: number; h: number };
+  /** A big sun disc in the sky (banded, generated): where it sits relative to the camera's opening view, and its size (m at 290 m). */
+  sunDisc?: { x: number; y: number; size: number; colors: [string, string, string] };
+  /** A giant stone head half buried in the ground (a generated pixel relief): where, how wide (m), and its turn. */
+  colossus?: { x: number; z: number; size: number; rot?: number; sink: number };
   /** The still: the whole experience without motion, and the placeholder while the live scene loads. */
   poster: string;
 }

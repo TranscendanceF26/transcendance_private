@@ -5,7 +5,7 @@
 // Everything world-specific comes from a WorldConfig (config.ts): Pre-prep and The Grind are two configs of this file.
 import * as THREE from 'three';
 import type { WorldConfig } from './config';
-import { bandTexture, glitterTexture, gradientTexture, pixelImage, rng, shadowTexture, statueTexture, tuckTexture, waterTexture } from './textures';
+import { bandTexture, glitterTexture, gradientTexture, pixelImage, rng, shadowTexture, blockTexture, colossusTexture, sandTexture, statueTexture, sunTexture, tuckTexture, waterTexture } from './textures';
 
 export type StageMode = 'full' | 'lite';
 export interface StageStats { frameMsP95: number; drawCalls: number; triangles: number; internal: string; s: number; length: number; grounded: boolean; anchor: string; running: boolean }
@@ -80,6 +80,8 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   const skyWide = 'file' in cfg.sky ? 2 : 1, skyShift = 'file' in cfg.sky ? -skyAt.w / 2 : 0;
   const sky = new THREE.Mesh(plane(skyAt.w * skyWide, skyAt.h), basic(skyTex, { depthWrite: false }));
   sky.position.set(skyAt.x + skyShift, skyAt.y, -300); sky.renderOrder = -20; add('sky', sky);
+  const sunDisc = cfg.sunDisc ? new THREE.Mesh(plane(cfg.sunDisc.size, cfg.sunDisc.size), basic(keep(sunTexture(cfg.sunDisc.colors)), { transparent: true, depthWrite: false })) : null;
+  if (sunDisc) { sunDisc.renderOrder = -19; add('sun', sunDisc); } // behind every ridge and cloud band, in front of the sky
   for (const r of cfg.ridges) { // a strip that tiles in X; `show` keeps only its top part
     const t = art(r.file, 'x'); t.repeat.set(r.tiles, r.show); t.offset.y = 1 - r.show;
     const h = r.tileW / 4 * r.show, m = new THREE.Mesh(plane(r.tileW * r.tiles, h), basic(t, { transparent: true, alphaTest: 0.5 })); m.position.set(0, r.top - h / 2, r.z); m.renderOrder = r.order; add(r.name, m);
@@ -112,7 +114,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     const g = keep(new THREE.BufferGeometry());
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.setIndex(idx); g.computeVertexNormals();
-    const map = art(T.map, 'xy');
+    const map = T.map === 'gen:sand' ? keep(sandTexture()) : art(T.map, 'xy');
     add('terrain', new THREE.Mesh(g, keep(new THREE.MeshLambertMaterial({ vertexColors: true, map, flatShading: true, ...(T.glow ? { emissive: '#ffffff', emissiveMap: map, emissiveIntensity: T.glow } : {}) }))));
   }
 
@@ -136,7 +138,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   }
 
   // ---------- stone: pillars as geometry, so they occlude and are occluded for real ----------
-  const stone = keep(new THREE.MeshLambertMaterial({ map: art(cfg.stone.map, 'xy'), flatShading: true }));
+  const stone = keep(new THREE.MeshLambertMaterial({ map: cfg.stone.map === 'gen:blocks' ? keep(blockTexture()) : art(cfg.stone.map, 'xy'), flatShading: true, color: cfg.stone.tint ?? '#ffffff' }));
   const capMat = keep(new THREE.MeshLambertMaterial({ color: cfg.stone.cap, flatShading: true }));
   const box = (w: number, h: number, d: number, mat: THREE.Material) => {
     const g = keep(new THREE.BoxGeometry(w, h, d)), a = g.getAttribute('uv') as THREE.BufferAttribute;
@@ -245,6 +247,11 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   }
   // ---------- the statue: a carved relief, lit warm by the fires ----------
   const statueMat = cfg.statue ? keep(new THREE.MeshBasicMaterial({ map: keep(statueTexture()), alphaTest: 0.5, fog: false })) : null;
+  if (cfg.colossus) { // a giant head, half buried, leaning back in the sand
+    const K = cfg.colossus, h = K.size * 56 / 72, g = keep(new THREE.PlaneGeometry(K.size, h)); g.translate(0, h / 2 - K.sink, 0);
+    const m = new THREE.Mesh(g, keep(new THREE.MeshBasicMaterial({ map: keep(colossusTexture()), alphaTest: 0.5, side: THREE.DoubleSide, color: L.athlete })));
+    m.position.set(K.x, ground(K.x, K.z), K.z); m.rotation.set(-0.22, K.rot ?? 0, 0); add('colossus', m);
+  }
   if (cfg.statue && statueMat) {
     const T = cfg.statue, w = T.h * 64 / 76, g = keep(new THREE.PlaneGeometry(w, T.h)); g.translate(0, T.h / 2, 0);
     const m = new THREE.Mesh(g, statueMat); m.position.set(T.x, ground(T.x, T.z), T.z); add('statue', m);
@@ -374,7 +381,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     wantPos.y = Math.max(P0.y + up + lift - duck * (up - 1.9), ground(wantPos.x, wantPos.z) + 1.5);
     // on arrival the quest board covers the lower screen: aim lower, so the athlete and the cairn sit above it
     const aim = cfg.camera?.aim ?? 1.5;
-    const low = cfg.rest === 'pushups' ? 1.5 : 0; // push-ups are low: aim lower still, so they stay above the quest board
+    const low = cfg.camera?.low ?? (cfg.rest === 'pushups' ? 1.5 : 0); // push-ups are low: aim lower still, so they stay above the quest board
     wantLook.set(P0.x + heading.x * 5, P0.y + aim - arrive * (aim + low + (S.portrait ? 2.3 : 0.9)), P0.z + heading.z * 5);
     if (top) { const far = 5 + 40 * rise; wantLook.set(P0.x + heading.x * far, P0.y + aim + (top.aim - aim) * rise, P0.z + heading.z * far); } // level, far out: the whole view
     lensWant = top ? top.lift * rise : 0;
@@ -477,6 +484,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     }
     if (waterTex) { waterTex.offset.x += 0.006 * amb; waterTex.offset.y += 0.002 * amb; if (glitterTex) glitterTex.offset.y = Math.floor(S.t * 3) * 0.031; } // the glitter steps, it does not slide
     if (cfg.lava && lavaTex) { lavaTex.offset.x += cfg.lava.speed[0] * amb; lavaTex.offset.y += cfg.lava.speed[1] * amb; hemi.groundColor.copy(groundGlow).multiplyScalar(0.88 + 0.12 * Math.sin(S.t * 1.7) * Math.sin(S.t * 0.9)); } // the lava breathes
+    if (sunDisc && cfg.sunDisc) sunDisc.position.set(camera.position.x + cfg.sunDisc.x, cfg.sunDisc.y + camera.position.y - skyY0, -290);
     sky.position.set(camera.position.x + skyAt.x + skyShift, skyAt.y + camera.position.y - skyY0, -300); // the sky is infinitely far: it follows the camera, the ridges do not
     if (cfg.banner) {
       const a = bannerGeo.getAttribute('position') as THREE.BufferAttribute;

@@ -129,3 +129,55 @@ export function tuckTexture() {
   }
   const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; return t;
 }
+
+/** A low sun: three banded discs, the 16-bit way. On transparent. */
+export function sunTexture(colors: [string, string, string]) {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d')!;
+  [[31, colors[2]], [27, colors[1]], [22, colors[0]]].forEach(([r, col]) => { g.fillStyle = col as string; for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) if (Math.hypot(x + 0.5 - 32, y + 0.5 - 32) <= (r as number)) g.fillRect(x, y, 1, 1); });
+  const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+/** A colossal stone head lying on its side, with a banded headdress, as a sandstone pixel relief on transparent. Generated art, 72 × 56. */
+export function colossusTexture() {
+  const W = 72, H = 56, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d')!;
+  const OUT = '#3a2a22', DARK = '#7a5a44', MID = '#a98262', LIGHT = '#d2a878', HI = '#f0cf98';
+  const inside = (x: number, y: number) => { const dx = (x - 38) / 30, dy = (y - 30) / 24; return dx * dx + dy * dy <= 1; }; // the head, tilted: an ellipse leaning right
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const xr = x + (y - 30) * 0.35; // the tilt
+    if (!inside(xr, y)) { if (inside(xr - 1, y) || inside(xr + 1, y) || inside(xr, y - 1) || inside(xr, y + 1)) { g.fillStyle = OUT; g.fillRect(x, y, 1, 1); } continue; }
+    const dx = (xr - 38) / 30, dy = (y - 30) / 24, lit = -dx * 0.6 - dy * 0.8; // lit from the upper left (the low sun)
+    let col = lit > 0.45 ? HI : lit > 0.1 ? LIGHT : lit > -0.3 ? MID : DARK;
+    const band = Math.hypot(dx * 1.05, dy + 0.15); // the headdress: bands round the crown
+    if (dy < -0.18 && band > 0.5) col = Math.floor(band * 14) % 2 ? DARK : col === HI ? LIGHT : MID;
+    g.fillStyle = col; g.fillRect(x, y, 1, 1);
+  }
+  const px = (x: number, y: number, w: number, h: number, col: string) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  px(22, 27, 9, 2, OUT); px(23, 29, 7, 1, DARK); px(38, 28, 9, 2, OUT); px(39, 30, 7, 1, DARK); // closed eyes
+  px(20, 24, 12, 1, DARK); px(37, 25, 12, 1, DARK); // brows
+  px(31, 29, 3, 9, DARK); px(30, 37, 6, 2, OUT); px(29, 31, 2, 6, LIGHT); // nose
+  px(25, 42, 14, 2, OUT); px(27, 44, 10, 1, DARK); px(26, 41, 12, 1, LIGHT); // mouth
+  px(8, 20, 2, 16, DARK); px(11, 16, 1, 9, DARK); px(52, 38, 9, 1, DARK); px(56, 39, 1, 6, DARK); // cracks
+  const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+/** Sand: a pale grain with a few darker specks and wind ripples. Multiplies the terrain's vertex colours. Tiles. */
+export function sandTexture(seed = 41) {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d')!, r = rng(seed);
+  g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, 64, 64);
+  for (let i = 0; i < 520; i++) { const v = 205 + Math.floor(r() * 50); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(Math.floor(r() * 64), Math.floor(r() * 64), 1, 1); }
+  for (let y = 3; y < 64; y += 8) for (let x = 0; x < 64; x++) if (r() < 0.75) { g.fillStyle = 'rgb(206,206,206)'; g.fillRect(x, y + Math.round(Math.sin(x * 0.4 + y) * 1.2), 1, 1); } // ripples
+  const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; return t;
+}
+
+/** Pale stone blocks with dark joints (sandstone when tinted). Tiles. */
+export function blockTexture(seed = 43) {
+  const c = document.createElement('canvas'); c.width = 32; c.height = 32; const g = c.getContext('2d')!, r = rng(seed);
+  g.fillStyle = '#6a6a6a'; g.fillRect(0, 0, 32, 32);
+  for (let row = 0; row < 4; row++) for (let col = -1; col < 4; col++) {
+    const x = col * 8 + (row % 2 ? 4 : 0), y = row * 8, v = 200 + Math.floor(r() * 50);
+    g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x + 1, y + 1, 7, 7);
+    g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x + 1, y + 1, 7, 1); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(x + 1, y + 7, 7, 1);
+    if (r() < 0.3) { g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(x + 2 + Math.floor(r() * 4), y + 2 + Math.floor(r() * 3), 1, 3); }
+  }
+  const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; return t;
+}
