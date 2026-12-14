@@ -9,7 +9,7 @@ import { WorldStage, type WorldMode, type WorldStageHandle } from './WorldStage'
 import './world.css';
 
 const LIT_KEY = 'wl-preprep-lit';
-const WORLDS = [['preprep', 'Pre-prep', 'PRE-PREP', 'Find your footing before the climb.', 'WORLD 01 / 04 · WEEK 1'], ['grind', 'The Grind', 'THE GRIND', 'Through the fire, one day at a time.', 'WORLD 02 / 04 · WEEK 5'], ['reverse', 'Reverse Diet', 'REVERSE DIET', 'The climb back toward the light.', 'WORLD 03 / 04 · WEEK 12'], ['stepzero', 'Step Zero', 'STEP ZERO', 'Hold your balance. Choose what comes next.', 'WORLD 04 / 04 · WEEK 20'], ['leanbulk', 'Lean Bulk', 'LEAN BULK', 'Build the engine. Fuel it well.', 'LEAN BULK · WEEK 3'], ['reset', 'Reset', 'RESET', 'A short block, on purpose. The desert is temporary.', 'RESET · WEEK 2']] as const;
+const WORLDS = [['preprep', 'Pre-prep', 'PRE-PREP', 'Find your footing before the climb.', 'WORLD 01 / 04 · WEEK 1'], ['grind', 'The Grind', 'THE GRIND', 'Through the fire, one day at a time.', 'WORLD 02 / 04 · WEEK 5'], ['reverse', 'Reverse Diet', 'REVERSE DIET', 'The climb back toward the light.', 'WORLD 03 / 04 · WEEK 12'], ['stepzero', 'Step Zero', 'STEP ZERO', 'Hold your balance. Choose what comes next.', 'WORLD 04 / 04 · WEEK 20'], ['leanbulk', 'Lean Bulk', 'LEAN BULK', 'Build the engine. Fuel it well.', 'LEAN BULK · WEEK 3'], ['reset', 'Reset', 'RESET', 'A short block, on purpose. The desert is temporary.', 'RESET · WEEK 2'], ['disney', 'Disneyland', 'DISNEYLAND', 'Look how far you have come.', 'THE FINAL DESTINATION']] as const;
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
