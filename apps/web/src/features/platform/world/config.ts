@@ -55,7 +55,13 @@ export interface WorldConfig {
   /** Kept clear of grass and rocks around the route (m). Default: just the trail. */
   clear?: number;
   /** Camera: how high above the athlete it rides, and how far above the athlete's feet it aims. */
-  camera?: { up: number; aim: number };
+  camera?: { up: number; aim: number;
+    /** The summit shot, reached progressively along the whole route: the camera closes in on the athlete as it advances and ends just over its head (`up` above its feet, `back` behind), looking out (`aim` above its feet, far ahead) at the whole view. `lift` shifts the picture up (0 → 1 of the half height), so the athlete and the horizon sit above the quest board. */
+    summit?: { up: number; back: number; aim: number; lift: number } };
+  /** Top speed on foot, m/s (default 3.3: a walk; 6 and more reads as a run). */
+  speed?: number;
+  /** False: the athlete never does the "looks up the trail" idle (a profile glance). */
+  glance?: boolean;
   /** Steps climbing away from the end of the route. */
   stairs?: { count: number; rise: number; run: number; width: number };
   banner?: { file: string; x: number; y: number; z: number };
