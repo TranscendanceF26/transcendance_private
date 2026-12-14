@@ -5,7 +5,7 @@
 // Everything world-specific comes from a WorldConfig (config.ts): Pre-prep and The Grind are two configs of this file.
 import * as THREE from 'three';
 import type { WorldConfig } from './config';
-import { bandTexture, glitterTexture, gradientTexture, pixelImage, rng, shadowTexture, waterTexture } from './textures';
+import { bandTexture, glitterTexture, gradientTexture, pixelImage, rng, shadowTexture, statueTexture, tuckTexture, waterTexture } from './textures';
 
 export type StageMode = 'full' | 'lite';
 export interface StageStats { frameMsP95: number; drawCalls: number; triangles: number; internal: string; s: number; length: number; grounded: boolean; anchor: string; running: boolean }
@@ -243,6 +243,12 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     }
     add('barbells', gym);
   }
+  // ---------- the statue: a carved relief, lit warm by the fires ----------
+  const statueMat = cfg.statue ? keep(new THREE.MeshBasicMaterial({ map: keep(statueTexture()), alphaTest: 0.5, fog: false })) : null;
+  if (cfg.statue && statueMat) {
+    const T = cfg.statue, w = T.h * 64 / 76, g = keep(new THREE.PlaneGeometry(w, T.h)); g.translate(0, T.h / 2, 0);
+    const m = new THREE.Mesh(g, statueMat); m.position.set(T.x, ground(T.x, T.z), T.z); add('statue', m);
+  }
   // ---------- braziers: a stone post, a bowl, a flame that flickers and the light it throws ----------
   const flames: { flame: THREE.Mesh; halo: THREE.Mesh; light: THREE.PointLight | null; ph: number }[] = [];
   if (cfg.braziers?.length) {
@@ -300,16 +306,18 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   const clip = (file: string, frames: number, px = 16, py = 44) => { const tex = keep(pixelImage(file, kick)); tex.repeat.x = 1 / frames; return { tex, frames, dx: (16 - px) / PX_PER_M, lift: (py - 44) / PX_PER_M }; };
   const CLIPS = { rear: clip(SPRITE.src, SPRITE.frames, 16, 48), front: clip(`${ATH}athlete-walk-front.png`, 8), profile: clip(`${ATH}athlete-walk-profile-right.png`, 8),
     lookUp: clip(`${ATH}athlete-idle-look-up.png`, 1), planted: clip(`${ATH}athlete-settle-planted.png`, 1), pushup: clip(`${ATH}athlete-pushup-profile-right.png`, 8, 23) };
+  const TUCK = { tex: keep(tuckTexture()), frames: 1, dx: 0, lift: 0 };
   const actorMat = keep(new THREE.MeshBasicMaterial({ map: CLIPS.rear.tex, alphaTest: 0.5, fog: true }));
   const actorGeo = keep(new THREE.PlaneGeometry(SPRITE.fw / PX_PER_M, SPRITE.fh / PX_PER_M)); actorGeo.translate(0, SPRITE.fh / PX_PER_M / 2 - 4 / PX_PER_M, 0); // pivot (16, 44) sits on the origin
   const actor = new THREE.Mesh(actorGeo, actorMat);
   /** Shows one frame of a clip; `flip` mirrors it around its pivot (the profiles face right). */
-  const show = (c: (typeof CLIPS)[keyof typeof CLIPS], f: number, flip = false) => {
+  const show = (c: { tex: THREE.Texture; frames: number; dx: number; lift: number }, f: number, flip = false) => {
     if (actorMat.map !== c.tex) actorMat.map = c.tex;
     c.tex.repeat.x = (flip ? -1 : 1) / c.frames; c.tex.offset.x = (flip ? f + 1 : f) / c.frames; actor.position.set(flip ? -c.dx : c.dx, c.lift, 0);
   };
   const shadow = new THREE.Mesh(plane(0.95, 0.42), keep(new THREE.MeshBasicMaterial({ map: keep(shadowTexture()), transparent: true, depthWrite: false, opacity: 0.8 }))); shadow.rotation.x = -Math.PI / 2; shadow.renderOrder = 1;
-  const billboard = new THREE.Group(); billboard.add(actor);
+  const spin = new THREE.Group(); spin.add(actor); // a roll turns the athlete around its middle
+  const billboard = new THREE.Group(); billboard.add(spin);
   const actorGroup = new THREE.Group(); actorGroup.add(billboard, shadow); add('athlete', actorGroup);
 
   // ---------- debug view: route, walkable ribbon, anchors, foot contact, camera vectors ----------
@@ -350,7 +358,8 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     wantPos.y = Math.max(P0.y + up + lift - duck * (up - 1.9), ground(wantPos.x, wantPos.z) + 1.5);
     // on arrival the quest board covers the lower screen: aim lower, so the athlete and the cairn sit above it
     const aim = cfg.camera?.aim ?? 1.5;
-    wantLook.set(P0.x + heading.x * 5, P0.y + aim - arrive * (aim + (S.portrait ? 2.3 : 0.9)), P0.z + heading.z * 5);
+    const low = cfg.rest === 'pushups' ? 1.5 : 0; // push-ups are low: aim lower still, so they stay above the quest board
+    wantLook.set(P0.x + heading.x * 5, P0.y + aim - arrive * (aim + low + (S.portrait ? 2.3 : 0.9)), P0.z + heading.z * 5);
     if (S.portrait) wantLook.x += (cfg.cairn.x - P0.x) * 0.45 * arrive; // the narrow frame turns a little towards the cairn
   }
 
@@ -358,7 +367,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     const amb = paused ? 0 : dt; // pause freezes the world's own motion; the athlete still answers the user
     S.t += amb;
     // --- athlete: walks to the target at its own speed (never bound to scroll pixels), settles on the route
-    const gap = S.sT - S.s, far = Math.abs(gap) > 7, vmax = far ? 8.5 : 3.3;
+    const rolls = cfg.travel === 'roll', gap = S.sT - S.s, far = Math.abs(gap) > 7, vmax = far ? 9.5 : rolls ? 6.2 : 3.3;
     const want = Math.abs(gap) < 0.015 ? 0 : Math.sign(gap) * Math.min(vmax, Math.abs(gap) * 2.4 + 0.5);
     S.v += clamp(want - S.v, -14 * dt, 14 * dt);
     let step = S.v * dt; if (Math.abs(step) > Math.abs(gap)) { step = gap; S.v = 0; }
@@ -378,11 +387,15 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
       if (side !== 'profile' || Math.abs(along) < 0.4) facing = side; // a little hysteresis, so it does not flicker on a bend
       if (facing === 'profile') flip = across < 0;
     }
+    const pushWait = rolls ? 0.15 : 1.2; // out of a roll, straight into the push-ups
     const stride = ((Math.floor(S.dist / 0.36) % 8) + 8) % 8; // a frame per 36 cm: feet step, they don't slide
-    if (moving) { if (facing === 'rear') show(CLIPS.rear, SPRITE.walk[stride]!); else if (facing === 'front') show(CLIPS.front, stride); else show(CLIPS.profile, stride, flip); }
+    spin.position.y = 0; spin.rotation.z = 0;
+    if (moving && rolls) { // tucked into a ball, turning as it travels
+      show(TUCK, 0); const r = 10 / PX_PER_M; spin.position.y = r; actor.position.y -= r; spin.rotation.z = -S.dist / r; // the ball's centre is 10 px above the foot line: it rolls without sliding
+    } else if (moving) { if (facing === 'rear') show(CLIPS.rear, SPRITE.walk[stride]!); else if (facing === 'front') show(CLIPS.front, stride); else show(CLIPS.profile, stride, flip); }
     else if (now < S.cheerUntil) show(CLIPS.rear, SPRITE.cheer[Math.floor(now / 300) % 2]!);
     else if (facing === 'front' && S.idle < 2.5) show(CLIPS.planted, 0); // just walked back towards us: stands planted, facing us
-    else if (cfg.rest === 'pushups' && S.s < LEN - 0.5 && S.idle > 1.2 && (S.idle - 1.2) % 11 < 7.2 && !paused) show(CLIPS.pushup, Math.floor((S.idle - 1.2) / 0.1125) % 8); // sets of 8 push-ups on the spot, then a breather
+    else if (cfg.rest === 'pushups' && S.idle > pushWait && (S.idle - pushWait) % 11 < 7.2 && !paused) show(CLIPS.pushup, Math.floor((S.idle - pushWait) / 0.1125) % 8); // sets of 8 push-ups on the spot, then a breather
     else if (cfg.rest === 'stand' && S.idle > 5 && (S.idle - 5) % 10 < 2.8 && S.s < LEN - 0.5) show(CLIPS.lookUp, 0); // every so often, looks up the trail
     else { facing = 'rear'; show(CLIPS.rear, SPRITE.idle[Math.floor(S.t / 0.17) % 8]!); }
     actorGroup.position.copy(P0);
@@ -423,6 +436,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     const flicker = paused ? 1 : 0.9 + 0.1 * Math.sin(S.t * 9) * Math.sin(S.t * 5.3);
     const power = S.litLevel * flicker + S.flare * 0.8;
     lamp.intensity = mode === 'full' ? power * 16 : 0;
+    if (statueMat) statueMat.color.setScalar(paused ? 1 : 0.9 + 0.1 * Math.sin(S.t * 7.1) * Math.sin(S.t * 4.3)); // the firelight plays on the stone
     for (const f of flames) { // each fire flickers on its own
       const k = paused ? 1 : 0.86 + 0.14 * Math.sin(S.t * 9.3 + f.ph) * Math.sin(S.t * 5.7 + f.ph * 2) + 0.06 * Math.sin(S.t * 21 + f.ph);
       f.flame.scale.set(0.85 + 0.2 * k, 0.7 + 0.5 * k, 0.85 + 0.2 * k); f.flame.rotation.y = S.t * 2 + f.ph;

@@ -51,7 +51,7 @@ flat ruins, lava, columns, stairs, light, fog, what the athlete does at rest. `s
 | The Grind (`grind.ts`) | A rock causeway over a scrolling lava surface, basalt columns (one instanced mesh), ash and ember bands, light from below, stairs at the end. The athlete does sets of 8 push-ups whenever it stops. |
 | Reverse Diet (`reverse.ts`) | "The climb back toward the light": two flights of real steps and a landing (one block per step, its top exactly where `height()` puts the feet), stone posts, a sea of clouds below (a floor plane and five cloud bands), the snow peaks beyond, and a gate on the summit with the sun inside it. The camera rides low and looks up the stairs. It reuses the golden pack (stone, ground, sky, ridges, clouds); the gate is plain blocks. |
 | Step Zero (`stepzero.ts`) | "Hold your balance. Choose what comes next": a flat path along a lake at sunset, a wooden fence, blossom trees shedding petals across the path, the castle and its waterfall across the water, the sun's glitter trail on the lake, and a deck on a headland where the path ends. It reuses the golden pack; the water, the glitter, the trees and the wood are generated. |
-| Lean Bulk (`leanbulk.ts`) | "Build the engine. Fuel it well": a forge-gym on a cliff at night. A stone terrace lit by nine braziers (flames that flicker on their own, three of them real lights in Full), racks of barbells and benches in dark iron, columns, sparks in the air, a sea of clouds below, and a statue of an athlete flexing against the last light. The athlete does sets of push-ups whenever it stops. It reuses The Grind's rock tile; everything else is generated shapes. |
+| Lean Bulk (`leanbulk.ts`) | "Build the engine. Fuel it well": a forge-gym on a cliff at night. A stone terrace lit by nine braziers (flames that flicker on their own, three of them real lights in Full), racks of barbells and benches in dark iron, columns, sparks in the air, a sea of clouds below, and a wall with a carved, fire-lit relief of an athlete flexing (a generated pixel texture). The route is short on purpose. The athlete travels in forward rolls (a generated tucked-ball cel that turns as it moves) and goes straight into push-ups when it stops, the end included. It reuses The Grind's rock tile; everything else is generated shapes. |
 
 Athlete: back view walking away, front view walking back, profile across, planted settle, look-up idle, push-ups. Each
 clip is anchored at its own pivot (the rear sheet's feet are on the frame's last row: pivot y = 48, the new views y = 44,
@@ -74,7 +74,7 @@ the push-up's near palm x = 23). The same 4 px fix is applied to the 2D scene (`
   its opening fits the trail.
 - The Grind's and Reverse Diet's 2D fallback and Still use the repo's / pack's existing pictures; the 2D paths there were not re-authored.
 - The Grind, Reverse Diet, Step Zero and Lean Bulk were only checked in the lab: no test account is in those phases.
-- In the push-up worlds (The Grind, Lean Bulk) the athlete stands at the end of the route, so the quest board does not hide it.
+- In the push-up worlds (The Grind, Lean Bulk) the camera aims lower on arrival, so the push-ups stay above the quest board.
 - `public/world-lab/` (about 1.2 MB) ships in every build: it is now production art. Rename the folder when the lab's
   name stops making sense.
 - There is no in-product pause for the world's motion; reduced-motion users get the static scene.

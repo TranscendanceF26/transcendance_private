@@ -6,9 +6,9 @@ import { smooth, type WorldConfig } from './config';
 export const LEANBULK: WorldConfig = {
   id: 'leanbulk', version: 1, art: '/world-lab/grind/',
   // up the last steps of the cliff path, then across the terrace, between the racks, to the foot of the statue
-  route: [[1.2, 12], [0.9, 8.5], [0.2, 5], [-0.4, 1.5], [0, -2.5], [0.4, -6.5], [0.2, -10.5], [0, -14], [0, -16.8]],
+  route: [[0.6, 8], [0.2, 5], [-0.4, 1.5], [0, -2.5], [0.4, -6.5], [0.2, -10.5], [0, -13.6], [0, -15.6]], // short on purpose: a few rolls and he is there
   halfWidth: 0.95,
-  anchors: [{ name: 'cliff path', at: 0 }, { name: 'the terrace', at: 0.3 }, { name: 'the racks', at: 0.62 }, { name: 'the statue', at: 1 }],
+  anchors: [{ name: 'cliff path', at: 0 }, { name: 'the terrace', at: 0.2 }, { name: 'the racks', at: 0.6 }, { name: 'the statue', at: 1 }],
   height(x, z, d) {
     const path = 1 - smooth(1.4, 3.2, d);
     const onTerrace = (1 - smooth(9.5, 12, Math.abs(x))) * (1 - smooth(-22, -25, z)) * (1 - smooth(4.5, 7, z)); // a flat stone floor
@@ -32,18 +32,12 @@ export const LEANBULK: WorldConfig = {
   pillars: [
     { name: 'column L1', x: -6.6, z: 2.4, w: 1.0, h: 4.6, d: 1.0 }, { name: 'column R1', x: 6.8, z: 2.2, w: 1.0, h: 4.6, d: 1.0 },
     { name: 'column L2', x: -8.2, z: -8, w: 1.0, h: 5.4, d: 1.0 }, { name: 'column R2', x: 8.2, z: -8.4, w: 1.0, h: 5.4, d: 1.0 },
-    { name: 'hall L', x: -5.4, z: -20.4, w: 1.3, h: 7.4, d: 1.3 }, { name: 'hall R', x: 5.4, z: -20.4, w: 1.3, h: 7.4, d: 1.3 },
+    { name: 'hall L', x: -5.6, z: -20.2, w: 1.3, h: 8.6, d: 1.3 }, { name: 'hall R', x: 5.6, z: -20.2, w: 1.3, h: 8.6, d: 1.3 },
   ],
   blocks: [
-    { x: 0, z: -23.4, y: 0, w: 12.6, h: 8.2, d: 1.0 }, // the parapet behind the statue (it stands on the cliff's edge, so only its top shows)
-    { x: 0, z: -20.4, y: 7.3, w: 13.6, h: 0.9, d: 2.2 }, // its lintel
-    // the statue: an athlete flexing, in stone blocks
-    { x: 0, z: -20.2, y: 0, w: 3.2, h: 0.7, d: 1.6 }, // plinth
-    { x: -0.5, z: -20.2, y: 0.7, w: 0.75, h: 1.9, d: 0.8 , pale: true }, { x: 0.5, z: -20.2, y: 0.7, w: 0.75, h: 1.9, d: 0.8 , pale: true }, // legs
-    { x: 0, z: -20.2, y: 2.6, w: 1.9, h: 1.0, d: 0.95 , pale: true }, { x: 0, z: -20.2, y: 3.6, w: 2.5, h: 1.2, d: 1.05 , pale: true }, // waist, chest
-    { x: 0, z: -20.2, y: 4.9, w: 0.85, h: 0.9, d: 0.85 , pale: true }, // head
-    { x: -1.7, z: -20.2, y: 4.1, w: 0.95, h: 0.75, d: 0.8 , pale: true }, { x: 1.7, z: -20.2, y: 4.1, w: 0.95, h: 0.75, d: 0.8 , pale: true }, // upper arms, out
-    { x: -2.0, z: -20.2, y: 4.85, w: 0.7, h: 1.25, d: 0.75 , pale: true }, { x: 2.0, z: -20.2, y: 4.85, w: 0.7, h: 1.25, d: 0.75 , pale: true }, // forearms, up
+    { x: 0, z: -21.2, y: 0, w: 12.6, h: 8.6, d: 1.0 }, // the wall the statue is carved on
+    { x: 0, z: -20.6, y: 8.6, w: 14.2, h: 0.9, d: 2.4 }, // its lintel
+    { x: 0, z: -19.4, y: 0, w: 4.4, h: 0.6, d: 1.4 }, // the statue's plinth
     // two benches
     { x: -3.6, z: -11.6, y: 0.42, w: 0.7, h: 0.14, d: 2.2, iron: true }, { x: -3.6, z: -11.6, y: 0, w: 0.5, h: 0.42, d: 1.6, iron: true },
     { x: 4.4, z: -3.4, y: 0.42, w: 0.7, h: 0.14, d: 2.2, iron: true, rot: 0.5 }, { x: 4.4, z: -3.4, y: 0, w: 0.5, h: 0.42, d: 1.6, iron: true, rot: 0.5 },
@@ -55,12 +49,12 @@ export const LEANBULK: WorldConfig = {
     { x: -3.6, z: -11.6, len: 2.8, rot: 0, plates: 3, rack: true },
   ],
   braziers: [
-    { x: -2.6, z: 3.6, h: 1.5 }, { x: 2.9, z: -6.2, h: 1.5 }, { x: -2.6, z: -17.6, h: 1.7 }, // these three light the floor (the last one, the statue)
-    { x: 3.2, z: 3.9, h: 1.5 }, { x: -7.4, z: -3.2, h: 1.9 }, { x: 7.6, z: -3.6, h: 1.9 }, { x: 2.9, z: -18.6, h: 1.7 }, { x: -6.8, z: -13, h: 1.9 }, { x: 7.2, z: -13.6, h: 1.9 },
+    { x: -2.6, z: 3.6, h: 1.5 }, { x: 2.9, z: -6.2, h: 1.5 }, { x: -3.4, z: -19.2, h: 1.7 }, // these three light the floor (the last one, the statue)
+    { x: 3.2, z: 3.9, h: 1.5 }, { x: -7.4, z: -3.2, h: 1.9 }, { x: 7.6, z: -3.6, h: 1.9 }, { x: 3.4, z: -19.2, h: 1.7 }, { x: -6.8, z: -13, h: 1.9 }, { x: 7.2, z: -13.6, h: 1.9 },
   ],
   floor: { y: -15, color: '#3a2c58' },
   clear: 2.2,
-  cairn: { x: 2.2, z: -17.4 },
+  cairn: { x: 2.4, z: -16.4 },
   tufts: { grass: [], reeds: [], grassEach: 0, reedEach: 0 },
   rocks: { count: 18, color: '#4a4048' },
   // night: a cold sky, the warm bounce of fire off the stone floor
@@ -68,5 +62,7 @@ export const LEANBULK: WorldConfig = {
   wind: 0.6,
   fog: { color: '#1d1638', near: 22, far: 120 },
   rest: 'pushups', // it is a gym: he trains whenever he stops
+  travel: 'roll', // and he gets there in forward rolls
+  statue: { x: 0, z: -20.55, h: 6.6 },
   poster: '/quest/worlds/leanbulk.webp',
 };
