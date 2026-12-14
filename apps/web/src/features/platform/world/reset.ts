@@ -18,9 +18,9 @@ export const RESET: WorldConfig = {
     const k = smooth(1.2, 5, d);
     return soft * (1 - k) + (dunes - 1.4) * k + smooth(11, 30, Math.abs(x)) * 2.5 + smooth(-22, -34, z) * 2;
   },
-  terrain: { map: 'gen:sand', path: ['#ffdf9c', '#f8d28a'], land: ['#f6c672', '#eab660'], far: '#eaa660', farFrom: -26 },
-  stone: { map: 'gen:blocks', cap: '#c79a66', tint: '#dcae7c' }, // sandstone
-  sky: { gradient: [[0, '#6a4a8a'], [0.26, '#a8587e'], [0.44, '#e0705a'], [0.56, '#f7963e'], [0.66, '#ffc25a'], [0.72, '#ffe19a'], [0.78, '#f2b872'], [1, '#e9a060']] },
+  terrain: { map: '/world-lab/worlds/tiles/reset-sand-64.png', path: ['#ffffff', '#fbf0e0'], land: ['#fff2dc', '#f6e4c8'], far: '#f0b880', farFrom: -26 },
+  stone: { map: '/world-lab/worlds/tiles/reset-sandstone-32.png', cap: '#c79a66' }, // sandstone
+  sky: { file: '/world-lab/worlds/skies/reset-night-256.png', w: 320, h: 170, x: 0, y: 70, show: 0.6 },
   sunDisc: { x: 46, y: 24, size: 74, colors: ['#fff2b8', '#ffd866', '#ffb03c'] },
   ridges: [],
   bands: [
@@ -40,8 +40,7 @@ export const RESET: WorldConfig = {
     { x: -4.1, z: 8.6, y: 4.5, w: 5.2, h: 0.8, d: 1.5 }, // the arch's lintel
     { x: 6.8, z: -0.4, y: -0.25, w: 3.0, h: 0.8, d: 0.8, rot: 0.5 }, { x: -7.8, z: 1.6, y: -0.3, w: 2.2, h: 0.8, d: 0.8, rot: -0.3 }, // fallen drums, half in the sand
   ],
-  flats: [],
-  colossus: { x: 3.4, z: -26, size: 8.5, rot: -0.12, sink: 1.6, topple: -0.55 }, // a pharaoh's head, toppled and half buried
+  flats: [{ name: 'pharaoh', file: '/world-lab/worlds/landmarks/reset-toppled-pharaoh.png', x: 3.4, z: -26, size: 7, px: [128, 112], base: 7, rot: -0.12 }], // a pharaoh's head, toppled and half buried (its painted sand edge sinks into the dune)
   staffs: true,
   clear: 1.6,
   cairn: { x: -1.6, z: -18.4 },
@@ -54,6 +53,6 @@ export const RESET: WorldConfig = {
   camera: { up: 2.6, aim: 2.7, lift: 0.5, arriveBack: 16 }, // level on arrival: he stops facing the head, both above the quest board
   rest: 'stand',
   glance: false,
-  speed: 4.4, // a steady jog: it is a short block
+  speed: 3.6, // the pace of the painted staff walk
   poster: '/quest/worlds/reset.webp',
 };
