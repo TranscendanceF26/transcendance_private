@@ -39,13 +39,17 @@ export interface WorldConfig {
   /** Flights of real steps ON the route (the athlete climbs them): each flight starts at z0 and has n steps towards −Z. `height()` must use the same numbers (see flightY). */
   flights?: { list: { z0: number; n: number }[]; run: number; rise: number; width: number };
   /** Plain stone blocks (lintels, roofs): centre x / z, bottom y above the ground there, size. */
-  blocks?: { x: number; z: number; y: number; w: number; h: number; d: number; wood?: boolean; rot?: number }[];
+  blocks?: { x: number; z: number; y: number; w: number; h: number; d: number; wood?: boolean; /** Dark iron. */ iron?: boolean; /** Pale carved stone (a statue). */ pale?: boolean; rot?: number }[];
   /** Still water at height y (a generated tile, slowly drifting), with the low sun's glitter trail on it at x. */
   water?: { y: number; colors: [string, string, string]; glitter?: { x: number; width: number; color: string } };
   /** Blossom trees: a leaning trunk and a canopy of flat-shaded clumps. */
   trees?: { x: number; z: number; h: number; spread: number; colors: string[]; seed: number }[];
   /** The colour of plain wood (fence posts, decks, trunks). */
   wood?: string;
+  /** Fire bowls on stone posts: a flickering flame, its halo and (the first three, in Full) a warm light on what is near. */
+  braziers?: { x: number; z: number; h: number }[];
+  /** Barbells on racks: centre, bar length, rotation around Y, and how many plates a side. */
+  barbells?: { x: number; z: number; len: number; rot?: number; plates: number; rack?: boolean }[];
   /** A flat, endless floor far below (a sea of clouds): its height and colour. */
   floor?: { y: number; color: string };
   /** Kept clear of grass and rocks around the route (m). Default: just the trail. */

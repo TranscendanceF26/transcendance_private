@@ -2,8 +2,9 @@
 // its 2D scene.
 import type { WorldConfig } from './config';
 import { GRIND } from './grind';
+import { LEANBULK } from './leanbulk';
 import { PREPREP } from './preprep';
 import { REVERSE } from './reverse';
 import { STEPZERO } from './stepzero';
 
-export const WORLD_CONFIGS: Partial<Record<string, WorldConfig>> = { preprep: PREPREP, grind: GRIND, reverse: REVERSE, stepzero: STEPZERO };
+export const WORLD_CONFIGS: Partial<Record<string, WorldConfig>> = { preprep: PREPREP, grind: GRIND, reverse: REVERSE, stepzero: STEPZERO, leanbulk: LEANBULK };

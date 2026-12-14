@@ -145,6 +145,8 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     return new THREE.Mesh(g, mat);
   };
   const woodMat = keep(new THREE.MeshLambertMaterial({ color: cfg.wood ?? '#7a5236', flatShading: true }));
+  const paleMat = keep(new THREE.MeshLambertMaterial({ color: '#cdb596', flatShading: true, emissive: '#5a3a1e', emissiveIntensity: 0.12 }));
+  const ironMat = keep(new THREE.MeshLambertMaterial({ color: '#2a2630', flatShading: true }));
   const ruins = new THREE.Group(), R = rng(9);
   for (const q of cfg.pillars) {
     const g = new THREE.Group(); g.position.set(q.x, ground(q.x, q.z) - 0.3, q.z); g.rotation.y = q.rot ?? 0;
@@ -163,7 +165,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
       const top = cfg.height(best.x, zc, 0), h = F.rise + 1.6, b = box(F.width, h, F.run, stone); b.position.set(best.x, top - h / 2, zc); ruins.add(b);
     }
   }
-  for (const k of cfg.blocks ?? []) { const b = box(k.w, k.h, k.d, k.wood ? woodMat : stone); b.position.set(k.x, ground(k.x, k.z) + k.y + k.h / 2, k.z); b.rotation.y = k.rot ?? 0; ruins.add(b); }
+  for (const k of cfg.blocks ?? []) { const b = k.iron || k.pale ? new THREE.Mesh(keep(new THREE.BoxGeometry(k.w, k.h, k.d)), k.pale ? paleMat : ironMat) : box(k.w, k.h, k.d, k.wood ? woodMat : stone); b.position.set(k.x, ground(k.x, k.z) + k.y + k.h / 2, k.z); b.rotation.y = k.rot ?? 0; ruins.add(b); }
   if (cfg.stairs) { // steps climbing away from the end of the route
     const st = cfg.stairs, e = new THREE.Vector3(), t = new THREE.Vector3(); at(LEN, e, t);
     for (let i = 0; i < st.count; i++) {
@@ -228,6 +230,35 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   const glow = new THREE.Mesh(plane(3, 3), glowMat); glow.position.copy(lanternPos); glow.renderOrder = 7; cairn.add(glow);
   lamp.position.set(cz.x - 0.2, cy + 1.5, cz.z + 0.5);
   add('cairn', cairn);
+
+  // ---------- barbells: a bar, plates, and a rack of two uprights (dark iron) ----------
+  if (cfg.barbells?.length) {
+    const gym = new THREE.Group(), plateGeo = keep(new THREE.CylinderGeometry(0.42, 0.42, 0.12, 8)); plateGeo.rotateZ(Math.PI / 2);
+    for (const B of cfg.barbells) {
+      const g = new THREE.Group(), y = B.rack ? 1.15 : 0.42; g.position.set(B.x, ground(B.x, B.z), B.z); g.rotation.y = B.rot ?? 0;
+      const bar = new THREE.Mesh(keep(new THREE.BoxGeometry(B.len, 0.07, 0.07)), ironMat); bar.position.y = y; g.add(bar);
+      for (const side of [-1, 1]) for (let i = 0; i < B.plates; i++) { const p = new THREE.Mesh(plateGeo, ironMat); p.position.set(side * (B.len / 2 - 0.12 - i * 0.14), y, 0); g.add(p); }
+      if (B.rack) for (const side of [-1, 1]) { const u = new THREE.Mesh(keep(new THREE.BoxGeometry(0.14, 1.9, 0.14)), ironMat); u.position.set(side * B.len * 0.24, 0.95, 0.16); g.add(u); const f = new THREE.Mesh(keep(new THREE.BoxGeometry(0.14, 0.1, 1.1)), ironMat); f.position.set(side * B.len * 0.24, 0.05, 0.1); g.add(f); }
+      gym.add(g);
+    }
+    add('barbells', gym);
+  }
+  // ---------- braziers: a stone post, a bowl, a flame that flickers and the light it throws ----------
+  const flames: { flame: THREE.Mesh; halo: THREE.Mesh; light: THREE.PointLight | null; ph: number }[] = [];
+  if (cfg.braziers?.length) {
+    const fires = new THREE.Group(), haloTex = art(`${LAN}lantern-halo-32.png`);
+    const flameMat = keep(new THREE.MeshBasicMaterial({ color: '#ffd27a', fog: false })), flameGeo = keep(new THREE.ConeGeometry(0.2, 0.62, 5));
+    cfg.braziers.forEach((B, i) => {
+      const y0 = ground(B.x, B.z), post = box(0.55, B.h + 0.4, 0.55, stone); post.position.set(B.x, y0 - 0.4 + (B.h + 0.4) / 2, B.z); fires.add(post);
+      const bowl = new THREE.Mesh(keep(new THREE.BoxGeometry(0.8, 0.18, 0.8)), ironMat); bowl.position.set(B.x, y0 + B.h + 0.09, B.z); fires.add(bowl);
+      const flame = new THREE.Mesh(flameGeo, flameMat); flame.position.set(B.x, y0 + B.h + 0.48, B.z); fires.add(flame);
+      const halo = new THREE.Mesh(plane(2.6, 2.6), keep(new THREE.MeshBasicMaterial({ map: haloTex, color: '#ff9a3a', transparent: true, opacity: 0.8, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }))); halo.position.copy(flame.position); halo.renderOrder = 7; fires.add(halo);
+      let light: THREE.PointLight | null = null;
+      if (i < 3) { light = new THREE.PointLight('#ff9440', 0, 12, 1.5); light.position.set(B.x, y0 + B.h + 0.9, B.z + 0.4); scene.add(light); }
+      flames.push({ flame, halo, light, ph: i * 1.7 });
+    });
+    add('braziers', fires);
+  }
 
   // ---------- grass and reeds: instanced, bent by the same wind ----------
   const uniforms = { uTime: { value: 0 }, uWind: { value: 1 } };
@@ -351,7 +382,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     if (moving) { if (facing === 'rear') show(CLIPS.rear, SPRITE.walk[stride]!); else if (facing === 'front') show(CLIPS.front, stride); else show(CLIPS.profile, stride, flip); }
     else if (now < S.cheerUntil) show(CLIPS.rear, SPRITE.cheer[Math.floor(now / 300) % 2]!);
     else if (facing === 'front' && S.idle < 2.5) show(CLIPS.planted, 0); // just walked back towards us: stands planted, facing us
-    else if (cfg.rest === 'pushups' && S.idle > 1.2 && (S.idle - 1.2) % 11 < 7.2 && !paused) show(CLIPS.pushup, Math.floor((S.idle - 1.2) / 0.1125) % 8); // sets of 8 push-ups on the spot, then a breather
+    else if (cfg.rest === 'pushups' && S.s < LEN - 0.5 && S.idle > 1.2 && (S.idle - 1.2) % 11 < 7.2 && !paused) show(CLIPS.pushup, Math.floor((S.idle - 1.2) / 0.1125) % 8); // sets of 8 push-ups on the spot, then a breather
     else if (cfg.rest === 'stand' && S.idle > 5 && (S.idle - 5) % 10 < 2.8 && S.s < LEN - 0.5) show(CLIPS.lookUp, 0); // every so often, looks up the trail
     else { facing = 'rear'; show(CLIPS.rear, SPRITE.idle[Math.floor(S.t / 0.17) % 8]!); }
     actorGroup.position.copy(P0);
@@ -392,6 +423,12 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     const flicker = paused ? 1 : 0.9 + 0.1 * Math.sin(S.t * 9) * Math.sin(S.t * 5.3);
     const power = S.litLevel * flicker + S.flare * 0.8;
     lamp.intensity = mode === 'full' ? power * 16 : 0;
+    for (const f of flames) { // each fire flickers on its own
+      const k = paused ? 1 : 0.86 + 0.14 * Math.sin(S.t * 9.3 + f.ph) * Math.sin(S.t * 5.7 + f.ph * 2) + 0.06 * Math.sin(S.t * 21 + f.ph);
+      f.flame.scale.set(0.85 + 0.2 * k, 0.7 + 0.5 * k, 0.85 + 0.2 * k); f.flame.rotation.y = S.t * 2 + f.ph;
+      f.halo.quaternion.copy(camera.quaternion); f.halo.scale.setScalar(0.8 + 0.35 * k); (f.halo.material as THREE.MeshBasicMaterial).opacity = 0.55 + 0.3 * k;
+      if (f.light) f.light.intensity = mode === 'full' ? 9 * k : 0;
+    }
     lanternLitMat.opacity = clamp(power * 1.6, 0, 1); lanternOff.quaternion.copy(camera.quaternion); lanternLit.quaternion.copy(camera.quaternion);
     glowMat.opacity = clamp(power * 0.55, 0, 0.9); glow.quaternion.copy(camera.quaternion); glow.scale.setScalar(1 + S.flare * 1.6);
     const near = clamp(1 - actorGroup.position.distanceTo(lanternPos) / 7, 0, 1);
