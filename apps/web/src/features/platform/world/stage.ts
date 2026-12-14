@@ -343,6 +343,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   // the dive (travel 'dive'): on land, then in the air off the end of the route, then in the water for good
   const dives = cfg.travel === 'dive' && !!cfg.water && !!cfg.dive, D = { phase: 'land' as 'land' | 'air' | 'water', t: 0, splash: -1 }, off = new THREE.Vector3(), endDir = new THREE.Vector3();
   const SINK = 1.2;
+  let lens = 0, lensWant = 0, lensSet = 0;
   let pRaw = 0; // where the page's scroll is, even when the athlete no longer follows it // how far below the surface the feet hang: only the head stays out
   // the splash: drops thrown up from the water, and rings that spread on it
   const DROPS = 26, dropGeo = keep(new THREE.BufferGeometry()), dropPos = new Float32Array(DROPS * 3), dropVel = new Float32Array(DROPS * 3);
@@ -361,7 +362,9 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
   function desiredCamera(idleAmt: number) {
     const arrive = sstep(0.86, 1, S.s / LEN);
     const swim = dives && D.phase !== 'land' ? 1 : 0; // in the water: the camera comes forward over the deck and rises, so the deck does not hide the swimmer
-    const back = (1 - swim * 0.52) * (S.portrait ? 11.5 - arrive * 3 : 9.6), up = swim * 1.3 + (S.portrait ? 4.6 : 3.7) * (cfg.camera ? cfg.camera.up / 3.7 : 1), side = S.portrait ? 0.25 : 0.55;
+    const top = cfg.camera?.summit, rise = top ? arrive : 0; // a summit shot: the camera climbs to the athlete as it arrives
+    const back0 = (1 - swim * 0.52) * (S.portrait ? 11.5 - arrive * 3 : 9.6), up0 = swim * 1.3 + (S.portrait ? 4.6 : 3.7) * (cfg.camera ? cfg.camera.up / 3.7 : 1);
+    const back = top ? back0 + (top.back * (S.portrait ? 1.25 : 1) - back0) * rise : back0, up = top ? up0 + (top.up - up0) * rise : up0, side = (S.portrait ? 0.25 : 0.55) * (1 - rise);
     const sc = S.s - back;
     if (sc >= 0) at(sc, camRail, camTan); else { camRail.copy(start).addScaledVector(startTan, sc); camTan.copy(startTan); } // before the trailhead: straight back
     const rx = -camTan.z, rz = camTan.x; // right of the trail
@@ -373,6 +376,8 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     const aim = cfg.camera?.aim ?? 1.5;
     const low = cfg.rest === 'pushups' ? 1.5 : 0; // push-ups are low: aim lower still, so they stay above the quest board
     wantLook.set(P0.x + heading.x * 5, P0.y + aim - arrive * (aim + low + (S.portrait ? 2.3 : 0.9)), P0.z + heading.z * 5);
+    if (top) { const far = 5 + 40 * rise; wantLook.set(P0.x + heading.x * far, P0.y + aim + (top.aim - aim) * rise, P0.z + heading.z * far); } // level, far out: the whole view
+    lensWant = top ? top.lift * rise : 0;
     if (dives && D.phase !== 'land') { const board = sstep(0.35, 0.9, pRaw); wantLook.set(P0.x + off.x, P0.y + off.y + SINK + 0.9 - board * (S.portrait ? 3.8 : 2.8), P0.z + off.z); } // with the page scrolled back up there is no board to clear: look out over the lake // follow the jump, then keep the swimmer's head above the quest board
     if (S.portrait) wantLook.x += (cfg.cairn.x - P0.x) * 0.45 * arrive; // the narrow frame turns a little towards the cairn
   }
@@ -381,7 +386,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     const amb = paused ? 0 : dt; // pause freezes the world's own motion; the athlete still answers the user
     S.t += amb;
     // --- athlete: walks to the target at its own speed (never bound to scroll pixels), settles on the route
-    const rolls = cfg.travel === 'roll', gap = S.sT - S.s, far = Math.abs(gap) > 7, vmax = rolls ? 8.5 : dives ? 9 : far ? 8.5 : 3.3;
+    const rolls = cfg.travel === 'roll', gap = S.sT - S.s, far = Math.abs(gap) > 7, vmax = rolls ? 8.5 : dives ? 9 : far ? 8.5 : cfg.speed ?? 3.3;
     const want = Math.abs(gap) < 0.015 ? 0 : Math.sign(gap) * Math.min(vmax, Math.abs(gap) * 2.4 + 0.5);
     S.v += clamp(want - S.v, -14 * dt, 14 * dt);
     let step = S.v * dt; if (Math.abs(step) > Math.abs(gap)) { step = gap; S.v = 0; }
@@ -441,7 +446,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     else if (now < S.cheerUntil) show(CLIPS.rear, SPRITE.cheer[Math.floor(now / 300) % 2]!);
     else if (facing === 'front' && S.idle < 2.5) show(CLIPS.planted, 0); // just walked back towards us: stands planted, facing us
     else if (cfg.rest === 'pushups' && S.idle > pushWait && (S.idle - pushWait) % 11 < 9.4 && !paused) show(CLIPS.pushup, Math.floor((S.idle - pushWait) / 0.1125) % 8); // sets of 8 push-ups on the spot, then a breather
-    else if (cfg.rest === 'stand' && S.idle > 5 && (S.idle - 5) % 10 < 2.8 && S.s < LEN - 0.5) show(CLIPS.lookUp, 0); // every so often, looks up the trail
+    else if (cfg.rest === 'stand' && cfg.glance !== false && S.idle > 5 && (S.idle - 5) % 10 < 2.8 && S.s < LEN - 0.5) show(CLIPS.lookUp, 0); // every so often, looks up the trail
     else { facing = 'rear'; show(CLIPS.rear, SPRITE.idle[Math.floor(S.t / 0.17) % 8]!); }
     actorGroup.position.copy(P0).add(off);
     shadow.position.y = 0.03 - off.y; shadow.visible = !dives || D.phase === 'land'; // the shadow stays on the ground under a hop
@@ -453,6 +458,9 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     const k = 1 - Math.exp(-dt * 2.4); camPos.lerp(wantPos, k); camLook.lerp(wantLook, k);
     camPos.y = Math.max(camPos.y, ground(camPos.x, camPos.z) + 1.1);
     camera.position.copy(camPos); camera.lookAt(camLook);
+    // lens shift: slides the picture up without tilting the camera, so a level view of the horizon can sit above the quest board
+    lens += (lensWant - lens) * k;
+    if (Math.abs(lens - lensSet) > 0.002 || (lensSet !== 0 && lensWant === 0 && Math.abs(lens) < 0.002)) { lensSet = Math.abs(lens) < 0.002 ? 0 : lens; camera.updateProjectionMatrix(); camera.projectionMatrix.elements[9] = -lensSet; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); }
     billboard.rotation.y = Math.atan2(camera.position.x - P0.x, camera.position.z - P0.z); // yaw-only billboard
     S.settled = !moving && camPos.distanceToSquared(wantPos) < 1e-4 && (!dives || (D.phase === 'water' && D.t > 3));
 
@@ -528,7 +536,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     const target = mode === 'full' ? 300 : 216, scale = Math.max(1, Math.round(r.height / target));
     S.w = Math.max(64, Math.round(r.width / scale)); S.h = Math.max(64, Math.round(r.height / scale)); S.portrait = r.height > r.width * 1.1;
     renderer.setSize(S.w, S.h, false);
-    camera.aspect = r.width / r.height; camera.fov = S.portrait ? 54 : 42; camera.updateProjectionMatrix();
+    camera.aspect = r.width / r.height; camera.fov = S.portrait ? 54 : 42; camera.updateProjectionMatrix(); lensSet = 0; // the lens shift is re-applied on the next frame
     kick();
   }
   function applyMode() {
