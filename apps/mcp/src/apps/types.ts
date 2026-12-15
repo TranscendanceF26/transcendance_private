@@ -87,6 +87,7 @@ export interface ProgressCard {
   /** false before onboarding: no progress to show. */
   onboarded: boolean;
   site: string;
+  /** from: the start of the range, never before the plan began (a new account has no month behind it). */
   today: string; from: string; to: string;
   /** false: never show a weight or a calorie number (  eating-disorder answer at onboarding). */
   showNumbers: boolean;
@@ -98,8 +99,9 @@ export interface ProgressCard {
   weight: { latestKg: number | null; avg7Kg: number | null; trendKgPerWeek: number | null; sinceStartKg: number | null; line: { date: string; kg: number }[] } | null;
   steps: { thisWeek: number; weeklyTarget: number; perRemainingDay: number };
   workouts: { done: number; missed: number };
-  /** engine's newest decision. reason null when it would show a number the user must not see. */
-  decision: { at: string; reason: string | null } | null;
+  /** engine's newest decision. reason null when it would show a number the user must not see.
+   * applied: false when it checked and changed nothing ("waiting 72 h"). */
+  decision: { at: string; applied: boolean; reason: string | null } | null;
 }
 
 export type KitCard = QuestsCard | TrainingCard | MealsCard | RecipeCard | CrewCard | GroceriesCard | ProgressCard;

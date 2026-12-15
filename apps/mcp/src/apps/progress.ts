@@ -15,15 +15,18 @@ export function progressCard(today: string, p: Progress): ProgressCard {
   const k = p.kpis;
   const last = p.decisions[0];
   // an engine reason can carry a number ("-200 kcal"): with the numbers hidden, the card only says the plan changed
-  const decision = last ? { at: last.at.slice(0, 10), reason: p.showNumbers ? last.reason : null } : null;
+  const decision = last ? { at: last.at.slice(0, 10), applied: last.applied, reason: p.showNumbers ? last.reason : null } : null;
+  // the range starts when the plan did, if that is later: "0 missed since 16 Nov" is wrong on the first day
+  const began = p.journey[0]?.from;
+  const from = began && began > p.from ? began : p.from;
   return {
-    card: 'progress', onboarded: true, site: site(), today, from: p.from, to: p.to, showNumbers: p.showNumbers,
+    card: 'progress', onboarded: true, site: site(), today, from, to: p.to, showNumbers: p.showNumbers,
     world: world && p.now ? { id: world, name: WORLD_NAME[world], week: p.now.week, since: p.now.since } : null,
     strip: phaseStrip(p),
     loggedToday: p.days.some((d) => d.date === today && d.weightKg !== null),
     weight: p.showNumbers ? {
       latestKg: k.weightKg, avg7Kg: k.weightAvg7Kg, trendKgPerWeek: k.weightTrendKgPerWeek, sinceStartKg: p.now?.weightChangeKg ?? null,
-      line: p.days.filter((d) => d.weightAvg7Kg !== null).map((d) => ({ date: d.date, kg: d.weightAvg7Kg! })),
+      line: p.days.filter((d) => d.date >= from && d.weightAvg7Kg !== null).map((d) => ({ date: d.date, kg: d.weightAvg7Kg! })),
     } : null,
     steps: { thisWeek: k.stepsThisWeek, weeklyTarget: k.weeklyStepTarget, perRemainingDay: k.stepsPerRemainingDay },
     workouts: { done: p.days.filter((d) => d.workout === 'done').length, missed: p.days.filter((d) => d.workout === 'missed').length },
@@ -49,7 +52,9 @@ export function progressText(c: ProgressCard): string {
     weight,
     `Steps this week: ${fmt(c.steps.thisWeek)} of ${fmt(c.steps.weeklyTarget)} (${fmt(c.steps.perRemainingDay)} a day for the rest of the week).`,
     `Workouts in this range: ${c.workouts.done} done, ${c.workouts.missed} missed.`,
-    c.decision ? `The engine's last decision (${c.decision.at}): ${c.decision.reason ?? 'the plan was adjusted.'}` : 'The engine has not changed the plan yet.',
+    !c.decision ? 'The engine has not decided anything yet.'
+      : c.decision.applied ? `The engine's last decision (${c.decision.at}) changed the plan: ${c.decision.reason ?? 'the plan was adjusted.'}`
+        : `The engine's last check (${c.decision.at}) changed nothing: ${c.decision.reason ?? 'it is waiting before judging.'}`,
     'Log a weight only with the number the user states (log_weight). The numbers come from the Stepzero engine: use propose_changes for any change.',
   ].filter(Boolean).join('\n');
 }
