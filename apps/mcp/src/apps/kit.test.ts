@@ -20,6 +20,7 @@ const { CARREFOUR_STEPS, aisleOf, dietRules, keep, listText, packsFor, registerG
 const { reason } = await import('./kit.js');
 const { registerMealCards } = await import('./meals.js');
 const { questsCard, questsOf, questsText, registerQuests } = await import('./quests.js');
+const { progressCard, progressText } = await import('./progress.js');
 const { registerTraining } = await import('./training.js');
 const { currentWorld, phaseStrip } = await import('./worlds.js');
 
@@ -68,6 +69,36 @@ describe("today's quests", () => {
     expect(currentWorld('reverse', [{ phase: 'deficit_down', to: '2026-12-01' }, { phase: 'reverse', to: null }])).toBe('reverse');
     const strip = phaseStrip({ path: ['pre_prep', 'lean_bulk', 'reset'].map((phase) => ({ phase, title: '', text: '' })), journey: journey.map((j) => ({ ...j, from: '' })), now: { ...progress().now!, phase: 'reverse' } });
     expect(strip[strip.length - 1]).toMatchObject({ world: 'disney', state: 'current' });
+  });
+});
+
+describe('progress', () => {
+  const p = progress({
+    days: [day({ date: '2026-12-13', weightAvg7Kg: 79.2, workout: 'done' }), day({ date: '2026-12-14', workout: 'missed' }), day({ weightKg: 78.6, weightAvg7Kg: 79.0, workout: 'planned' })],
+    kpis: { ...progress().kpis, weightKg: 78.6, weightAvg7Kg: 79.0, weightTrendKgPerWeek: -0.4, stepsThisWeek: 15000 },
+    decisions: [{ at: '2026-12-12T03:00:00Z', kind: 'kcal', applied: true, reason: 'Weight stable for 72 h: -200 kcal.' }],
+  });
+  it("shows the API's weight numbers, the line of 7-day averages and the newest decision", () => {
+    const c = progressCard(TODAY, p);
+    expect(c.weight).toEqual({ latestKg: 78.6, avg7Kg: 79.0, trendKgPerWeek: -0.4, sinceStartKg: -1, line: [{ date: '2026-12-13', kg: 79.2 }, { date: TODAY, kg: 79.0 }] });
+    expect([c.loggedToday, c.workouts.done, c.workouts.missed]).toEqual([true, 1, 1]);
+    expect(c.decision).toEqual({ at: '2026-12-12', reason: 'Weight stable for 72 h: -200 kcal.' });
+    expect(c.world).toMatchObject({ id: 'grind', week: 3, since: '2026-12-01' });
+    expect(progressText(c)).toMatch(/7-day average 79.0 kg, trend -0.4 kg a week, -1.0 kg since this phase started/);
+  });
+  it('shows no weight or calorie number at all when the numbers are hidden', () => {
+    const c = progressCard(TODAY, { ...p, showNumbers: false });
+    expect(c.weight).toBeNull();
+    expect(c.decision).toEqual({ at: '2026-12-12', reason: null });
+    expect(c.loggedToday).toBe(true);
+    const text = progressText(c);
+    expect(text).not.toMatch(/\d\s?kg|kcal/);
+    expect(text).toMatch(/Never tell this user a weight/);
+  });
+  it('says Not logged when this morning has no weigh-in, even with a 7-day average', () => {
+    const c = progressCard(TODAY, { ...p, days: p.days.map((d) => ({ ...d, weightKg: null })) });
+    expect(c.loggedToday).toBe(false);
+    expect(progressText(c)).toMatch(/Not logged this morning/);
   });
 });
 
@@ -162,6 +193,18 @@ describe('opening a card', () => {
     expect(opened.map((r) => r.isError ?? false)).toEqual(Array(8).fill(false));
     expect(opened.slice(0, 7).map((r) => r.structuredContent?.card)).toEqual(['quests', 'training', 'meals', 'recipe', 'crew', 'groceries', 'crew']);
     expect(calls.filter((c) => c.method !== 'GET')).toEqual([]);
+  });
+  it('opens Progress with reads only', async () => {
+    const r = await tools.show_progress!.handler({});
+    expect(r.structuredContent?.card).toBe('progress');
+    expect(calls.filter((c) => c.method !== 'GET')).toEqual([]);
+  });
+  it('shows the onboarding message on Progress before there is a plan', async () => {
+    answers['/plan/status'] = { onboarded: false, showNumbers: true };
+    const r = await tools.show_progress!.handler({});
+    expect(r.structuredContent).toMatchObject({ card: 'progress', onboarded: false });
+    expect(r.content[0]!.text).toMatch(/onboarding/);
+    expect(calls.map((c) => c.path)).not.toContain('/plan/progress');
   });
   it('publishes only the previewed text to the previewed group, once', async () => {
     const draft = (await tools.prepare_crew_post!.handler({ text: 'Hit all my quests today' })).structuredContent as unknown as { draft: { groupId: string; text: string; token: string } };

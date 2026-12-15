@@ -6,6 +6,7 @@ import type { KitCard } from '../src/apps/types';
 import { crew } from './cards/crew';
 import { groceries } from './cards/groceries';
 import { meals, recipe } from './cards/meals';
+import { progress } from './cards/progress';
 import { quests } from './cards/quests';
 import { training } from './cards/training';
 import { error, playReceipts, type CardView, type Kit, type Result } from './ui';
@@ -13,8 +14,8 @@ import './kit.css';
 
 const root = document.getElementById('app')!;
 const app = new App({ name: 'Stepzero Quest Kit', version: '1.0.0' }, {}, { autoResize: true });
-const VIEWS: Record<KitCard['card'], CardView<any>> = { quests, training, meals, recipe, crew, groceries };
-const TITLE: Record<KitCard['card'], string> = { quests: "Today's quests", training: 'Training', meals: "Today's meals", recipe: 'Recipe', crew: 'Crew', groceries: 'Supply run' };
+const VIEWS: Record<KitCard['card'], CardView<any>> = { quests, training, meals, recipe, crew, groceries, progress };
+const TITLE: Record<KitCard['card'], string> = { quests: "Today's quests", training: 'Training', meals: "Today's meals", recipe: 'Recipe', crew: 'Crew', groceries: 'Supply run', progress: 'Progress' };
 
 interface Screen { card: KitCard; ui: Record<string, any> }
 const stack: Screen[] = [];
@@ -64,7 +65,7 @@ function render() {
   const focus = active?.id, sel = active instanceof HTMLInputElement && active.type === 'text' ? [active.selectionStart, active.selectionEnd] : null;
   const k = kit(s);
   root.dataset.card = s.card.card;
-  root.dataset.world = s.card.card === 'quests' ? (s.card.world?.id ?? 'preprep') : '';
+  root.dataset.world = s.card.card === 'quests' || s.card.card === 'progress' ? (s.card.world?.id ?? 'preprep') : '';
   root.innerHTML = `<article class="kit${k.expanded ? ' wide' : ''}">${VIEWS[s.card.card].view(s.card, k)}${notice ? `<div class="foot">${error(notice)}<button type="button" data-a="kit-refresh">Try again</button></div>` : ''}</article>`;
   if (focus) {
     const el = document.getElementById(focus);
@@ -85,6 +86,7 @@ function reader(c: KitCard): [string, Record<string, unknown>] {
     case 'recipe': return ['get_meal', { date: c.meal.date, slot: c.meal.slot }];
     case 'crew': return ['get_crew_board', c.group ? { group: c.group.id } : {}];
     case 'groceries': return ['get_shopping_list', { weekStart: c.list.weekStart }];
+    case 'progress': return ['show_progress', {}];
   }
 }
 async function refresh(afterWrite = false) {
