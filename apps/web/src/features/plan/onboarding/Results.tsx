@@ -36,16 +36,7 @@ export function BuildingPlan({ name, ready, error, signedOut = false, onShown, o
           return <li key={s} className={on ? 'on' : going ? 'go' : undefined}><i aria-hidden>{on ? '✓' : ''}</i><span>{s}</span></li>;
         })}
       </ol>
-      {error && signedOut && (
-        <div role="alert" className="q-plan mt-6 !block !border-l-[#ff8f7a]">
-          <span className="q-kicker">YOU'RE SIGNED OUT</span>
-          <p className="mt-1 text-sm">Your session ended before your plan was built. Sign in again: your answers are saved on this device, and you come back here to build your plan.</p>
-          <div className="mt-3 flex flex-wrap gap-2.5">
-            <button type="button" className="q-btn q-primary" onClick={onSignIn}>Sign in again</button>
-            <button type="button" className="q-btn" onClick={onBack}>Back to the questions</button>
-          </div>
-        </div>
-      )}
+      {error && signedOut && <SignedOut onSignIn={onSignIn} onBack={onBack} />}
       {error && !signedOut && (
         <div role="alert" className="q-plan mt-6 !block !border-l-[#ff8f7a]">
           <span className="q-kicker">YOUR PLAN COULDN'T BE BUILT</span>
@@ -56,6 +47,24 @@ export function BuildingPlan({ name, ready, error, signedOut = false, onShown, o
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * The API answered 401 on the questions or the build: the session ended, or this browser never kept the sign-in cookie
+ * (cookies blocked for the site). Retrying can't work; signing in can, and the answers wait on this device.
+ */
+export function SignedOut({ onSignIn, onBack }: { onSignIn?: () => void; onBack?: () => void }) {
+  return (
+    <div role="alert" className="q-plan mt-6 !block !border-l-[#ff8f7a]">
+      <span className="q-kicker">YOU'RE SIGNED OUT</span>
+      <p className="mt-1 text-sm">Your session ended, or this browser didn't keep your sign-in. Sign in again: your answers are kept on this device.</p>
+      <p className="mt-1 text-sm">If it happens again right after signing in, your browser is blocking cookies for this site: allow them, then sign in again.</p>
+      <div className="mt-3 flex flex-wrap gap-2.5">
+        <button type="button" className="q-btn q-primary" onClick={onSignIn}>Sign in again</button>
+        {onBack && <button type="button" className="q-btn" onClick={onBack}>Back to the questions</button>}
+      </div>
     </div>
   );
 }

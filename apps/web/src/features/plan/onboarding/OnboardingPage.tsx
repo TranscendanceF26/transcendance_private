@@ -9,7 +9,7 @@ import { useCurrentUser } from '../../../app/session';
 import { errorText, useOnboard, usePlanStatus } from '../api';
 import { restore, toInput, type Answers } from './answers';
 import { QUESTIONS, STAGES } from './questions';
-import { BuildingPlan, Results } from './Results';
+import { BuildingPlan, Results, SignedOut } from './Results';
 
 const KEY = 'szob-';
 const load = <T,>(k: string, d: T): T => {
@@ -40,6 +40,10 @@ export function OnboardingPage() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const signedOut = onboard.error instanceof ApiError && onboard.error.status === 401;
+  // Checked when the questions open (the plan status needs the session): a browser that didn't keep the sign-in, or a
+  // session already gone, is told on question 1, not after the 17th.
+  const noSession = status.error instanceof ApiError && status.error.status === 401;
+  useEffect(() => { if (noSession) window.scrollTo(0, 0); }, [noSession]);
   // Forget the old session's answers (who is signed in, plan status) so the welcome screen asks again, instead of sending
   // "you" straight back. The answers stay in localStorage: after signing in (or creating the account again), the plan
   // tabs bring the user back here, on the last question, to build it.
@@ -96,6 +100,7 @@ export function OnboardingPage() {
         ) : (
           <div className={q.hero ? 'split' : undefined}>
             <div className="q">
+              {noSession && <SignedOut onSignIn={signIn} />}
               <span className="count">Question {i + 1} of {QUESTIONS.length}</span>
               <h1 ref={title} tabIndex={-1}>{q.title}</h1>
               {q.sub && <p className="sub">{q.sub}</p>}

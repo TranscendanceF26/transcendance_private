@@ -1,7 +1,7 @@
 // Owned by plan. "Building your plan" when the engine can't answer: a signed-out user gets a way back in, not a dead end.
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { BuildingPlan } from './Results';
+import { BuildingPlan, SignedOut } from './Results';
 
 vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) }); // rendered on the server: no browser
 
@@ -14,7 +14,8 @@ describe('building your plan', () => {
     const h = view(true);
     expect(h).toContain('SIGNED OUT');
     expect(h).toContain('Sign in again');
-    expect(h).toContain('your answers are saved');
+    expect(h).toContain('your answers are kept on this device');
+    expect(h).toContain('blocking cookies');
     expect(h).not.toContain('Try again');
     expect(h).not.toContain('Unauthorized');
   });
@@ -23,6 +24,11 @@ describe('building your plan', () => {
     expect(h).toContain('Try again');
     expect(h).toContain('Stepzero is unavailable.');
     expect(h).not.toContain('Sign in again');
+  });
+  it('on the questions, offers only to sign in (no "Back to the questions")', () => {
+    const h = renderToString(<SignedOut onSignIn={noop} />);
+    expect(h).toContain('Sign in again');
+    expect(h).not.toContain('Back to the questions');
   });
   it('shows no error while the plan is being built', () => {
     expect(view(false, null)).not.toContain('COULDN');
