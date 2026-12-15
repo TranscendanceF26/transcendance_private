@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stepzero Quest Kit · local harness</title>
+    <style>
+      body { margin: 0; font: 14px/1.4 system-ui, sans-serif; background: #1f1e1d; color: #eee; }
+      body.light { background: #faf9f5; color: #222; }
+      #bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; align-items: center; border-bottom: 1px solid #8884; }
+      #bar input, #bar select, #bar button { font: inherit; }
+      #chat { padding: 12px; } #card { display: block; border: 0; width: 100%; }
+      #log { margin: 0; padding: 8px 12px; font: 12px/1.4 ui-monospace, monospace; white-space: pre-wrap; opacity: 0.8; }
+    </style>
+  </head>
+  <body>
+    <form id="bar">
+      <label>Tool <input name="tool" size="18" /></label>
+      <label>Arguments <input name="args" size="30" /></label>
+      <label>Theme <select name="theme"><option>dark</option><option>light</option></select></label>
+      <label>Width <input name="width" size="5" /></label>
+      <button>Open card</button>
+    </form>
+    <div id="chat"><iframe id="card" title="Stepzero card" sandbox="allow-scripts allow-forms"></iframe></div>
+    <pre id="log" aria-label="What the card sent to the host"></pre>
+    <script type="module" src="./harness.ts"></script>
+  </body>
+</html>

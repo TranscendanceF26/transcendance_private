@@ -2,7 +2,7 @@
 // get_meal_brief → Claude writes recipes and finds each product with the Carrefour MCP → set_week_meal_plan (the engine
 // checks the products, sizes the grams to the calories, checks the budget) → Claude adds the returned cart in Carrefour.
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { isoDate, weekMealPlanInput, type MealBrief, type ShoppingList, type WeekMealPlanResult } from '@stepzero/contracts';
+import { isoDate, weekMealPlanInput, type MealBrief, type WeekMealPlanResult } from '@stepzero/contracts';
 import { api } from '../api.js';
 
 const week = { weekStart: isoDate.optional().describe('Any day of the week to plan (YYYY-MM-DD). Default: this week.') };
@@ -30,15 +30,5 @@ export function registerMeals(server: McpServer) {
       inputSchema: weekMealPlanInput.shape,
     },
     async (input) => json(await api<WeekMealPlanResult>('/plan/week', { method: 'POST', body: JSON.stringify(input) })),
-  );
-
-  server.registerTool(
-    'get_shopping_list',
-    {
-      title: 'Shopping list',
-      description: "The groceries for the user's planned week: products with EAN, packaging, packs to buy and estimated price, against their budget.",
-      inputSchema: week,
-    },
-    async ({ weekStart }) => json(await api<ShoppingList>(`/plan/shopping-list${q(weekStart)}`)),
   );
 }

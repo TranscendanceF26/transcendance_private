@@ -6,5 +6,5 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 export default defineConfig({
   root: 'views',
   plugins: [viteSingleFile()],
-  build: { outDir: '../dist/views', emptyOutDir: true, rollupOptions: { input: { today: 'views/today.html' } } },
+  build: { outDir: '../dist/views', emptyOutDir: true, rollupOptions: { input: { kit: 'views/kit.html' } } },
 });
