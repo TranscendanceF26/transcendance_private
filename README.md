@@ -45,7 +45,7 @@ Open https://localhost:8443 (self-signed certificate: accept it once). HTTP on p
 ### Use Stepzero in Claude
 
 - Claude Code on this computer: `claude mcp add --transport http stepzero https://localhost:8443/mcp`, then `/mcp` to sign in. The stack's certificate is self-signed: trust it with `docker compose cp nginx:/etc/nginx/certs/cert.pem stepzero.pem` and start Claude Code with `NODE_EXTRA_CA_CERTS=stepzero.pem claude`.
-- The Claude app connects from the internet, so it needs Stepzero at a public https address: the `try-with-claude` workflow (Actions, Run workflow) starts the stack on a GitHub runner behind a temporary public address (a Cloudflare quick tunnel, or localhost.run when Cloudflare refuses), demo mode off, for 5 to 60 minutes, and gives the connector address in its summary.
+- The Claude app connects from the internet, so it needs Stepzero at a public https address: the `try-with-claude` workflow (Actions, Run workflow) starts the stack on a GitHub runner behind a temporary public address (a Cloudflare quick tunnel, or localhost.run when Cloudflare refuses), demo mode off, for 5 minutes to 5 hours, and gives the connector address in its summary.
 - The app's "Use with Claude" page (`/claude`) gives the connector address and the steps for the Claude app, Claude Code and other clients.
 
 ### Start here

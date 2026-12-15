@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       minutes:
-        description: How long the address stays open, in minutes (5 to 60)
+        description: How long the address stays open, in minutes (5 to 300, i.e. up to 5 hours)
         required: true
         default: '30'
 
@@ -22,7 +22,7 @@ concurrency:
 jobs:
   tunnel:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 330 # 300 open + building and closing; GitHub stops a job at 360
     steps:
       - uses: actions/checkout@v5
       - name: Open a temporary public address
@@ -54,7 +54,7 @@ jobs:
             # stdin stays open, or the SSH session (and the address) ends at once
             (tail -f /dev/null | ssh -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes -R 80:localhost:9080 nokey@localhost.run > tunnel.log 2>&1) &
             for i in $(seq 60); do
-              url=$(grep -oE 'https://[a-z0-9]+\.lhr\.life' tunnel.log | head -1)
+              url=$(grep -oE 'https://[a-z0-9.-]+\.lhr\.life' tunnel.log | head -1)
               [ -n "$url" ] && return 0
               sleep 1
             done
@@ -101,7 +101,7 @@ jobs:
         run: |
           minutes="$MINUTES"
           case "$minutes" in ''|*[!0-9]*) minutes=30 ;; esac
-          [ "$minutes" -lt 5 ] && minutes=5; [ "$minutes" -gt 60 ] && minutes=60
+          [ "$minutes" -lt 5 ] && minutes=5; [ "$minutes" -gt 300 ] && minutes=300
           sleep $((minutes * 60))
       - name: Close
         if: always()
