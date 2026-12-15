@@ -24,7 +24,7 @@ Open https://localhost:8443 (self-signed certificate: accept it once). Mails sen
 |---|---|---|
 | `apps/web` | React + Vite + Tailwind app | `features/plan`, `ui/`: plan · `features/social`: crew · the rest: platform |
 | `apps/api` | NestJS + Prisma API, `/api` | `src/plan`: plan · `src/social`, `src/auth`: crew · the rest: platform |
-| `apps/mcp` | MCP server for Claude, `/mcp`, and the cards shown in Claude (MCP Apps) | `views/`, `src/apps/`: claude · the rest: platform |
+| `apps/mcp` | MCP server for Claude, `/mcp`, and the five Quest Kit cards shown in Claude (MCP Apps): `docs/quest-kit/` | `views/`, `src/apps/`: claude · the rest: platform |
 | `packages/engine` | coaching rules, pure TypeScript | plan |
 | `packages/contracts` | shared interfaces and zod schemas | platform (changes approved by all) |
 | `infra/`, `docker-compose.yml`, `.github/` | nginx with TLS, Docker, CI | platform |
@@ -32,6 +32,8 @@ Open https://localhost:8443 (self-signed certificate: accept it once). Mails sen
 ## Platform: Claude, the public API, data and HTTPS
 
 **Use Stepzero in Claude (MCP server, our module of choice).** Stepzero does the maths for free (grams, loads, step targets); anything that needs judgement, such as planning next week's meals or reviewing the week, runs in the user's own Claude, on their own subscription, through our MCP server at `/mcp`. Claude proposes, the engine checks every number before saving (`docs/product.md`, §7 and §7b). The app's "Use with Claude" page (`/claude`) gives the connector address and the steps for the Claude app, Claude Code and other clients.
+
+In Claude, the tools that show something open **Stepzero cards** (MCP Apps): Today's Quests (weight, steps, what is left), Training (log every set), Today's Meal (recipe, "I cooked it"), Friends (ranking, posts) and the Carrefour supply run (the week's list, handed to the Carrefour connector). Every tool also answers in text. How they work, how to look at them without Claude, and what is left: `docs/quest-kit/README.md`.
 
 - Sign-in follows the MCP authorization spec: OAuth 2.1 with PKCE and dynamic client registration, served by the API (`/api/oauth/*`, metadata at `/.well-known/oauth-authorization-server` and `/.well-known/oauth-protected-resource/mcp`). The person signs in with their Stepzero account and allows access; every tool then acts as them. Connected apps are listed and disconnected on the same page.
 - Tools: `get_today_plan` (shown as a card in Claude), `get_workout`, `get_meal`, `get_week_meal_plan`, `get_meal_brief`, `get_shopping_list`, `list_recipes`, `set_week_meal_plan`, `propose_changes`, `get_week_review`, `get_progress`, `log_steps`, `log_weight`, `mark_meal`, `skip_workout`, `add_context_note`.

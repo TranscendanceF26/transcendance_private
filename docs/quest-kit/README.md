@@ -58,14 +58,24 @@ The harness plays Claude's part through the real MCP Apps bridge: it calls the t
 
 ## 5. What is left for you
 
-- [ ] **Test in Claude itself** (web, desktop, phone) with the connector on a public HTTPS address: none of it has been seen in the real host yet. Fix what the real host shows.
+State on 15 December 2026: the five cards are on `main`, tested with the local harness and the unit tests (`pnpm --filter @stepzero/mcp test`), **never seen in the real Claude app**.
+
+**First, in this order**
+- [ ] **Test in Claude itself** (web, desktop, phone) with the connector at a public https address (the `try-with-claude` workflow in GitHub Actions gives one). Fix what the real host shows: card sizes, fullscreen, the clips, the "send to Claude" buttons.
 - [ ] **Carrefour end to end**: connect the Carrefour connector and run "do my Carrefour shop for this week" from the card and from plain text.
-- [ ] **Exercise clips** in the real host (the clip origin is declared in the resource's CSP; the fallback text is untested).
-- [ ] **Friends' world milestones**: the feed says "started a new phase of the plan" without the world, so the card cannot show "Nora reached Reverse Diet" with its glyph. Ask crew/plan for the world in the event, then use `assets/milestone/` and the world glyph.
-- [ ] **Progress** and **Weekly review** as cards (today their tools answer in text), and the week-plan carousel from `docs/briefs/goal-4-claude.md`.
-- [ ] Full keyboard pass and a screen reader pass; the "could not send to Claude" paths.
+- [ ] **Exercise clips** in the real host (the clip origin is declared in the resource's CSP; the fallback text has not been tried).
+
+**Then**
+- [ ] **Progress** and **Weekly review** as cards. Their tools (`get_progress`, `get_week_review`) answer in text today.
+- [ ] **Week plan** carousel (7 dinners, basket against the budget). Tools that exist: `get_meal_brief`, `set_week_meal_plan`, `get_week_meal_plan`.
+- [ ] **Friends: world milestones**: the feed says "started a new phase of the plan" without the world, so the card cannot show "Nora reached Reverse Diet" with its glyph. Ask crew/plan for the world in the event, then use `assets/milestone/` and the world glyph.
+- [ ] Full keyboard pass and a screen reader pass; try the "could not send to Claude" paths.
 - [ ] Grocery aisles are guessed from the product name (the plan has no aisle field): ask plan for one if a heading is wrong.
 - [ ] Record the demo for the evaluation.
+
+**Good to know**
+- `get_today_plan` and `get_shopping_list` keep their old text answers (the connector check in CI reads them: "Targets", and the list as JSON). The cards get their data in `structuredContent`, not in the text.
+- The art packs behind the pixels are not in the repo; send for them if you need the masters.
 
 ## 6. The design source
 
