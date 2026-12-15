@@ -118,7 +118,17 @@ function Swaps({ m }: { m: MealDetail }) {
 function AfterMeal({ m }: { m: MealDetail }) {
   const mark = useMarkMeal(), rate = useRate(), cheer = useCheer();
   const [why, setWhy] = useState(false);
+  const [instead, setInstead] = useState('');
+  const [bad, setBad] = useState('');
   const can = m.date <= isoDay();
+  // A skipped meal still fed you: the engine needs what you ate instead (your estimate, or Claude's), not a zero.
+  const saveInstead = (e: React.FormEvent) => {
+    e.preventDefault();
+    const n = Number(instead.trim());
+    if (instead.trim() === '' || !Number.isInteger(n) || n < 0 || n > 5000) return setBad('Enter about how many calories you ate instead, from 0 to 5,000.');
+    setBad('');
+    mark.mutate({ date: m.date, slot: m.slot, eaten: false, kcal: n }, { onSuccess: () => { setWhy(false); setInstead(''); } });
+  };
   const soon = m.date === addDays(isoDay(), 1) ? 'tomorrow' : dayLabel(m.date);
   return (
     <section className="q-board mt-5 grid gap-3.5 md:grid-cols-2" aria-label="After the meal">
@@ -128,12 +138,24 @@ function AfterMeal({ m }: { m: MealDetail }) {
           <>
             {m.eaten
               ? <p className="mt-2"><span className="q-state good">✓ Cooked</span> <span className="q-sub">Logged in Today's quests.</span></p>
-              : <p className="mt-2 text-sm">{m.eaten === false ? `Skipped${m.note ? `: ${m.note}` : ''}` : 'Not marked yet.'}</p>}
+              : <p className="mt-2 text-sm">{m.eaten === false ? `Skipped${m.kcalInstead !== null && m.showNumbers ? ` · about ${kcal(m.kcalInstead)} kcal eaten instead` : m.note ? `: ${m.note}` : ''}` : 'Not marked yet.'}</p>}
             <div className="mt-3 flex flex-wrap gap-2">
               {!m.eaten && <button type="button" className="q-btn q-primary" id="cook-toggle" disabled={mark.isPending} onClick={(e) => { const b = e.currentTarget; mark.mutate({ date: m.date, slot: m.slot, eaten: true }, { onSuccess: () => cheer(b, m.date === isoDay() ? "Cooked · logged in Today's quests" : 'Cooked · logged') }); }}>I cooked it</button>}
               <button type="button" className="q-btn" aria-expanded={why} disabled={mark.isPending} onClick={() => setWhy(!why)}>Skipped</button>
             </div>
-            {why && (
+            {why && m.showNumbers && (
+              <form className="mt-3 grid gap-2" onSubmit={saveInstead} noValidate>
+                <label htmlFor="kcal-instead" className="text-sm">What did you eat instead? About how many calories?</label>
+                <div className="flex flex-wrap gap-2">
+                  <input id="kcal-instead" type="number" inputMode="numeric" min={0} max={5000} step={1} placeholder="kcal" value={instead} onChange={(e) => setInstead(e.target.value)}
+                    aria-invalid={!!bad} aria-describedby="kcal-instead-help" className="w-28 border border-line bg-ground px-3 py-2 text-ink" />
+                  <button type="submit" className="q-btn q-primary" disabled={mark.isPending}>Save</button>
+                </div>
+                <p id="kcal-instead-help" className="text-xs text-muted">Not sure? Tell Claude what you ate and how much: it estimates the calories and logs them. Ate nothing: enter 0.</p>
+                {bad && <p role="alert" className="text-sm text-warn">{bad}</p>}
+              </form>
+            )}
+            {why && !m.showNumbers && (
               <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Why did you skip it?">
                 {['Ate out', 'Not hungry', 'No time to cook', 'Missing ingredients', "Didn't like it"].map((r) => (
                   <button key={r} type="button" onClick={() => { mark.mutate({ date: m.date, slot: m.slot, eaten: false, reason: r }); setWhy(false); }}

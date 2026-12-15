@@ -6,6 +6,7 @@ import { nextInterval, nextSession } from '@stepzero/engine';
 import { PrismaService } from '../platform/prisma.service';
 import { Activity } from './activity';
 import { addDays, iso, mondayOf, toDate, today, weekDays } from './dates';
+import { dayKcal } from './meal-kcal';
 import { PlanEngine, WORKOUT_INCLUDE, defaultType, isLower, templateFor, toDraft, type WorkoutDraft } from './plan-engine';
 
 const n = (x: unknown) => (x === null || x === undefined ? null : Number(x));
@@ -156,21 +157,22 @@ export class PlanTracking {
    * Marks a meal eaten or skipped (with why). The day's calories eaten = the meals marked eaten (the weekly calorie
    * total reads it). Once every meal of the day is marked, crew gets "followed all 3 meals" or "followed 1 of 3 meals".
    */
-  async markMeal(userId: string, date: string, slot: Slot, eaten: boolean, reason?: string) {
+  async markMeal(userId: string, date: string, slot: Slot, eaten: boolean, reason?: string, kcalInstead?: number) {
     if (date > today()) throw new BadRequestException("That day hasn't come yet.");
     const meal = await this.db.meal.findUnique({ where: { userId_date_slot: { userId, date: toDate(date), slot } } });
     if (!meal) throw new NotFoundException(`No ${slot} planned on ${date}.`);
     const before = await this.db.meal.findMany({ where: { userId, date: toDate(date) } });
     const wasComplete = before.every((m) => m.eaten !== null);
-    await this.db.meal.update({ where: { id: meal.id }, data: { eaten, note: eaten ? null : (reason ?? null) } });
-    const day = before.map((m) => (m.id === meal.id ? { ...m, eaten } : m));
-    const kcal = day.filter((m) => m.eaten).reduce((s, m) => s + m.kcal, 0);
+    const instead = eaten ? null : (kcalInstead ?? null);
+    await this.db.meal.update({ where: { id: meal.id }, data: { eaten, note: eaten ? null : (reason ?? null), kcalInstead: instead } });
+    const day = before.map((m) => (m.id === meal.id ? { ...m, eaten, kcalInstead: instead } : m));
+    const kcal = dayKcal(day);
     await this.db.dailyLog.upsert({ where: { userId_date: { userId, date: toDate(date) } }, update: { kcal }, create: { userId, date: toDate(date), kcal } });
     if (!wasComplete && day.every((m) => m.eaten !== null)) {
       const k = day.filter((m) => m.eaten).length;
       if (k === day.length) this.activity.emit(userId, 'meals_on_target', `followed all ${k} meals`);
       else this.activity.emit(userId, 'meals_off_target', `followed ${k} of ${day.length} meals`, { isMiss: true });
     }
-    return { ok: true, mealsMarked: day.filter((m) => m.eaten !== null).length, mealsPlanned: day.length };
+    return { ok: true, mealsMarked: day.filter((m) => m.eaten !== null).length, mealsPlanned: day.length, kcalEaten: kcal };
   }
 }

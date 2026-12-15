@@ -146,7 +146,7 @@ export class PlanController {
   @HttpCode(200)
   markMeal(@CurrentUserParam() u: CurrentUser, @Body() body: unknown) {
     const i = parse(markMealInput, body);
-    return this.tracking.markMeal(u.id, i.date, i.slot, i.eaten, i.reason);
+    return this.tracking.markMeal(u.id, i.date, i.slot, i.eaten, i.reason, i.kcal);
   }
 
   /** My meals: the week (this week is filled on first open; another week stays empty until planned). */
