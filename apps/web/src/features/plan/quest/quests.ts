@@ -2,7 +2,7 @@
 // the "Today's plan" strip, the route to Disneyland and the hero words. The engine owns every number; nothing here invents one.
 import type { MealsWeek, Progress, TrainingWeek } from '@stepzero/contracts';
 import { fmt, shortDate } from '../data/format';
-import { PHASE_WORLD, WORLDS, worldOf, type WorldId } from './worlds';
+import { PHASE_WORLD, WORLDS, currentWorld, worldOf, type WorldId } from './worlds';
 
 export type QuestKind = 'weight' | 'steps' | 'breakfast' | 'lunch' | 'dinner' | 'training';
 export interface Quest {
@@ -88,8 +88,10 @@ export function routeTiles(path: Progress['path'], journey: Progress['journey'])
     tiles.push({ key: world, world, title: WORLDS[world].n, text: p.text, state: 'next', from: null, to: null, repeats: false });
   }
   let at = -1;
-  for (const h of journey) {
-    const world = worldOf(h.phase);
+  const disney = { from: null as string | null, to: null as string | null, lived: false };
+  for (const [k, h] of journey.entries()) {
+    const world = currentWorld(h.phase, journey.slice(0, k));
+    if (world === 'disney') { disney.from ??= h.from; disney.to = h.to; disney.lived = true; continue; } // the reverse diet after a reset: Disneyland, the last tile
     let j = tiles.findIndex((t, k) => k > at && t.world === world);
     if (j < 0) j = tiles.findIndex((t) => t.world === world); // a cycle: back to an earlier tile
     if (j < 0) { tiles.splice(++at, 0, { key: `${world}-${h.from}`, world, title: WORLDS[world].n, text: WORLDS[world].tag, state: 'next', from: null, to: null, repeats: false }); j = at; }
@@ -98,7 +100,8 @@ export function routeTiles(path: Progress['path'], journey: Progress['journey'])
     t.from ??= h.from; t.to = h.to;
   }
   for (const t of tiles) if (t.from) t.state = t.to ? 'done' : 'current';
-  tiles.push({ key: 'disney', world: 'disney', title: 'Disneyland', text: 'The finish line for your physique journey, not a phase you can select.', state: 'final', from: null, to: null, repeats: false });
+  tiles.push({ key: 'disney', world: 'disney', title: 'Disneyland', text: 'The finish line for your physique journey: reached when a reset brings you back to the body you like.',
+    state: disney.lived ? (disney.to ? 'done' : 'current') : 'final', from: disney.from, to: disney.to, repeats: false });
   return tiles;
 }
 
@@ -124,13 +127,14 @@ export interface Hero { world: WorldId; kicker: string; title: string; tag: stri
  */
 export function heroOf(p: Pick<Progress, 'path' | 'journey' | 'now'>): Hero {
   const now = p.now;
-  const world = worldOf(now?.phase);
+  const world = currentWorld(now?.phase, p.journey);
   const W = WORLDS[world];
   if (!now) return { world, kicker: 'YOUR PLAN', title: W.title, tag: W.tag, strong: false };
   const worlds = [...new Set(p.path.map((x) => worldOf(x.phase)))];
   const i = worlds.indexOf(world), n = worlds.length;
   const cycles = p.journey.filter((h) => worldOf(h.phase) === world).length;
   const two = (x: number) => String(x).padStart(2, '0');
+  if (world === 'disney') return { world, kicker: `THE FINAL DESTINATION · WEEK ${now.week}`, title: W.title, tag: W.tag, strong: p.journey.filter((h) => h.phase === 'lean_bulk').length >= 2 };
   const kicker = [i >= 0 ? `WORLD ${two(i + 1)} / ${two(n)}` : W.title, cycles > 1 ? `CYCLE ${cycles}` : null, `WEEK ${now.week}`].filter(Boolean).join(' · ');
   const climbingBack = now.phase === 'deficit_up';
   return { world, kicker, title: W.title, tag: climbingBack ? 'Climbing back. Same mountain, fresh legs.' : W.tag,
