@@ -11,8 +11,11 @@ const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 const eur = (n: number) => `€${n.toFixed(n % 1 ? 2 : 0)}`;
 const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-export function BuildingPlan({ name, ready, error, onShown, onRetry, onBack }: {
-  name: string | null; ready: boolean; error: string | null; onShown: () => void; onRetry: () => void; onBack: () => void;
+export function BuildingPlan({ name, ready, error, signedOut = false, onShown, onRetry, onBack, onSignIn }: {
+  name: string | null; ready: boolean; error: string | null;
+  /** The API answered 401: the session ended (signed out elsewhere, or the server lost it). Retrying can't work; signing in can. */
+  signedOut?: boolean;
+  onShown: () => void; onRetry: () => void; onBack: () => void; onSignIn?: () => void;
 }) {
   const [k, setK] = useState(0);
   const step = reduced() ? 150 : 650;
@@ -33,7 +36,17 @@ export function BuildingPlan({ name, ready, error, onShown, onRetry, onBack }: {
           return <li key={s} className={on ? 'on' : going ? 'go' : undefined}><i aria-hidden>{on ? '✓' : ''}</i><span>{s}</span></li>;
         })}
       </ol>
-      {error && (
+      {error && signedOut && (
+        <div role="alert" className="q-plan mt-6 !block !border-l-[#ff8f7a]">
+          <span className="q-kicker">YOU'RE SIGNED OUT</span>
+          <p className="mt-1 text-sm">Your session ended before your plan was built. Sign in again: your answers are saved on this device, and you come back here to build your plan.</p>
+          <div className="mt-3 flex flex-wrap gap-2.5">
+            <button type="button" className="q-btn q-primary" onClick={onSignIn}>Sign in again</button>
+            <button type="button" className="q-btn" onClick={onBack}>Back to the questions</button>
+          </div>
+        </div>
+      )}
+      {error && !signedOut && (
         <div role="alert" className="q-plan mt-6 !block !border-l-[#ff8f7a]">
           <span className="q-kicker">YOUR PLAN COULDN'T BE BUILT</span>
           <p className="mt-1 text-sm">{error}</p>

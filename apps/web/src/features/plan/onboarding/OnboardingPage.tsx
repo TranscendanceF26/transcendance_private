@@ -2,7 +2,9 @@
 // Back · Next bar, then "building your plan" while the engine computes it, then the results. Answers are kept in
 // localStorage (szob-) so a reload doesn't lose them.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { Link, useNavigate } from 'react-router';
+import { ApiError } from '../../../app/api';
 import { useCurrentUser } from '../../../app/session';
 import { errorText, useOnboard, usePlanStatus } from '../api';
 import { restore, toInput, type Answers } from './answers';
@@ -35,6 +37,17 @@ export function OnboardingPage() {
   const status = usePlanStatus();
   const me = useCurrentUser();
   const title = useRef<HTMLHeadingElement>(null);
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const signedOut = onboard.error instanceof ApiError && onboard.error.status === 401;
+  // Forget the old session's answers (who is signed in, plan status) so the welcome screen asks again, instead of sending
+  // "you" straight back. The answers stay in localStorage: after signing in (or creating the account again), the plan
+  // tabs bring the user back here, on the last question, to build it.
+  const signIn = () => {
+    qc.removeQueries({ queryKey: ['me'] });
+    qc.removeQueries({ queryKey: ['plan'] });
+    navigate('/welcome');
+  };
   const q = QUESTIONS[i]!;
   const blocked = q.gate?.(a) === false;
 
@@ -78,7 +91,7 @@ export function OnboardingPage() {
         {done ? (
           <Results r={onboard.data} a={a} name={me.data?.displayName ?? null} onEdit={goTo} />
         ) : building ? (
-          <BuildingPlan name={me.data?.displayName ?? null} ready={onboard.isSuccess} onShown={onShown} error={onboard.isError ? errorText(onboard.error) : null}
+          <BuildingPlan name={me.data?.displayName ?? null} ready={onboard.isSuccess} onShown={onShown} error={onboard.isError ? errorText(onboard.error) : null} signedOut={signedOut} onSignIn={signIn}
             onRetry={() => onboard.mutate(toInput(a, new Date().getFullYear()))} onBack={() => goTo(QUESTIONS.length - 1)} />
         ) : (
           <div className={q.hero ? 'split' : undefined}>
