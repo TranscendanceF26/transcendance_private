@@ -31,7 +31,8 @@ export function registerTracking(server: McpServer) {
     'mark_meal',
     {
       title: 'Meal eaten or skipped',
-      description: 'Marks a planned meal as eaten or skipped, with the reason when skipped ("ate out", "not hungry"). The calories eaten count towards the weekly total; the weekly review reads the reasons.',
+      description:
+        'Marks a planned meal as eaten (cooked as planned) or skipped. When skipped, send kcal: the calories the user ate instead. If they don\'t know, ask what they ate and roughly how much, estimate the calories yourself, tell them your estimate, and send it (0 if they ate nothing). The engine needs the day\'s real intake, not a zero. reason is optional ("ate out").',
       inputSchema: markMealInput.shape,
     },
     async (input) => json(await api('/plan/meals/mark', { method: 'POST', body: JSON.stringify(input) })),

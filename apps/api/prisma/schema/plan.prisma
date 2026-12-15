@@ -343,6 +343,8 @@ model Meal {
   pickedBy      String   @default("engine")
   eaten         Boolean?
   note          String?
+  /// Skipped: the calories the user says they ate instead (their estimate, or Claude's). Counts in the day's kcal.
+  kcalInstead   Int?
 
   ingredients MealIngredient[]
 

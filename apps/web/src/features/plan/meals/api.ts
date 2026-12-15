@@ -23,4 +23,4 @@ export const useSwap = () =>
   useMealsMutation((i: { date: string; slot: MealSlot; swap: string; ingredientId: string }) => post<{ applied: boolean; reason: string }>('/plan/meals/swap', i));
 export const useRate = () => useMealsMutation((i: { recipeId: string; stars: number }) => post<{ ok: true }>('/plan/recipes/rate', i));
 export const useMarkMeal = () =>
-  useMealsMutation((i: { date: string; slot: MealSlot; eaten: boolean; reason?: string }) => post<{ ok: true }>('/plan/meals/mark', i));
+  useMealsMutation((i: { date: string; slot: MealSlot; eaten: boolean; reason?: string; kcal?: number }) => post<{ ok: true }>('/plan/meals/mark', i));

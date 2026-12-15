@@ -5,6 +5,7 @@ import type { FatigueSignal, Progress } from '@stepzero/contracts';
 import { plannedJourney, RULES, stepsPerRemainingDay, weightTrend, type Goal } from '@stepzero/engine';
 import type { PrismaService } from '../platform/prisma.service';
 import { addDays, iso, mondayOf, toDate, today, weekday } from './dates';
+import { dayKcal } from './meal-kcal';
 
 const MAX_DAYS = 366;
 const round1 = (x: number) => Math.round(x * 10) / 10;
@@ -26,7 +27,7 @@ export async function buildProgress(db: PrismaService, userId: string, from: str
     db.nutritionTarget.findMany({ where: { userId }, orderBy: { validFrom: 'asc' } }),
     db.phase.findMany({ where: { userId }, orderBy: { startedAt: 'asc' } }),
     db.workout.findMany({ where: { userId, date: { gte: toDate(from), lte: toDate(to) } } }),
-    db.meal.findMany({ where: { userId, date: { gte: toDate(from), lte: toDate(to) }, eaten: { not: null } }, select: { date: true, eaten: true, kcal: true } }),
+    db.meal.findMany({ where: { userId, date: { gte: toDate(from), lte: toDate(to) }, eaten: { not: null } }, select: { date: true, eaten: true, kcal: true, kcalInstead: true } }),
     db.engineDecision.findMany({ where: { userId, at: { gte: toDate(from), lt: toDate(addDays(to, 1)) } }, orderBy: { at: 'desc' }, take: 200 }),
     // KPIs are about now, whatever the range: this week's steps and the last 7 days of weigh-ins.
     db.dailyLog.findMany({ where: { userId, date: { gte: toDate(addDays(now, -6) < monday ? addDays(now, -6) : monday), lte: toDate(now) } } }),
@@ -46,7 +47,7 @@ export async function buildProgress(db: PrismaService, userId: string, from: str
     const w = workouts.find((x) => iso(x.date) === d);
     days.push({
       date: d, weightKg: l?.weightKg ? Number(l.weightKg) : null, weightAvg7Kg: avg7(d), steps: l?.steps ?? null, stepTarget: p.stepCap,
-      kcalTarget: targetOn(d)?.kcal ?? null, kcalEaten: eaten.length ? eaten.filter((m) => m.eaten).reduce((s, m) => s + m.kcal, 0) : null,
+      kcalTarget: targetOn(d)?.kcal ?? null, kcalEaten: eaten.length ? dayKcal(eaten) : null, // cooked meals, plus what was eaten instead of the skipped ones
       workout: w ? w.status : null,
     });
   }
