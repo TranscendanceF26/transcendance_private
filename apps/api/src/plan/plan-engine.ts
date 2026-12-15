@@ -595,14 +595,15 @@ export class PlanEngine implements EnginePort {
 
   /**
    * The user says the open phase's goal is reached (or takes it back): the body they wanted in fat loss or reset, their fat
-   * tolerance in lean bulk. The next nightly decision moves on (fat loss → reverse diet, lean bulk → reset, reset → reverse).
+   * tolerance in lean bulk, or wants to start building at Step Zero. The next nightly decision moves on (fat loss → reverse diet,
+   * lean bulk → reset, reset → reverse, Step Zero → lean bulk).
    */
   async setPhaseGoal(userId: string, reached: boolean) {
-    await this.profile(userId);
+    const p = await this.profile(userId);
     const open = await this.db.phase.findFirst({ where: { userId, endedAt: null }, orderBy: { startedAt: 'desc' } });
     if (!open) throw new NotFoundException('No phase: finish onboarding first.');
     if (open.phase === 'lean_bulk') await this.db.phase.update({ where: { id: open.id }, data: { fatToleranceReached: reached } });
-    else if (['deficit_down', 'deficit_up', 'reset'].includes(open.phase)) await this.db.phase.update({ where: { id: open.id }, data: { compositionReached: reached } });
+    else if (['deficit_down', 'deficit_up', 'reset'].includes(open.phase) || (open.phase === 'step_zero' && !p.noNumbers)) await this.db.phase.update({ where: { id: open.id }, data: { compositionReached: reached } });
     else throw new BadRequestException('This phase ends on its own: the engine reads your weight trend.');
     return { phase: open.phase, goalReached: reached };
   }
@@ -659,6 +660,7 @@ export class PlanEngine implements EnginePort {
       this.db.dailyLog.findMany({ where: { userId, date: { gte: toDate(addDays(date, -6)), lte: toDate(date) } } }),
     ]);
     if (!phase) throw new NotFoundException('No phase: finish onboarding first.');
+    const previous = await this.db.phase.findFirst({ where: { userId, endedAt: { not: null } }, orderBy: { startedAt: 'desc' }, select: { phase: true } });
     const weight = await this.latestWeight(userId);
     const floor = kcalFloor(bodyOf(p, weight, date));
     const fatigue = new Set(logs.flatMap((l) => l.fatigue)).size;
@@ -669,6 +671,7 @@ export class PlanEngine implements EnginePort {
       lastChangeAt: lastChange.toISOString(), lastKcalDelta: t.validFrom > phase.startedAt ? (t.kcalDelta as -200 | 0 | 200) : 0,
       phaseStartedAt: phase.startedAt.toISOString(), fatigueSignals: fatigue,
       compositionReached: phase.compositionReached, fatToleranceReached: phase.fatToleranceReached, noDeficit: p.noNumbers,
+      previousPhase: (previous?.phase as PhaseName | undefined) ?? null,
     }, trend, `${date}T23:00:00Z`);
 
     // A ±200 moves carbs only (protein and fat stay); entering lean bulk starts at maintenance + 5 %.

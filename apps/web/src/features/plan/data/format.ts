@@ -43,6 +43,7 @@ export const GOAL_BUTTON: Record<string, { ask: string; done: string }> = {
   deficit_up: { ask: 'I like my body now', done: 'Noted. Tonight the reverse diet starts, to keep the fat off.' },
   reset: { ask: "I'm back to the body I like", done: 'Noted. Tonight the reverse diet starts.' },
   lean_bulk: { ask: "That's enough fat gained", done: 'Noted. Tonight the reset starts: 4–6 weeks to remove it.' },
+  step_zero: { ask: "I'm ready to build", done: 'Noted. Tonight the lean bulk starts.' },
 };
 
 export const FATIGUE: { id: FatigueSignal; label: string }[] = [

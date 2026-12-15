@@ -46,9 +46,11 @@ describe('A. pre-prep', () => {
 
 describe('planned journey', () => {
   it('follows the goal', () => {
-    expect(plannedJourney('lose').map((j) => j.phase)).toEqual(['pre_prep', 'deficit_down', 'reverse', 'step_zero']);
+    // the guide: A → B → C → Step Zero, then the long-term cycle of lean bulks (D) and resets (E)
+    expect(plannedJourney('lose').map((j) => j.phase)).toEqual(['pre_prep', 'deficit_down', 'reverse', 'step_zero', 'lean_bulk', 'reset', 'lean_bulk']);
+    expect(plannedJourney('fit').map((j) => j.phase)).toEqual(plannedJourney('lose').map((j) => j.phase));
     expect(plannedJourney('muscle').map((j) => j.phase)).toEqual(['pre_prep', 'lean_bulk', 'reset', 'lean_bulk']);
-    expect(plannedJourney('unsure').map((j) => j.phase)).toEqual(['pre_prep', 'step_zero']);
+    expect(plannedJourney('unsure').map((j) => j.phase)).toEqual(['pre_prep', 'step_zero', 'lean_bulk', 'reset', 'lean_bulk']);
   });
   it('no deficit after an eating-disorder answer, and no numbers in the words', () => {
     const j = plannedJourney('lose', true);
@@ -93,6 +95,23 @@ describe('C. reverse diet', () => {
   it('stable right after entering: nothing to change', () => expect(decide(s, flat, NOW)).toMatchObject({ kcalDelta: 0, phase: 'reverse' }));
   it('no longer going down after a +200: Step Zero, at these calories', () => {
     expect(decide({ ...s, lastKcalDelta: 200 }, flat, NOW)).toMatchObject({ kcalDelta: 0, phase: 'step_zero', maintenanceKcal: 2050 });
+  });
+  it('the reverse diet that closes a reset goes on to the next lean bulk (the cycle), at the maintenance it found', () => {
+    expect(decide({ ...s, lastKcalDelta: 200, previousPhase: 'reset' }, flat, NOW)).toMatchObject({ kcalDelta: 0, phase: 'lean_bulk', maintenanceKcal: 2050 });
+    expect(decide({ ...s, lastKcalDelta: 200, previousPhase: 'deficit_down' }, flat, NOW).phase).toBe('step_zero');
+  });
+});
+
+describe('Step Zero', () => {
+  const s = { ...base, phase: 'step_zero' as const, maintenanceKcal: 2450, kcal: 2450 };
+  it('stays until the user wants to build, whatever the scale says', () => {
+    for (const t of [down, flat, up]) expect(decide(s, t, NOW)).toMatchObject({ kcalDelta: 0, phase: 'step_zero' });
+  });
+  it('"I\'m ready to build": lean bulk, at once (no 72 h wait)', () => {
+    expect(decide({ ...s, compositionReached: true, lastChangeAt: '2027-01-15T08:00:00Z' }, null, NOW)).toMatchObject({ phase: 'lean_bulk', maintenanceKcal: 2450 });
+  });
+  it('after an eating-disorder answer, never: no bulk-and-reset cycle', () => {
+    expect(decide({ ...s, compositionReached: true, noDeficit: true }, flat, NOW).phase).toBe('step_zero');
   });
 });
 
