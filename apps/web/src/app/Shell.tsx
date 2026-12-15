@@ -4,6 +4,7 @@ import { OfflineBanner, useOnline } from '../pwa/OfflineBanner';
 import { routes } from './routes';
 import { useCurrentUser } from './session';
 import { NotificationBell } from '../features/social/notifications/NotificationBell';
+import { isSignedOut, useCurrentUser } from './session';
 
 const tabs = routes.filter((r) => r.tab).sort((a, b) => a.tab!.order - b.tab!.order);
 
@@ -32,7 +33,9 @@ export function Shell() {
             ? <NavLink to="/settings" aria-label={`${me.data.displayName}, settings`} className="block size-[35px] border-2 border-[#a05e47] bg-surface-2">
                 <img src={me.data.avatarUrl ?? '/quest/ui/avatar-default.svg'} alt="" width={31} height={31} className="size-full object-cover [image-rendering:pixelated]" />
               </NavLink>
-            : <span className="text-sm text-muted">{me.isError && online ? 'Signed out' : ''}</span>}
+            : isSignedOut(me.error) && online
+              ? <Link to="/welcome" className="pixel text-[9px] uppercase text-[#ffddab] hover:text-ink">Sign in</Link>
+              : null}
         </div>
       </header>
       <OfflineBanner />

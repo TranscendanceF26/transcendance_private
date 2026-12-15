@@ -10,12 +10,19 @@
     "build": "pnpm -r build",
     "typecheck": "pnpm packages && pnpm -r typecheck",
     "test": "pnpm -r test",
+    "lint": "eslint .",
     "dev:db": "docker compose up -d db mailpit",
     "dev:api": "pnpm packages && pnpm --filter @stepzero/api dev",
     "dev:web": "pnpm packages && pnpm --filter @stepzero/web dev",
     "dev:mcp": "pnpm packages && pnpm --filter @stepzero/mcp dev"
   },
   "devDependencies": {
-    "@types/multer": "^2.3.0"
+    "@eslint/js": "^10.0.1",
+    "@types/multer": "^2.3.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.76.0"
   }
 }
