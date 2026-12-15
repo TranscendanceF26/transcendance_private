@@ -15,25 +15,29 @@
 - Images, video, fonts: allowed only from origins listed in `_meta.ui.csp.resourceDomains` on the resource (e.g. our own domain for recipe photos and exercise clips).
 - The same server works in ChatGPT and other MCP Apps hosts (shared SDK).
 
-## Already working (`apps/mcp`)
+## Already working (`apps/mcp`): the Quest Kit
 
-`get_today_plan` is an MCP App: Claude calls it for "what's my workout today?" and shows the **Today** card (targets, workout with sets × reps × load, meals with grams), with:
-- **Log steps** (calls `log_steps`, an app-only tool, then `updateModelContext`);
-- **Start Lower 2** and **Change something** (hand back to Claude with `sendMessage`).
+Five cards, one family: the athlete's field kit. One view bundle (`ui://stepzero/kit.html`) draws the card named in the tool result, so a card can open another one without a model turn (Today's quests → a recipe → back).
 
-It follows Claude's theme (light and dark) and keeps the brand where it counts: the torn 0, heavy uppercase numbers, square corners, uppercase grey labels. View code: `apps/mcp/views/`; registration: `apps/mcp/src/apps/today.ts`. Each view is built by Vite into one self-contained HTML file.
+| Card | Opens with | In the card | Hands back to Claude |
+|---|---|---|---|
+| **Today's Quests** | `get_today_plan` | what is logged and what is missing, the world and the route, today's plan; log weight (`log_weight`) and steps (`log_steps`); open a recipe or the training | "Why this plan?" |
+| **Training** | `get_workout` | exercises, targets, last time, cue and clip (slow motion), log each set (`log_set`), rest and work countdowns (display only), finish (`finish_workout`), gym or no-excuse | "Ask Claude to adapt" |
+| **Today's Meal** | `get_meals`, `get_meal` | the day's dishes; a recipe with the engine's grams and the steps, cook mode; "I cooked it" (`mark_meal`) | "Change this meal" |
+| **Friends** | `get_crew_board` | a group's week ranking, today's board, activity, cheer; a post in two steps (`prepare_crew_post` shows a draft, `publish_crew_post` publishes exactly that text to that group, once, within 10 minutes) | none |
+| **Stepzero × Carrefour** | `get_shopping_list` | the week's products by aisle, untick what is at home, copy the list | "Continue with Carrefour": Claude takes the reviewed list (`prepare_grocery_handoff`) to the Carrefour connector, which owns the store, prices, stock, basket and checkout |
 
-## The cards to build
+What holds for all five:
+- **Opening only reads.** A card refreshes when it opens (an old card in the transcript shows today's truth) and writes only on a tap. "Not logged" is never shown as 0, and a planned value is never logged.
+- **Every tool answers in text too**, so Claude and hosts without cards can do the same things.
+- **The look**: host theme (light and dark), square corners, tabular numbers, one accent per card; pixel art only as images (a world glyph, a thin frieze, a 16 px icon, the athlete). The save tick and the "day complete" fist pump play once, only after a write the server confirmed in this card, and stay still with reduced motion.
+- **Friends never show weight or calories**; the Carrefour card never adds to a cart and never pays.
 
-| Card | Mode | Shows | Actions in the card | Hands back to Claude |
-|---|---|---|---|---|
-| **Today** (done) | inline | targets, workout, meals | log steps, log weight | start workout, change something |
-| **Workout** | fullscreen | exercises, target per set, last time, demo clip | log reps and kg per set, rest timer, finish | "this hurts", "no machine", swap |
-| **Meal box** | inline → fullscreen | recipe photo, ingredients with grams, steps | mark cooked, skipped | "I hate coriander", "too much food" |
-| **Week plan** | inline (carousel of 7 dinners) | dinners, shared ingredients, basket vs budget | quick plan (free, no AI) | "plan my week", "order on Carrefour" |
-| **Progress** | inline | weight trend (7-day average), phase journey, last engine decision | log weight | "am I on track?" |
-| **Weekly review** | inline | done / missed, pain, steps, money spent | none | "what should change next week?" |
-| **Crew** | inline | Today board, week ranking | cheer, nudge, post my workout | none |
+View code: `apps/mcp/views/` (`kit.ts` the shell, `ui.ts` the shared pieces, `cards/`, `assets/`); registration: `apps/mcp/src/apps/`. Vite builds it into one self-contained HTML file.
+
+**Look at the cards without Claude**: start the API and `pnpm dev:mcp`, then `pnpm --filter @stepzero/mcp harness` and open `http://localhost:5174/?token=<your sz_session cookie>&tool=get_today_plan&theme=dark&width=390`. The harness plays Claude's part through the real MCP Apps bridge and prints what the card sent (messages, links).
+
+Not built yet from the first list: **Progress** and **Weekly review** as cards (their tools answer in text), and the week plan carousel.
 
 ## Rules for every card
 

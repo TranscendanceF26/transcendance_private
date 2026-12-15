@@ -5,6 +5,7 @@
   "scripts": {
     "build": "vite build && tsc -p .",
     "dev": "vite build && tsx watch src/server.ts",
+    "harness": "vite --config vite.harness.config.ts",
     "start": "node dist/server.js",
     "typecheck": "tsc -p . --noEmit && tsc -p tsconfig.views.json",
     "test": "vitest run --passWithNoTests"
