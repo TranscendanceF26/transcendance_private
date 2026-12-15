@@ -66,7 +66,8 @@ export async function buildProgress(db: PrismaService, userId: string, from: str
     const since = iso(open.startedAt);
     const before = await db.dailyLog.findMany({ where: { userId, date: { gte: toDate(addDays(since, -6)), lte: toDate(since) }, weightKg: { not: null } }, select: { weightKg: true } });
     const atStart = before.length ? round1(before.reduce((a, x) => a + Number(x.weightKg), 0) / before.length) : null;
-    const canReachGoal = ['deficit_down', 'deficit_up', 'reset', 'lean_bulk'].includes(open.phase);
+    // Step Zero ends on the user's word too: they start the cycle of lean bulks and resets (not after an eating-disorder answer).
+    const canReachGoal = ['deficit_down', 'deficit_up', 'reset', 'lean_bulk'].includes(open.phase) || (open.phase === 'step_zero' && !p.noNumbers);
     nowPhase = {
       phase: open.phase, since, week: Math.floor((toDate(now).getTime() - toDate(since).getTime()) / (7 * 86_400_000)) + 1,
       maintenanceKcal: open.maintenanceKcal, weightAtStartKg: atStart,

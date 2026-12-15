@@ -19,9 +19,10 @@ const INTRO: Record<string, string> = {
   deficit_up: "Only you can say when it's enough. When you like your body, tap here: tonight the reverse diet starts, to keep the fat off.",
   lean_bulk: "Only you can say when it's enough. When you've gained as much fat as you accept, tap here: tonight the reset starts.",
   reset: "When you're back to the body you like, tap here: tonight the reverse diet starts.",
+  step_zero: "Stay here as long as you like. When you want to build muscle, tap here: tonight the lean bulk starts, then you alternate bulks and resets.",
 };
 
-/** The "Clear this world?" strip, or null in worlds that end on their own (Pre-prep, Reverse diet, Step Zero). */
+/** The "Clear this world?" strip, or null in worlds that end on their own (Pre-prep, Reverse diet). */
 export function goalStrip(p: Progress): { title: string; intro: string; ask: string; done: string; reached: boolean } | null {
   const now = p.now;
   if (!now?.canReachGoal) return null;

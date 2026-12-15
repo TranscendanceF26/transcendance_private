@@ -21,10 +21,13 @@ export interface PhaseState {
   noDeficit?: boolean;
   /** Fatigue signals ticked this week (performance drop, food obsession, poor sleep…). */
   fatigueSignals: number;
-  /** The user says they've reached the body composition they wanted (B → C). */
+  /** The user says they've reached the body composition they wanted (B → C, E → C), or, at Step Zero, that they want to
+   * start building (Step Zero → D: the guide's long-term cycle starts from Step Zero). */
   compositionReached: boolean;
   /** The user says fat gained in lean bulk reached their tolerance (D → E). */
   fatToleranceReached: boolean;
+  /** The phase before the open one (null at the start): a reverse diet that closes a reset goes back to lean bulk. */
+  previousPhase?: Phase | null;
 }
 
 export interface Decision {
@@ -65,6 +68,10 @@ export function decide(s: PhaseState, trend: Trend | null, now: string): Decisio
   if (s.phase === 'reset' && daysBetween(s.phaseStartedAt, now) >= RULES.resetDeficitMaxWeeks * 7)
     return move('reverse', `${RULES.resetDeficitMaxWeeks} weeks of reset deficit done: reverse diet to close it (4–6 weeks in total).`);
   if ((s.phase === 'deficit_down' || s.phase === 'deficit_up') && s.compositionReached) return move('reverse', 'You reached the body you wanted: reverse diet to close the deficit, with zero deviation.');
+  // Guide, "Cycle optimal": from Step Zero, the long term alternates lean bulks and resets. The user starts it (their
+  // body, their timing); after an eating-disorder answer there is no cycle (a reset is a deficit).
+  if (s.phase === 'step_zero' && s.compositionReached && !s.noDeficit)
+    return move('lean_bulk', 'You chose to build: lean bulk starts at your maintenance + 5 % (the cycle of lean bulks and resets).');
 
   if (hoursBetween(s.lastChangeAt, now) < RULES.waitHoursAfterChange) return keep('Waiting 72 h after the last change before judging.');
   if (!trend) return keep('Not enough morning weigh-ins this week to judge (5 needed).');
@@ -103,6 +110,9 @@ export function decide(s: PhaseState, trend: Trend | null, now: string): Decisio
       // Guide C: stable weight = change nothing; once an increase no longer brings a downward trend, maintenance is reached.
       const raisedHere = s.lastKcalDelta === 200 && Date.parse(s.lastChangeAt) >= Date.parse(s.phaseStartedAt);
       if (!raisedHere) return keep(`${why} Stable: nothing to change.`);
+      // Guide E: a reset is a deficit then a reverse diet, and the cycle goes on with the next lean bulk.
+      if (s.previousPhase === 'reset' && !s.noDeficit)
+        return move('lean_bulk', `${why} No longer going down: maintenance found again, the reset is done. Next lean bulk at +5 %.`, s.kcal);
       return move('step_zero', `${why} No longer going down: this is your optimised maintenance. Step Zero reached.`, s.kcal);
     }
     case 'lean_bulk':
@@ -123,7 +133,10 @@ export function plannedJourney(goal: Goal, noDeficit = false): { phase: Phase; t
   const pre = { phase: 'pre_prep' as const, title: 'Pre-prep', text: 'Find the most you can eat without gaining' };
   const zero = { phase: 'step_zero' as const, title: 'Step Zero', text: 'Your new normal: steady habits' };
   if (noDeficit) return [pre, { ...zero, text: 'Steady habits, no deficit' }];
-  if (goal === 'muscle') return [pre, { phase: 'lean_bulk', title: 'Lean bulk', text: '+5 % above maintenance, build' }, { phase: 'reset', title: 'Reset', text: '4–6 weeks to remove the fat gained' }, { phase: 'lean_bulk', title: 'Repeat', text: 'Build again' }];
-  if (goal === 'unsure') return [pre, zero];
-  return [pre, { phase: 'deficit_down', title: 'Fat loss', text: '−200 kcal at a time' }, { phase: 'reverse', title: 'Reverse diet', text: 'Back up, no regain' }, zero];
+  // Guide, "Cycle optimal": the long term alternates lean bulks and resets, once the user is at a body they like.
+  const cycle = [{ phase: 'lean_bulk' as const, title: 'Lean bulk', text: '+5 % above maintenance, build' }, { phase: 'reset' as const, title: 'Reset', text: '4–6 weeks to remove the fat gained' }, { phase: 'lean_bulk' as const, title: 'Repeat', text: 'Build again' }];
+  if (goal === 'muscle') return [pre, ...cycle];
+  // Guide FAQ: a beginner first reaches Step Zero (a body they feel good in), then keeps applying the system.
+  if (goal === 'unsure') return [pre, zero, ...cycle];
+  return [pre, { phase: 'deficit_down', title: 'Fat loss', text: '−200 kcal at a time' }, { phase: 'reverse', title: 'Reverse diet', text: 'Back up, no regain' }, zero, ...cycle];
 }

@@ -36,7 +36,7 @@ describe('onboarding with the app answers', () => {
   it('saves every answer, turns the food tiles into allergens and dislikes, and builds the first week', async () => {
     const r = await engine.onboard(sam, onboardingInput.parse(answers));
     expect(r.showNumbers).toBe(true);
-    expect(r.journey.map((j) => j.phase)).toEqual(['pre_prep', 'deficit_down', 'reverse', 'step_zero']);
+    expect(r.journey.map((j) => j.phase)).toEqual(['pre_prep', 'deficit_down', 'reverse', 'step_zero', 'lean_bulk', 'reset', 'lean_bulk']);
     expect(r.targets.kcal).toBeGreaterThan(1800);
     expect(r.dinners.length).toBeGreaterThanOrEqual(1);
     expect(r.dinners.every((d) => d.date >= mondayOf(today()))).toBe(true);
