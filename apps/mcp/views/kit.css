@@ -1,0 +1,151 @@
+/* Owned by claude (Goal 4). One grammar for the five cards: the athlete's field kit. Host tokens first (light and dark
+   follow Claude), Stepzero's dark palette as the fallback. Square corners, clean numbers, one accent per card; pixel art
+   only in images. No full-bleed scenery: a thin frieze and a glyph carry the world. */
+:root {
+  --bg: var(--color-background-primary, #0e0d0c);
+  --surface: var(--color-background-secondary, #171514);
+  --ink: var(--color-text-primary, #f3f1ec);
+  --muted: var(--color-text-secondary, #a39f97);
+  --line: var(--color-border-primary, rgb(243 241 236 / 0.16));
+  --danger: var(--color-text-danger, #ff8f7a);
+  --font: var(--font-sans, 'Inter', system-ui, sans-serif);
+  --accent: #b9c58a; --good: #9fd08a;
+}
+:root[data-theme='light'] {
+  --bg: var(--color-background-primary, #ffffff); --surface: var(--color-background-secondary, #f6f4ef); --ink: var(--color-text-primary, #1b1a18);
+  --muted: var(--color-text-secondary, #5d5a54); --line: var(--color-border-primary, rgb(27 26 24 / 0.18)); --danger: var(--color-text-danger, #a3271a);
+  --accent: #545c3d; --good: #2f6b22;
+}
+/* one accent per card: the world for the quests, ember for training, copper for the kitchen, slate for the crew, gold for the supply run */
+[data-world='grind'] { --accent: #ec7635; } [data-world='reverse'] { --accent: #a3adc2; } [data-world='stepzero'] { --accent: #db8bab; } [data-world='leanbulk'] { --accent: #cf9262; }
+[data-world='reset'] { --accent: #d9a276; } [data-world='disney'] { --accent: #e6bc80; }
+[data-theme='light'] [data-world='grind'] { --accent: #a8440c; } [data-theme='light'] [data-world='reverse'] { --accent: #39404d; } [data-theme='light'] [data-world='stepzero'] { --accent: #98345f; }
+[data-theme='light'] [data-world='leanbulk'] { --accent: #7e4e28; } [data-theme='light'] [data-world='reset'] { --accent: #85501f; } [data-theme='light'] [data-world='disney'] { --accent: #765410; }
+[data-card='training'] { --accent: #ec7635; } [data-card='meals'], [data-card='recipe'] { --accent: #d49a6a; }
+[data-card='crew'] { --accent: #9db4d6; } [data-card='groceries'] { --accent: #e6bc80; }
+[data-theme='light'] [data-card='training'] { --accent: #a8440c; } [data-theme='light'] [data-card='meals'], [data-theme='light'] [data-card='recipe'] { --accent: #7a3e1c; }
+[data-theme='light'] [data-card='crew'] { --accent: #274d70; } [data-theme='light'] [data-card='groceries'] { --accent: #6e4a12; }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: transparent; color: var(--ink); font: 400 14px/1.45 var(--font); }
+main { padding: 2px; }
+h1, h2, h3, p, ul, ol, blockquote { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+.num, .count, .score, input { font-variant-numeric: tabular-nums; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.px, .cel, .ack { image-rendering: pixelated; flex: none; }
+.cel, .ack { display: inline-block; background-repeat: no-repeat; }
+.ack { width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; }
+.label, .kicker { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.hint, small { color: var(--muted); font-size: 12px; font-weight: 400; }
+.tag { font-size: 11px; border: 1px solid var(--line); padding: 0 5px; color: var(--muted); }
+
+/* ---- the frame ---- */
+.kit { border: 1px solid var(--line); background: var(--surface); display: grid; }
+.kit > * { min-width: 0; }
+.frieze { height: 14px; background-size: 64px 64px; background-position: 0 -4px; image-rendering: pixelated; border-bottom: 2px solid var(--accent); }
+.head-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.socket { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--line); background: var(--bg); flex: none; }
+.head-text { flex: 1; min-width: 0; }
+.kicker::before { content: ''; display: inline-block; width: 6px; height: 6px; background: var(--accent); margin-right: 6px; vertical-align: 1px; }
+h1 { font-size: 18px; line-height: 1.2; font-weight: 700; overflow-wrap: anywhere; }
+h1:focus { outline: none; }
+.head-right { text-align: right; display: grid; gap: 2px; justify-items: end; flex: none; }
+.count b { font-size: 16px; } .date { color: var(--muted); font-size: 12px; }
+.bar { display: flex; gap: 2px; } .bar i { width: 10px; height: 4px; border: 1px solid var(--accent); } .bar i.on { background: var(--accent); }
+.art { line-height: 0; margin: -8px 0; }
+.back { margin: 8px 14px -4px; justify-self: start; min-height: 32px; border: 0; padding: 0 4px; color: var(--muted); }
+
+/* ---- controls ---- */
+button, input, select, textarea { font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 0; }
+button, select { min-height: 40px; padding: 0 12px; cursor: pointer; font-weight: 600; white-space: nowrap; }
+input { min-height: 40px; padding: 0 10px; min-width: 0; }
+button.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+button[aria-pressed='true'] { box-shadow: inset 0 -3px 0 var(--accent); }
+button:disabled { opacity: 0.55; cursor: default; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (pointer: coarse) { button, select, input { min-height: 44px; } }
+.pill { display: inline-flex; gap: 5px; align-items: center; border: 1px solid var(--line); padding: 1px 7px; font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--muted); }
+.pill.good { color: var(--good); border-color: currentColor; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--line); }
+.foot { padding: 0 14px; } .foot:empty { display: none; } .foot > * { padding: 10px 0; } .foot button { margin-bottom: 10px; }
+.receipt { color: var(--ink); } .err { color: var(--danger); font-weight: 500; } .err span { display: inline-grid; place-items: center; width: 16px; height: 16px; border: 1px solid currentColor; font-size: 11px; font-weight: 700; margin-right: 4px; }
+.empty { padding: 8px 14px 16px; display: grid; gap: 12px; justify-items: start; }
+.band { padding: 8px 14px; border-top: 1px solid var(--line); }
+.seg { display: flex; padding: 0 14px 10px; } .seg button { flex: 1; max-width: 180px; } .seg button + button { border-left: 0; }
+
+/* ---- Today's quests ---- */
+.strip { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 0 14px 10px; font-size: 12px; color: var(--muted); }
+.strip li { display: flex; align-items: center; gap: 5px; } .strip .current { color: var(--ink); font-weight: 700; }
+.plan { padding: 10px 14px; border-top: 1px solid var(--line); display: grid; gap: 2px; }
+.plan-line b { font-size: 16px; }
+.note { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 8px; padding: 8px; border: 1px solid var(--line); background: var(--bg); }
+.note p { flex: 1; min-width: 180px; }
+.rows { border-top: 1px solid var(--line); }
+.row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto auto; gap: 4px 10px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.row:last-child { border-bottom: 0; }
+.row-icon { display: grid; place-items: center; height: 32px; } .plate { display: grid; place-items: center; }
+.row h2, .slot h2, .ex-name { font-size: 14px; font-weight: 600; } .row-text p { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.row-act { justify-self: end; } .row .err { grid-column: 2 / -1; }
+.log { display: flex; gap: 6px; } .log input { width: 92px; } .log button, .row-act > button { min-width: 108px; }
+@media (max-width: 479px) {
+  .row { grid-template-columns: 36px minmax(0, 1fr) auto; }
+  .row-act { grid-column: 2 / -1; justify-self: stretch; } .log input { flex: 1; width: auto; } .row-act > button { width: 100%; }
+  .art { display: none; }
+  .head-row { flex-wrap: wrap; } .head-right:has(.pick) { flex-basis: 100%; justify-items: stretch; } .pick select { max-width: none; width: 100%; }
+}
+.done { display: flex; gap: 12px; align-items: center; padding: 8px 14px; border-top: 2px solid var(--accent); }
+.done .lines { margin-top: 4px; }
+
+/* ---- Today's meal ---- */
+.slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); border-top: 1px solid var(--line); }
+.slot { padding: 12px 14px; display: grid; gap: 4px; align-content: start; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 0 -1px -1px 0; }
+.slot-top { display: flex; align-items: center; gap: 8px; } .slot-top .pill { margin-left: auto; } .slot button { margin-top: 8px; justify-self: start; }
+.sub { color: var(--muted); } .lead, .lead + .meta { padding: 0 14px; } .lead + .meta { padding-bottom: 10px; } .meta { font-size: 13px; }
+.recipe { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); border-top: 1px solid var(--line); }
+.recipe section { padding: 12px 14px; } .recipe section + section { border-left: 1px solid var(--line); margin-left: -1px; border-top: 1px solid var(--line); margin-top: -1px; }
+.lines li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px dashed var(--line); } .lines li:last-child { border-bottom: 0; }
+.lines .num { white-space: nowrap; font-weight: 600; }
+.steps { counter-reset: s; display: grid; gap: 8px; margin-top: 4px; } .steps li { counter-increment: s; display: grid; grid-template-columns: 24px 1fr; gap: 6px; }
+.steps li::before { content: counter(s); font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+.recipe.cook { grid-template-columns: 1fr; } .recipe.cook .steps { font-size: 18px; line-height: 1.45; gap: 14px; } .recipe.cook .lines { font-size: 16px; }
+
+/* ---- Training ---- */
+.exs { border-top: 1px solid var(--line); } .ex { border-bottom: 1px solid var(--line); } .ex:last-child { border-bottom: 0; } .ex.open { box-shadow: inset 3px 0 0 var(--accent); }
+.ex-head { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; text-align: left; border: 0; padding: 10px 14px; min-height: 52px; white-space: normal; }
+.ex-target { grid-column: 1; color: var(--muted); font-weight: 400; font-size: 13px; } .ex-count { grid-column: 2; grid-row: 1 / 3; align-self: center; font-size: 12px; color: var(--muted); }
+.ex-body { padding: 0 14px 12px; display: grid; gap: 10px; }
+.clip { display: grid; gap: 6px; justify-items: start; } video { width: 100%; max-width: 360px; aspect-ratio: 16 / 9; background: #000; border: 1px solid var(--line); }
+.sets { display: grid; gap: 6px; } .set, .set-form { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .set { min-height: 40px; } .set-form { flex: 1; }
+.set .err { flex-basis: 100%; } .set-n { width: 46px; color: var(--muted); font-size: 12px; font-weight: 600; } .set-v { flex: 1; } .set-form input { width: 72px; }
+.timer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px; border: 1px solid var(--accent); background: var(--bg); }
+.timer .label { flex-basis: 100%; } .big { font-size: 28px; font-weight: 700; line-height: 1; min-width: 72px; }
+.confirm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; flex-basis: 100%; } .confirm p { flex-basis: 100%; }
+.check { display: flex; gap: 10px; align-items: center; min-height: 40px; cursor: pointer; } .check input { width: 20px; height: 20px; min-height: 0; accent-color: var(--accent); flex: none; }
+
+/* ---- Friends ---- */
+.rank li, .feed li { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--line); }
+.rank-n { display: flex; align-items: center; gap: 6px; width: 54px; justify-content: flex-end; flex: none; } .rank-who, .feed li > div { flex: 1; min-width: 0; }
+.rank .you { box-shadow: inset 3px 0 0 var(--accent); } .score { font-size: 16px; font-weight: 700; }
+.rank ~ .hint, .draft, .compose { padding: 8px 14px; } .rank ~ .hint { border-top: 1px solid var(--line); }
+.feed-mark { width: 32px; height: 32px; display: grid; place-items: center; flex: none; font-weight: 700; color: var(--accent); }
+.post-text { overflow-wrap: anywhere; white-space: pre-wrap; } .cheer { display: inline-flex; align-items: center; gap: 6px; }
+.pick select { max-width: 150px; }
+.draft { display: grid; gap: 8px; border-top: 2px solid var(--accent); } .draft .actions { padding: 0; border: 0; }
+blockquote { border-left: 3px solid var(--accent); padding: 6px 10px; background: var(--bg); overflow-wrap: anywhere; white-space: pre-wrap; }
+.compose { display: flex; gap: 6px; border-top: 1px solid var(--line); } .compose input { flex: 1; }
+
+/* ---- Supply run ---- */
+[data-card='groceries'] section { padding: 12px 14px; border-top: 1px solid var(--line); display: grid; gap: 6px; }
+.step { font-size: 15px; display: flex; align-items: center; gap: 8px; } .step-n { width: 22px; height: 22px; display: grid; place-items: center; background: var(--accent); color: var(--bg); font-size: 12px; font-weight: 700; }
+.aisle { display: flex; align-items: center; gap: 8px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-top: 8px; }
+.list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px dashed var(--line); } .list li:last-child { border-bottom: 0; }
+.list .check span { display: grid; } .list .off b { text-decoration: line-through; font-weight: 400; color: var(--muted); } .list .off .num { color: var(--muted); }
+.total { padding-top: 8px; border-top: 1px solid var(--line); } .handoff { border-top: 2px solid var(--accent) !important; } .handoff .actions { padding: 4px 0 0; border: 0; }
+.copybox { display: grid; gap: 4px; } textarea { width: 100%; padding: 8px; font-size: 12px; }
+
+/* ---- expanded (fullscreen) and loading ---- */
+.kit.wide { max-width: 760px; margin: 0 auto; }
+.skel { height: 72px; background: var(--surface); border: 1px solid var(--line); animation: pulse 1.2s ease-in-out infinite; } .skel.short { height: 40px; margin-top: 8px; }
+@keyframes pulse { 50% { opacity: 0.5; } }
+@media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
