@@ -17,8 +17,9 @@ export class PushSender {
     if (!this.lib) {
       const name = 'web-push'; // a variable, so a missing package is a runtime message and not a build error
       const m: any = await import(name);
-      this.lib = m.default ?? m;
-      this.lib.setVapidDetails(process.env.VAPID_SUBJECT, process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
+      const lib = m.default ?? m;
+      lib.setVapidDetails(process.env.VAPID_SUBJECT, process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
+      this.lib = lib;
     }
     return this.lib;
   }
