@@ -1,3 +1,4 @@
+/* global self */
 // Owned by crew. Service-worker code for web push. The service worker belongs to the app shell (platform, vite-plugin-pwa):
 // The payload comes from the API: { title, body, tag, url }. It never contains a weight or a calorie number.
 self.addEventListener('push', (event) => {
