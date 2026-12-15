@@ -55,6 +55,18 @@ export const PHASE_WORLD: Record<string, WorldId> = {
   pre_prep: 'preprep', deficit_down: 'grind', deficit_up: 'grind', reverse: 'reverse', step_zero: 'stepzero', lean_bulk: 'leanbulk', reset: 'reset',
 };
 export const worldOf = (phase: string | null | undefined): WorldId => (phase && PHASE_WORLD[phase]) || 'preprep';
+/**
+ * The world the user is in now. Like `worldOf`, except one case: the reverse diet that closes a reset is Disneyland. The
+ * coach's guide ends Reset with the user back at their preferred body composition, then the long-term cycle of lean bulks
+ * and resets: reaching that point is the destination. The next phase (a lean bulk) takes its own world again.
+ */
+export function currentWorld(phase: string | null | undefined, journey: readonly { phase: string; to: string | null }[] = []): WorldId {
+  if (phase === 'reverse') {
+    const lived = journey.filter((h) => h.to !== null); // closed phases, in order; the open one is `phase`
+    if (lived[lived.length - 1]?.phase === 'reset') return 'disney';
+  }
+  return worldOf(phase);
+}
 
 /** Art paths (apps/web/public/quest/, PR 1). Previews load on demand when a tile is tapped. */
 export const worldArt = (id: WorldId) => `/quest/worlds/${id}.webp`;

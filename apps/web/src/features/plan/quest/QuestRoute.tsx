@@ -5,7 +5,7 @@ import type { Progress } from '@stepzero/contracts';
 import { useModal } from '../../../ui/useModal';
 import { GoalStrip } from './CheckIns';
 import { livedLine, routeTiles, tileSub, type RouteTile } from './quests';
-import { WORLDS, worldOf, worldPreview, type WorldId } from './worlds';
+import { WORLDS, currentWorld, worldPreview, type WorldId } from './worlds';
 
 export const GLYPH: Record<WorldId, string> = { preprep: '▰', grind: '▲', reverse: '▴', stepzero: '◆', leanbulk: '▣', reset: '↺', disney: '♜' };
 
@@ -17,7 +17,7 @@ export function QuestRoute({ p, today }: { p: Progress; today: string }) {
     <section className="q-map q-board" aria-labelledby="worlds-heading">
       <span className="q-kicker">ROAD TO DISNEYLAND</span>
       <h2 id="worlds-heading">World map</h2>
-      <p>Preview any world without leaving {WORLDS[worldOf(p.now?.phase)].n}.</p>
+      <p>Preview any world without leaving {WORLDS[currentWorld(p.now?.phase, p.journey)].n}.</p>
       <div className="q-worlds">
         {tiles.map((t) => (
           <button key={t.key} type="button" className={`q-world${t.state === 'current' ? ' current' : ''}`} aria-haspopup="dialog"

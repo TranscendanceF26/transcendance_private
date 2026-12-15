@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { WorkoutDetail } from '@stepzero/contracts';
 import { useProgress } from './data/api';
-import { WORLDS, worldOf } from './quest/worlds';
+import { WORLDS, currentWorld } from './quest/worlds';
 import { useTrainingWeek, useWorkoutDay, type WorkoutType } from './trainings/api';
 import { dayLabel, isoDay, minutes, mondayOf } from './trainings/format';
 import { WeekDialog } from './trainings/WeekDialog';
@@ -18,12 +18,12 @@ export function TrainingsPage() {
   const today = isoDay(), day = /^\d{4}-\d{2}-\d{2}$/.test(params.get('day') ?? '') ? params.get('day')! : today;
   const week = useTrainingWeek(mondayOf(day));
   const thisWeek = useTrainingWeek(mondayOf(today));
-  const now = useProgress({ from: today, to: today }).data?.now; // same query as My data: usually cached
+  const prog = useProgress({ from: today, to: today }).data, now = prog?.now; // same query as My data: usually cached
   const [open, setOpen] = useState(false);
   useEffect(() => { document.title = 'My trainings · Stepzero'; }, []);
   const info = week.data?.days.find((d) => d.date === day);
   const isToday = day === today;
-  const kicker = `${now ? `${WORLDS[worldOf(now.phase)].title} · ` : ''}GYM`;
+  const kicker = `${now ? `${WORLDS[currentWorld(now.phase, prog?.journey)].title} · ` : ''}GYM`;
   return (
     <section ref={room} className="q-room q-gym -mx-4 -mt-6">
       <div className="q-wrap q-room-wrap">
