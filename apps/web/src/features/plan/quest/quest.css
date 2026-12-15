@@ -153,6 +153,8 @@ body:has(#v-data.on) #quest-coach{display:flex}
 canvas.g-layer{image-rendering:pixelated}
 /* a live world (features/platform/world) draws the scene: the 2D layers step aside, the hero text and the board stay */
 .quest-world.g-live .g-world,.quest-world.g-live .g-haze,.quest-world.g-live canvas.g-layer{display:none}
+/* the user's world isn't known yet: no picture and no title of another world (a dark stage, then theirs) */
+.quest-world.g-pending .g-world,.quest-world.g-pending .g-haze,.quest-world.g-pending canvas.g-layer,.quest-world.g-pending .quest-hero .q-wrap,.quest-world.g-pending .g-trail{visibility:hidden}
 .quest-world.g-live .wl-stage{z-index:0}
 .quest-hero{position:absolute;left:0;right:0;top:0;min-height:0;padding:clamp(48px,9svh,96px) 0 0;z-index:3;pointer-events:none;transition:opacity .25s linear}
 .quest-hero .q-wrap>*{pointer-events:auto}

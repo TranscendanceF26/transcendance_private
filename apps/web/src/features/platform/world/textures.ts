@@ -29,9 +29,19 @@ export function shadowTexture() {
   return pixelTex(c);
 }
 
+let pending = 0;
+/** Images still on their way (every art-pack load goes through here): the stage is shown once this is 0. */
+export const pendingImages = () => pending;
+function track(url: string, onLoad: () => void) {
+  pending++;
+  let done = false;
+  const end = () => { if (!done) { done = true; pending--; } };
+  return new THREE.TextureLoader().load(url, () => { end(); onLoad(); }, undefined, end);
+}
+
 /** Loads a tiling weather band (the starter pack): wrap X, clamp Y, nearest. */
 export function bandTexture(url: string, onLoad: () => void) {
-  const t = new THREE.TextureLoader().load(url, onLoad);
+  const t = track(url, onLoad);
   t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
@@ -39,7 +49,7 @@ export function bandTexture(url: string, onLoad: () => void) {
 
 /** Loads an art-pack image as a pixel texture (nearest, no mipmaps). */
 export function pixelImage(url: string, onLoad: () => void, repeat: 'none' | 'x' | 'xy' = 'none') {
-  const t = new THREE.TextureLoader().load(url, onLoad);
+  const t = track(url, onLoad);
   t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace;
   if (repeat !== 'none') t.wrapS = THREE.RepeatWrapping;
   if (repeat === 'xy') t.wrapT = THREE.RepeatWrapping;
