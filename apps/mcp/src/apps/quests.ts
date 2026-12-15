@@ -56,7 +56,7 @@ export function questsCard(today: string, p: Progress, meals: MealsWeek, week: T
 export function questsText(c: QuestsCard): string {
   if (!c.onboarded) return `This account has no Stepzero plan yet: onboarding happens on the website (${c.site}/onboarding).`;
   const rows = c.quests.map((q) => `- ${q.title}: ${q.state}${q.kind === 'weight' || q.kind === 'steps' ? (q.done ? ` (${q.text})` : '') : ` (${q.text})`}`).join('\n');
-  const plan = c.plan ? `Today's plan: ${c.plan.kcal === null ? '' : `${fmt(c.plan.kcal)} kcal, `}${fmt(c.plan.steps)} steps, ${c.plan.session}.${c.plan.note ? ` The engine's note today: ${c.plan.note}` : ''}` : '';
+  const plan = c.plan ? `Targets today: ${c.plan.kcal === null ? '' : `${fmt(c.plan.kcal)} kcal, `}${fmt(c.plan.steps)} steps. Session: ${c.plan.session}.${c.plan.note ? ` The engine's note today: ${c.plan.note}` : ''}` : '';
   return [
     `Stepzero quests for ${c.date}${c.world ? ` (${c.world.name}, week ${c.world.week})` : ''}: ${c.done} of ${c.of} done.`, rows, plan,
     '"Not logged" means the user has not entered it: never log a planned or guessed value. Log only what the user states (log_weight, log_steps, mark_meal, log_set). The numbers come from the Stepzero engine: use propose_changes for any change.',

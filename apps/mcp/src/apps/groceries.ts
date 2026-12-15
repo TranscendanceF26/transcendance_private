@@ -39,6 +39,7 @@ const line = (l: Line) => `${l.packs} x ${l.name}${l.packaging ? ` (${l.packagin
 /** The list as plain text: to copy, or for Claude to hand to the Carrefour connector. No calories, weight or coach notes. */
 export const listText = (items: Line[]) => items.map((l) => `- ${line(l)}`).join('\n');
 
+/** The list in words, for the handoff when nothing is planned. */
 export function groceriesText(c: GroceriesCard): string {
   const l = c.list;
   if (!c.planned) return `No meals are planned for the week of ${l.weekStart}, so there is no grocery list yet. Plan the week first (get_meal_brief, then set_week_meal_plan).`;
@@ -68,7 +69,12 @@ export function registerGroceries(server: McpServer) {
       annotations: { readOnlyHint: true, openWorldHint: false },
       _meta: opens,
     },
-    ({ weekStart }) => safe(async () => { const c = await load(weekStart); return show(c, groceriesText(c)); }),
+    ({ weekStart }) => safe(async () => {
+      const c = await load(weekStart);
+      // the text stays the list as JSON, as this tool always answered (clients and the CI connector check parse it)
+      const { items, ...rest } = c.list;
+      return show(c, JSON.stringify({ ...rest, items: items.map(({ aisle: _a, ...i }) => i) }));
+    }),
   );
 
   server.registerTool(

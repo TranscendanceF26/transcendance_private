@@ -156,6 +156,12 @@ describe('opening a card', () => {
     expect((await tools.publish_crew_post!.handler(draft.draft)).content[0]!.text).toMatch(/already published/);
     expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1);
   });
+  it('keeps the text answers other clients read: targets in the quests, the list as JSON', async () => {
+    expect((await tools.get_today_plan!.handler({})).content[0]!.text).toMatch(/Targets today: 2,000 kcal, 9,000 steps/);
+    const list = JSON.parse((await tools.get_shopping_list!.handler({})).content[0]!.text) as { items: { name: string; aisle?: string }[]; totalEur: number };
+    expect(list).toMatchObject({ totalEur: 3, items: [{ name: 'Eggs' }] });
+    expect(list.items[0]!.aisle).toBeUndefined();
+  });
   it('answers a failure with a sentence, and keeps the cheer button out of the model', async () => {
     delete answers['/plan/status'];
     const r = await tools.get_today_plan!.handler({});
