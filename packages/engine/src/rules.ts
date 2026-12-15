@@ -4,6 +4,7 @@
 export const RULES = {
   kcalStep: 200, // §3.3: every change is ±200 kcal…
   carbsStepG: 50, // …on carbs only (200 / 4)
+  weeklyBalanceMinKcal: 30, // DEFAULT: the days left are re-sized only when the weekly total moves them by 30 kcal or more (no churn for a rounding)
   proteinPerKg: { min: 1.6, max: 2.2, lose: 1.8, muscle: 2 }, // §3.3; lose/muscle values from the onboarding prototype
   fatPerKg: 1,
   fibrePer1000Kcal: 15,

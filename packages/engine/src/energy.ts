@@ -52,3 +52,24 @@ export function kcalPerRemainingDay(dailyKcal: number, eatenThisWeek: number, re
   if (remainingDays <= 0) return 0;
   return Math.max(floorKcal, Math.round((dailyKcal * 7 - eatenThisWeek) / remainingDays / 10) * 10);
 }
+
+/**
+ * What a day counts for the weekly total (guide FAQ: calories are a weekly total). Cooked meals at their kcal, skipped
+ * ones at what was eaten instead; a meal not marked, or skipped without a number, counts as planned: an unknown is not
+ * a gap to make up.
+ */
+export function loggedDayKcal(meals: { eaten: boolean | null; kcal: number; kcalInstead: number | null }[]): number {
+  return meals.reduce((s, m) => s + (m.eaten === false && m.kcalInstead !== null ? m.kcalInstead : m.kcal), 0);
+}
+
+/**
+ * The kcal for each day left this week so the week lands on its total (dailyKcal × 7), given what the days so far
+ * counted (loggedDayKcal). null when nothing needs to change: no day left, or less than RULES.weeklyBalanceMinKcal
+ * away from what the days left are already sized for.
+ */
+export function weeklyBalance(dailyKcal: number, daysSoFar: number[], plannedLeft: number, floorKcal: number): number | null {
+  const left = 7 - daysSoFar.length;
+  if (left <= 0) return null;
+  const perDay = kcalPerRemainingDay(dailyKcal, daysSoFar.reduce((a, b) => a + b, 0), left, floorKcal);
+  return Math.abs(perDay - plannedLeft) < RULES.weeklyBalanceMinKcal ? null : perDay;
+}

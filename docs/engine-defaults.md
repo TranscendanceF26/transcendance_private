@@ -147,3 +147,12 @@ The coach's priority for food: **the daily calorie total is the goal; macros are
 | "Fresh every day" (batch cooking off) | 14 different dishes: 7 dinners, 7 lunches, never yesterday's dinner | The onboarding answer |
 | Next week | Empty until the user plans it (Claude or the quick plan); this week is filled on first open | Nothing is made, or paid for, before it's asked |
 
+## Weekly total (`packages/engine/src/energy.ts`, `apps/api/src/plan/plan-engine.ts` `balanceWeek`)
+
+| Choice | Default | Why |
+|---|---|---|
+| What a past day counts | Cooked meals at their kcal, skipped ones at what was eaten instead; a meal not marked, or skipped without a number, as planned; a day with no meal planned as on target | An unknown is not a gap to make up |
+| When the days left change | Each night, when the weekly total moves them by 30 kcal or more (`weeklyBalanceMinKcal`) | No churn for a rounding |
+| How | The days left this week share the difference (`kcalPerRemainingDay`), never under the floor; protein stays, the grams are re-sized | Guide FAQ: calories are a weekly total, regulate on the next days |
+| Next week | Starts from the daily target again | The target only moves on the weight trend |
+
