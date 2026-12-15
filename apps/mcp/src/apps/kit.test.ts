@@ -16,7 +16,7 @@ vi.mock('../api.js', () => ({
 }));
 
 const { checkDraft, draftToken, pickGroup, ranked, registerCrew } = await import('./crew.js');
-const { aisleOf, keep, listText, registerGroceries } = await import('./groceries.js');
+const { CARREFOUR_STEPS, aisleOf, dietRules, keep, listText, packsFor, registerGroceries } = await import('./groceries.js');
 const { reason } = await import('./kit.js');
 const { registerMealCards } = await import('./meals.js');
 const { questsCard, questsOf, questsText, registerQuests } = await import('./quests.js');
@@ -107,7 +107,24 @@ describe('supply run', () => {
     expect(r.buy.map((l) => l.name)).toEqual(['Eggs']);
     expect(r.skipped.map((l) => l.name)).toEqual(['Basmati rice', 'Extra virgin olive oil']);
     expect(r.unknown).toEqual(['saffron']);
-    expect(listText(r.buy)).toBe('- 2 x Eggs (le paquet) [EAN 333]');
+    expect(listText(r.buy)).toBe('- Eggs: need 100 g → 2 × le paquet (500 g each) [EAN 333]');
+  });
+  it('counts packs from the grams the recipes need, at any pack size', () => {
+    expect(packsFor(545, 250)).toBe(3);
+    expect(packsFor(545, 200)).toBe(3);
+    expect(packsFor(620, 265)).toBe(3);
+    expect(packsFor(95, 825)).toBe(1);
+    expect(packsFor(1000, 1000)).toBe(1);
+  });
+  it('gives the diet and allergies a replacement must respect', () => {
+    expect(dietRules('halal', [])).toMatch(/labelled halal/);
+    expect(dietRules('vegan', ['Nuts'])).toMatch(/no animal product.*nothing containing Nuts/);
+    expect(dietRules('omnivore', [])).toBe('');
+  });
+  it('tells Claude to fill the cart in one add_to_cart with quantities, after a yes, never with the multi-product list', () => {
+    expect(CARREFOUR_STEPS).toMatch(/Do NOT use search_multiple_products/);
+    expect(CARREFOUR_STEPS).toMatch(/add_to_cart call with every line as \{gtin, quantity\}/);
+    expect(CARREFOUR_STEPS).toMatch(/Ask for their yes/);
   });
 });
 
@@ -132,6 +149,7 @@ describe('opening a card', () => {
       '/plan/status': { onboarded: true, showNumbers: true }, '/plan/today': { date: TODAY }, '/plan/progress': progress(), '/plan/meals?': meals(null, null), '/plan/workouts?': week(),
       '/plan/workouts/day/': null, '/plan/meals/': { date: TODAY, slot: 'dinner', name: 'Dish', subtitle: '', minutes: 20, steps: ['Cook.'], utensils: [], showNumbers: true, nutrition: { kcal: 900, proteinG: 50, carbsG: 90, fatG: 30 }, ingredients: [], eaten: null, swaps: [] },
       '/groups': [{ id: 'a1', name: '42 Crew' }], '/groups/a1/board': { date: TODAY, weekStart: '2026-12-14', youShare: true, members: [], ranking: [] }, '/groups/a1/feed': { items: [] }, '/me': { id: 'me' },
+      '/plan/meal-brief': { diet: 'halal', allergens: ['Milk'] },
       '/plan/shopping-list': { weekStart: '2026-12-14', budgetEur: 80, store: null, totalEur: 3, people: 1, items: [{ ean: '333', name: 'Eggs', packaging: null, grams: 100, packs: 1, packG: 600, estEur: 3 }] },
     });
   });
@@ -161,6 +179,12 @@ describe('opening a card', () => {
     const list = JSON.parse((await tools.get_shopping_list!.handler({})).content[0]!.text) as { items: { name: string; aisle?: string }[]; totalEur: number };
     expect(list).toMatchObject({ totalEur: 3, items: [{ name: 'Eggs' }] });
     expect(list.items[0]!.aisle).toBeUndefined();
+  });
+  it('the handoff gives the grams needed, the diet, and the steps that keep the quantities right', async () => {
+    const t = (await tools.prepare_grocery_handoff!.handler({ exclude: [] })).content[0]!.text;
+    expect(t).toMatch(/Eggs: need 100 g → 1 × 600 g \(600 g each\) \[EAN 333\]/);
+    expect(t).toMatch(/Halal: meat and poultry must be labelled halal.*nothing containing Milk/);
+    expect(t).toMatch(/Do NOT use search_multiple_products/);
   });
   it('answers a failure with a sentence, and keeps the cheer button out of the model', async () => {
     delete answers['/plan/status'];
