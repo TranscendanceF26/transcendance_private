@@ -26,7 +26,7 @@ export function Shell() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-4">
-          <NotificationBell/>
+          {me.data && <NotificationBell />}
           <Link to="/claude" className="pixel hidden text-[9px] uppercase text-[#dfc5b7] hover:text-ink lg:inline">Use with Claude</Link>
           {me.data
             ? <NavLink to="/settings" aria-label={`${me.data.displayName}, settings`} className="block size-[35px] border-2 border-[#a05e47] bg-surface-2">
