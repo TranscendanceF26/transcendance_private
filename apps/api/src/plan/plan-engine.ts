@@ -505,7 +505,7 @@ export class PlanEngine implements EnginePort {
       showNumbers: !p.noNumbers, share: Math.round((m.kcalTarget / t.kcal) * 100) / 100,
       nutrition: { kcal: m.kcal, proteinG: m.proteinG, carbsG: sum('carbsG'), fatG: sum('fatG') },
       ingredients: m.ingredients.sort((a, b) => b.grams - a.grams).map((i) => ({ ingredientId: i.ingredientId, name: i.ingredient.name, grams: i.grams, allergens: i.ingredient.allergens })),
-      eaten: m.eaten, note: m.note, stars: rating?.stars ?? null, swaps,
+      eaten: m.eaten, note: m.note, kcalInstead: m.kcalInstead, stars: rating?.stars ?? null, swaps,
     };
   }
 

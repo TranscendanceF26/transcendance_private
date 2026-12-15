@@ -232,7 +232,12 @@ export const logSetInput = z.object({
 export type LogSetInput = z.infer<typeof logSetInput>;
 export const finishWorkoutInput = z.object({ note: z.string().max(300).optional(), easy: z.boolean().optional() });
 export const skipWorkoutInput = z.object({ reason: z.string().max(300).optional() });
-export const markMealInput = z.object({ date: isoDate, slot: z.enum(['breakfast', 'lunch', 'dinner']), eaten: z.boolean(), reason: z.string().max(300).optional() });
+/** A skipped meal carries what was eaten instead, in kcal (the user's estimate, or Claude's from what they describe): the
+ * engine needs the day's real intake, not a zero. */
+export const markMealInput = z.object({
+  date: isoDate, slot: z.enum(['breakfast', 'lunch', 'dinner']), eaten: z.boolean(), reason: z.string().max(300).optional(),
+  kcal: z.number({ error: 'Enter the calories as a number.' }).int('Enter a whole number of calories.').min(0, 'Calories can’t be negative.').max(5000, 'That’s more than 5,000 kcal for one meal: check the number.').optional(),
+});
 
 export const workoutType = z.enum(['gym', 'no_excuse']);
 export const workoutDayQuery = z.object({ type: workoutType.optional() });
@@ -281,6 +286,8 @@ export interface MealDetail {
   nutrition: { kcal: number; proteinG: number; carbsG: number; fatG: number };
   ingredients: { ingredientId: string; name: string; grams: number; allergens: string[] }[];
   eaten: boolean | null; note: string | null; stars: number | null;
+  /** Skipped: the kcal eaten instead, as logged (null: not given). */
+  kcalInstead: number | null;
   /** HelloFresh-style swaps: each slot of the dish and the ingredients that fit the user. Empty for Claude's recipes. */
   swaps: { key: string; current: string; options: { ingredientId: string; name: string }[] }[];
 }
