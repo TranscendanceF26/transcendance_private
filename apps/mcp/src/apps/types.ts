@@ -82,4 +82,24 @@ export interface GroceriesCard {
   list: Omit<ShoppingList, 'items'> & { items: (ShoppingList['items'][number] & { aisle: Aisle })[] };
 }
 
-export type KitCard = QuestsCard | TrainingCard | MealsCard | RecipeCard | CrewCard | GroceriesCard;
+export interface ProgressCard {
+  card: 'progress';
+  /** false before onboarding: no progress to show. */
+  onboarded: boolean;
+  site: string;
+  today: string; from: string; to: string;
+  /** false: never show a weight or a calorie number (  eating-disorder answer at onboarding). */
+  showNumbers: boolean;
+  world: { id: WorldId; name: string; week: number; since: string } | null;
+  strip: PhaseMark[];
+  /** Whether this morning weigh-in is logged */
+  loggedToday: boolean;
+  /** null when showNumbers is false. line: the 7-day averages of the range, oldest first. */
+  weight: { latestKg: number | null; avg7Kg: number | null; trendKgPerWeek: number | null; sinceStartKg: number | null; line: { date: string; kg: number }[] } | null;
+  steps: { thisWeek: number; weeklyTarget: number; perRemainingDay: number };
+  workouts: { done: number; missed: number };
+  /** engine's newest decision. reason null when it would show a number the user must not see. */
+  decision: { at: string; reason: string | null } | null;
+}
+
+export type KitCard = QuestsCard | TrainingCard | MealsCard | RecipeCard | CrewCard | GroceriesCard | ProgressCard;

@@ -5,6 +5,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { logStepsInput, type MealsWeek, type PlanStatus, type Progress, type TrainingWeek } from '@stepzero/contracts';
 import { api } from '../api.js';
 import { fmt, opens, safe, show, site } from './kit.js';
+import { registerProgress } from './progress.js';
 import type { Quest, QuestsCard } from './types.js';
 import { WORLD_NAME, currentWorld, phaseStrip } from './worlds.js';
 
@@ -102,4 +103,6 @@ export function registerQuests(server: McpServer) {
       return show(c, `Logged ${fmt(input.steps)} steps for ${input.date}.\n${questsText(c)}`);
     }),
   );
+
+  registerProgress(server);
 }
