@@ -79,7 +79,7 @@ Decisions are taken on the **trend** of the daily morning weigh-in (same conditi
 | **D. Lean bulk** | Build muscle | **+200 kcal** | keep | deficit fatigue → +200 kcal | start at **+5–10 %** of maintenance; stop when fat reaches personal tolerance (4–8 months) |
 | **E. Reset** | Remove the fat gained in D | — | — | — | deficit + reverse diet, **4–6 weeks** |
 
-Long term: alternate D and E. Consistency beats perfection. Going over calories one day is fine: totals are weekly, compensate on the next days. Holidays: diet break, resume after.
+Long term: alternate D and E. Consistency beats perfection. Going over calories one day is fine: totals are weekly, compensate on the next days. The engine does it every night: the days left this week are re-sized from what was logged (cooked meals, and what was eaten instead of skipped ones). Holidays: diet break, resume after.
 
 **Mapping onboarding goals to phases** (our product decision, to make it mainstream), then the guide's long term:
 - "Lose fat" / "Get fit and healthy" → A then B, then C → Step Zero, then the D/E cycle.
