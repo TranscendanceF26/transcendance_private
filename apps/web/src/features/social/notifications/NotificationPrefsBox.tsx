@@ -37,8 +37,7 @@ export function NotificationPrefsBox() {
 
   return (
     <section className="q-board" aria-labelledby="np-title">
-      {touch && <h2 id="np-title" className="display text-xl">Notifications</h2>}
-      {!touch && <h2 id="np-title" className="display text-xl">Notifica-tions</h2>}
+      <h2 id="np-title" className="display text-xl">Notifica&shy;tions</h2>
       <p className="mt-1 text-sm text-ink/60">What your phone tells you about your groups.</p>
       {prefs.isError && <p role="alert" className="mt-3 text-sm text-red-400">Could not load your preferences.</p>}
       <ul className="mt-3 space-y-3">
