@@ -20,10 +20,13 @@ import { NotificationsService } from './notifications/notifications.service';
 import { NotificationsListener } from './notifications/notifications.listener';
 import { RankingNotifier } from './notifications/ranking.notifier';
 import { PushSender } from './notifications/push.sender';
+import { NotificationsController } from './notifications/notifications.controller';
 
 @Module({
     imports: [PlanModule],
-    controllers: [MeController, AvatarController, FriendsController, GroupsController, ActivityController],
+    controllers: [MeController, AvatarController, FriendsController, GroupsController,
+      ActivityController, NotificationsController
+    ],
     providers: [
     AvatarService, FriendsService, PresenceService, GroupsService, PostsService, PostPhotoStore,
     FeedService, ActivityService, ActivityListener, BoardService,

@@ -10,15 +10,16 @@ export class PushSender {
   private readonly log = new Logger(PushSender.name);
   private lib: any = null;
 
-  get enabled(): boolean { return !!(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY && process.env.VAPID_SUBJECT); }
+  get enabled(): boolean { return !!(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY); }
   get publicKey(): string | null { return this.enabled ? process.env.VAPID_PUBLIC_KEY! : null; }
 
   private async webpush() {
     if (!this.lib) {
       const name = 'web-push'; // a variable, so a missing package is a runtime message and not a build error
       const m: any = await import(name);
-      this.lib = m.default ?? m;
-      this.lib.setVapidDetails(process.env.VAPID_SUBJECT, process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
+      const lib = m.default ?? m;
+      lib.setVapidDetails(process.env.VAPID_SUBJECT, process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
+      this.lib = lib;
     }
     return this.lib;
   }
