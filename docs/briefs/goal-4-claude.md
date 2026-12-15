@@ -10,9 +10,9 @@ If you use Stepzero, you live in Claude. You ask, Claude answers with a **Stepze
 
 **Done when**: a Claude user runs a full week from Claude only (plans it, cooks, trains and logs every set, weighs in, shops on Carrefour, cheers a friend), on the Claude app on a phone and on desktop, with no visit to the website.
 
-## When you start
+## Where things stand
 
-After Goals 1 to 3 are merged and the product works end to end. Before that, no code: use the prototype (`docs/prototype/`) and Claude with the connector, write down every moment that feels slow or confusing, and sketch the cards.
+The product works end to end, and **the first cards are already built and on `main`**: the Quest Kit (Today's Quests, Training, Today's Meal, Friends, Stepzero × Carrefour). They run against the real API, with tests and real screen captures. **Start from `docs/quest-kit/README.md`**: how to run them in five minutes, the screens, the rules to keep, and what is left. Nobody has seen them in the real Claude app yet: that is your first job.
 
 ## Modules
 
@@ -29,16 +29,16 @@ None new. You make the **MCP server** module (module of choice, platform's 2 poi
 
 ## Backlog (in order)
 
-**Start from `docs/quest-kit/README.md`**: five cards are already built (Today's Quests, Training, Today's Meal, Friends, Stepzero × Carrefour), with their screens and what is left. The list below is the original one.
+Already built (`docs/quest-kit/`): Today's Quests, Training (the workout), Today's Meal (the meal box), Friends (the crew board, with posts), and the Carrefour supply run. One view bundle, `apps/mcp/views/kit.ts`, draws every card; each card has its tools in `apps/mcp/src/apps/`.
 
-- [ ] **Workout** (fullscreen): today's session, target per set, "last time", log reps and kg per set (app-only tool), rest timer, demo clip, finish screen with what changes next time; "this hurts" or "no machine" goes back to Claude.
-- [ ] **Meal box** (inline, opens fullscreen): recipe photo, ingredients with grams, steps; cooked or skipped; "too much food" goes back to Claude.
-- [ ] **Week plan** (inline carousel): 7 dinners, shared ingredients, basket against the budget; quick plan; "order on Carrefour" goes back to Claude with the cart. The tools behind it exist (plan): `get_meal_brief`, `set_week_meal_plan` (returns the meals and the cart, EAN × packs), `get_shopping_list` in `apps/mcp/src/tools/meals.ts`.
-- [ ] **Progress** (inline): 7-day weight average, the phase journey, the last engine decision and why; log weight.
-- [ ] **Weekly review** (inline): done and missed, pain, steps, money spent; "what should change next week?" goes back to Claude.
-- [ ] **Crew** (inline): Today board, week ranking, cheer, post my workout to a group.
-- [ ] Polish **Today** (built as the example) to match the others.
-- [ ] Test every card in the Claude app on a phone and on desktop, light and dark; record the demo for the evaluation.
+- [ ] **Test every card in the real Claude app**, on a phone and on desktop, light and dark. Needs Stepzero at a public https address (the `try-with-claude` workflow gives one). Fix what the real host shows: sizes, fullscreen, the video clips, the "send to Claude" buttons.
+- [ ] **Carrefour, end to end**: connect the Carrefour connector and run "do my Carrefour shop for this week" from the card and from plain text. The card only hands the list over; Carrefour does the store, the basket and the payment.
+- [ ] **Progress** (inline): 7-day weight average, the phase journey, the last engine decision and why; log weight. The tool `get_progress` exists and answers in text.
+- [ ] **Weekly review** (inline): done and missed, pain, steps, money spent; "what should change next week?" goes back to Claude. The tool `get_week_review` exists and answers in text.
+- [ ] **Week plan** (inline carousel): 7 dinners, shared ingredients, basket against the budget; "order on Carrefour" goes back to Claude. Tools that exist: `get_meal_brief`, `set_week_meal_plan`, `get_week_meal_plan`.
+- [ ] **Friends: world milestones** ("Nora reached Reverse Diet", with the world glyph): the feed only says "started a new phase of the plan". Ask crew or plan to put the world in the event first.
+- [ ] Keyboard and screen-reader pass on all cards; check the "could not send to Claude" messages.
+- [ ] Record the demo for the evaluation.
 
 ## Watch out
 
