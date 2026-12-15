@@ -1,7 +1,7 @@
 // Owned by platform. Settings, API keys: keys for the public API (/api/v1, docs at /api/docs). A new key is shown once.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { createApiKeyInput, type CreatedApiKey } from '@stepzero/contracts';
+import type { CreatedApiKey } from '@stepzero/contracts';
 import { Button } from '../../../ui/Button';
 import { Field, Input } from '../../../ui/Field';
 import { createApiKey, day, listApiKeys, messageOf, revokeApiKey } from './api';
@@ -39,8 +39,6 @@ export function ApiKeys() {
 
   function onCreate(e: FormEvent) {
     e.preventDefault();
-    // const check = createApiKeyInput.safeParse({ name });
-    // if (!check.success) return setNameError(check.error.issues[0]?.message);
     const trimmed = name.trim();
     if (!trimmed) return setNameError('Give the key a name.');
     if (trimmed.length > 40) return setNameError('At most 40 characters.');

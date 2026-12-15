@@ -3,7 +3,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { deleteAccountInput } from '@stepzero/contracts';
 import { clearOfflineData } from '../../../pwa/register';
 import { Button } from '../../../ui/Button';
 import { Field, Input } from '../../../ui/Field';
@@ -30,8 +29,6 @@ export function YourData() {
 
   async function remove(e: FormEvent) {
     e.preventDefault();
-    // const check = deleteAccountInput.safeParse({ confirm: typed.trim() });
-    // if (!check.success) return setTypedError(check.error.issues[0]?.message);
     if (typed.trim() !== 'DELETE') return setTypedError('Type DELETE to confirm.');
     setTypedError(undefined);
     setBusy(true);
