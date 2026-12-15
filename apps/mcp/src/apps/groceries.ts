@@ -3,7 +3,7 @@
 // prices, stock, the cart and the checkout. This side never adds to a cart and never pays.
 import { registerAppTool } from '@modelcontextprotocol/ext-apps/server';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { isoDate, type ShoppingList } from '@stepzero/contracts';
+import { isoDate, type MealBrief, type ShoppingList } from '@stepzero/contracts';
 import { z } from 'zod';
 import { api } from '../api.js';
 import { opens, safe, say, show } from './kit.js';
@@ -35,9 +35,42 @@ export function keep(items: Line[], exclude: string[]): { buy: Line[]; skipped: 
   const skipped = items.filter((l) => hit(l));
   return { buy: items.filter((l) => !hit(l)), skipped, unknown: ex.filter((x) => !items.some((l) => x === l.ean || l.name.toLowerCase().includes(x))) };
 }
-const line = (l: Line) => `${l.packs} x ${l.name}${l.packaging ? ` (${l.packaging})` : ''}${l.ean ? ` [EAN ${l.ean}]` : ''}`;
+/** A line as the handoff gives it: what the recipes need (grams), then how the plan's own product covers it. The grams are
+ * what matters: at another store, or with another pack size, the packs are counted again from them. */
+const line = (l: Line) => `${l.name}: need ${l.grams} g → ${l.packs} × ${l.packaging ?? `${l.packG} g`} (${l.packG} g each)${l.ean ? ` [EAN ${l.ean}]` : ''}`;
 /** The list as plain text: to copy, or for Claude to hand to the Carrefour connector. No calories, weight or coach notes. */
 export const listText = (items: Line[]) => items.map((l) => `- ${line(l)}`).join('\n');
+
+/** Packs of a pack size that cover what is needed (never fewer than 1). */
+export const packsFor = (neededG: number, packG: number) => Math.max(1, Math.ceil(neededG / Math.max(1, packG)));
+
+/** What the diet and allergies forbid, for choosing a replacement at the store. */
+export function dietRules(diet: MealBrief['diet'], allergens: string[]): string {
+  const d: Record<MealBrief['diet'], string> = {
+    omnivore: '',
+    pescatarian: 'Pescatarian: no meat or poultry (fish is fine).',
+    vegetarian: 'Vegetarian: no meat, poultry or fish.',
+    vegan: 'Vegan: no animal product at all (meat, fish, eggs, dairy, honey).',
+    halal: 'Halal: meat and poultry must be labelled halal; no pork, no alcohol in ingredients.',
+  };
+  return [d[diet], allergens.length ? `Allergies: nothing containing ${allergens.join(', ')}.` : ''].filter(Boolean).join(' ');
+}
+
+/**
+ * How Claude fills a Carrefour cart with the right quantities. Carrefour's search_multiple_products takes keywords only
+ * and its widget writes every line to the cart at quantity 1 as soon as it opens: it must not be used for this list.
+ * search_products writes nothing; add_to_cart takes {gtin, quantity}.
+ */
+export const CARREFOUR_STEPS = [
+  'How to fill the Carrefour cart (Carrefour connector):',
+  '1. Confirm Drive or delivery and the store with the user (set_pickup_mode, search_store, set_store).',
+  '2. Do NOT use search_multiple_products for this list: its widget puts every line in the cart at quantity 1 as soon as it opens, before the user agrees.',
+  '3. For each line, search_products with a short French product name (e.g. "tofu ferme", "pois chiches"). Take the product with the same EAN if the store has it; otherwise the closest one in the same form (fresh, frozen, tinned) that respects the diet and allergies given above, if any.',
+  '4. Count the packs from the grams needed, not from the plan’s packs: packs = grams needed ÷ grams in the chosen pack, rounded up (e.g. need 545 g, packs of 200 g → 3). For items sold by the piece (eggs), convert with the pack’s weight.',
+  '5. Show the user one table before writing anything: each line, grams needed, the product chosen, its pack size, the packs and the price, with every replacement marked. Ask for their yes.',
+  '6. After the yes, ONE add_to_cart call with every line as {gtin, quantity}. Then tell them which lines were rejected (rejected_gtins) or unavailable (unavailable_products), the estimated_total, and give cart_in_carrefour_link. You cannot read the cart’s lines afterwards: if they change quantities on Carrefour.fr, the table is what they check against.',
+  'Never pay, never pick a paid substitute for them: they finish on Carrefour.fr.',
+].join('\n');
 
 /** The list in words, for the handoff when nothing is planned. */
 export function groceriesText(c: GroceriesCard): string {
@@ -64,7 +97,7 @@ export function registerGroceries(server: McpServer) {
     {
       title: 'Weekly supply run',
       description:
-        "Shows the groceries for the user's planned week of meals as the Stepzero × Carrefour card: products with EAN, packaging, packs to buy and estimated price, against their budget. The user can untick what they already have. Use it for \"what do I need to buy this week?\", \"order my weekly meal plan\", \"do my Carrefour shop\". It only reads: nothing is added to a cart.",
+        "Shows the groceries for the user's planned week of meals as the Stepzero × Carrefour card: products with EAN, packaging, the grams the recipes need, packs to buy and estimated price, against their budget. The user can untick what they already have. Use it for \"what do I need to buy this week?\", \"order my weekly meal plan\", \"do my Carrefour shop\". It only reads: nothing is added to a cart. To shop at Carrefour, call prepare_grocery_handoff next: it gives the steps that get the quantities right.",
       inputSchema: { weekStart: week },
       annotations: { readOnlyHint: true, openWorldHint: false },
       _meta: opens,
@@ -82,7 +115,7 @@ export function registerGroceries(server: McpServer) {
     {
       title: 'Grocery handoff',
       description:
-        "The reviewed grocery list, ready for the Carrefour connector: the week's products minus what the user already has (exclude: names or EANs). It adds nothing to a cart. Then, with the Carrefour connector if it is connected: confirm the store and Drive or delivery with the user, match each line (EAN first), show what matched, what is out of stock and Carrefour's total, and add to the cart only once the user agrees. Never substitute silently, never pay: the user finishes on Carrefour with the link Carrefour returns. Without the Carrefour connector, give the user this list to copy.",
+        "The reviewed grocery list, ready for the Carrefour connector: the week's products minus what the user already has (exclude: names or EANs), with the grams each line needs, the user's diet and allergies, and the steps to fill the Carrefour cart with the right quantities. Call it before any Carrefour search, and follow its steps. It adds nothing to a cart. Without the Carrefour connector, give the user this list to copy.",
       inputSchema: { weekStart: week, exclude: z.array(z.string().max(80)).max(60).default([]).describe('What the user already has: product names or EANs.') },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -90,12 +123,15 @@ export function registerGroceries(server: McpServer) {
       const c = await load(weekStart);
       if (!c.planned) return say(groceriesText(c));
       const { buy, skipped, unknown } = keep(c.list.items, exclude);
+      const brief = await api<MealBrief>(`/plan/meal-brief${weekStart ? `?week=${weekStart}` : ''}`);
+      const rules = dietRules(brief.diet, brief.allergens);
       return say([
-        `Reviewed Stepzero list for the week of ${c.list.weekStart} (${buy.length} products to buy${c.list.store ? `, usual store: ${c.list.store}` : ''}):`,
+        `Reviewed Stepzero list for the week of ${c.list.weekStart} (${buy.length} products to buy${c.list.store ? `, usual store: ${c.list.store}` : ''}). The grams are what the recipes need:`,
         listText(buy),
         skipped.length ? `Already at home, not to buy: ${skipped.map((l) => l.name).join(', ')}.` : '',
         unknown.length ? `Not on the list (nothing removed for): ${unknown.join(', ')}.` : '',
-        'Next: use the Carrefour connector to match these lines and prepare the basket, after the user confirms the store and the cart step. This is a handoff, not an order: the user reviews and pays on Carrefour.',
+        rules ? `Diet and allergies for any replacement: ${rules}` : '',
+        CARREFOUR_STEPS,
       ].filter(Boolean).join('\n'));
     }),
   );

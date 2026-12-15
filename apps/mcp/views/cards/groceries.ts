@@ -19,7 +19,8 @@ const ORDER: Aisle[] = ['produce', 'meat-fish', 'dairy-eggs', 'dry-goods', 'froz
 const eur = (n: number) => `€${n.toFixed(2)}`;
 type Line = GroceriesCard['list']['items'][number];
 const key = (l: Line) => l.ean ?? l.name;
-const lineText = (l: Line) => `- ${l.packs} x ${l.name}${l.packaging ? ` (${l.packaging})` : ''}${l.ean ? ` [EAN ${l.ean}]` : ''}`;
+// the grams are what the recipes need: another store or pack size is counted again from them
+const lineText = (l: Line) => `- ${l.name}: need ${l.grams} g → ${l.packs} × ${l.packaging ?? `${l.packG} g`} (${l.packG} g each)${l.ean ? ` [EAN ${l.ean}]` : ''}`;
 
 function split(c: GroceriesCard, off: Record<string, boolean> | undefined) {
   const buy = c.list.items.filter((l) => !off?.[key(l)]), home = c.list.items.filter((l) => off?.[key(l)]);
@@ -81,7 +82,7 @@ export const groceries: CardView<GroceriesCard> = {
         `Do my Carrefour shop for my Stepzero meals, week of ${l.weekStart}. I reviewed the list in the Stepzero card. To buy:`,
         list,
         home.length ? `I already have: ${home.map((x) => x.name).join(', ')}.` : '',
-        `Use the Carrefour connector${l.store ? ` (my usual store: ${l.store})` : ''}: confirm the store and Drive or delivery with me first, match each line (EAN first), then show me what matched, what is missing or would be substituted, and Carrefour's total. Add to the basket only when I say yes. I will review and pay on Carrefour myself.`,
+        `First get Stepzero's prepare_grocery_handoff${home.length ? ` (exclude what I already have)` : ''} and follow its steps with the Carrefour connector${l.store ? ` (my usual store: ${l.store})` : ''}: confirm the store and Drive or delivery with me, find each product at that store and count the packs from the grams needed, show me the table, and fill the cart in one go only when I say yes. Don't use Carrefour's multi-product list: it fills the cart at quantity 1 straight away. I will pay on Carrefour myself.`,
       ].filter(Boolean).join('\n'));
       k.ui.busy = false;
       if (sent) k.ui.receipt = { text: 'Sent to the conversation. Nothing is in a basket yet: Claude continues with Carrefour.', fresh: false };
