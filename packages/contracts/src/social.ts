@@ -15,7 +15,7 @@ export const termsSchema = z.boolean().refine((v) => v === true, { message: 'Ple
 export const signupSchema = z.object({
   email: emailSchema,
   password: passwordSchema,
-  acceptTerms: z.boolean().refine((v) => v === true, { message: 'Please confirm you are 18+ and accept the terms.' }),
+  acceptTerms: termsSchema,
 });
 export const loginSchema = z.object({ email: emailSchema, password: z.string().min(1, 'Enter your password.').max(128) });
 

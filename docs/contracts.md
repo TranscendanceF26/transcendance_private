@@ -26,6 +26,34 @@ export interface CurrentUser {
   avatarUrl: string | null;
   locale: 'en' | 'fr' | 'es';
 }
+
+export const signupSchema = z.object({
+  email: emailSchema,
+  password: passwordSchema,
+  acceptTerms: termsSchema,
+});
+export const loginSchema = z.object({ email: emailSchema, password: z.string().min(1, 'Enter your password.').max(128) });
+
+export type SignupInput = z.infer<typeof signupSchema>;
+export type LoginInput = z.infer<typeof loginSchema>;
+
+export const updateProfileSchema = z
+  .object({
+    displayName: z.string().trim().min(1, 'Enter your first name.').max(40, 'Name is too long (40 characters max).'),
+    locale: z.enum(['en', 'fr', 'es']),
+  })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, { message: 'Nothing to update.' });
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, 'Enter your current password.').max(128),
+    newPassword: passwordSchema,
+  })
+  .refine((v) => v.currentPassword !== v.newPassword, { message: 'Choose a different password.', path: ['newPassword'] });
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
+
 // NestJS: `@UseGuards(AuthGuard)` on a controller, `@CurrentUserParam() user: CurrentUser` in a handler.
 // Web: `useCurrentUser(): CurrentUser | null` from `apps/web/src/app/session.ts`.
 
