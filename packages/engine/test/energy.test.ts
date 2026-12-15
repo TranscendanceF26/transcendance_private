@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activityFactor, kcalPerRemainingDay, applyKcalChange, bmr, kcalFloor, macrosFor, startingKcal } from '../src';
+import { activityFactor, kcalPerRemainingDay, applyKcalChange, bmr, kcalFloor, loggedDayKcal, macrosFor, startingKcal, weeklyBalance } from '../src';
 
 const alex = { sex: 'm' as const, age: 27, heightCm: 178, weightKg: 78.4 };
 
@@ -47,4 +47,29 @@ describe('weekly calories (guide FAQ)', () => {
   it('an over day is made up over the days left', () => expect(kcalPerRemainingDay(2250, 3 * 2250 + 600, 4, 1767)).toBe(2100));
   it('an under day can be eaten back', () => expect(kcalPerRemainingDay(2250, 3 * 2250 - 400, 4, 1767)).toBe(2350));
   it('never under the floor', () => expect(kcalPerRemainingDay(2250, 6 * 2250 + 1500, 1, 1767)).toBe(1767));
+});
+
+describe('the weekly total (guide FAQ: calories are a weekly total)', () => {
+  const meal = (eaten: boolean | null, kcal: number, kcalInstead: number | null = null) => ({ eaten, kcal, kcalInstead });
+  it('a day counts cooked meals as planned, skipped ones at what was eaten instead, unknowns as planned', () => {
+    expect(loggedDayKcal([meal(true, 900), meal(false, 1100, 650)])).toBe(1550);
+    expect(loggedDayKcal([meal(null, 900), meal(false, 1100)])).toBe(2000); // nothing known: on plan
+    expect(loggedDayKcal([meal(false, 900, 0), meal(true, 1100)])).toBe(1100); // ate nothing instead
+  });
+  it('a day under plan is eaten back over the days left', () => {
+    // Monday and Tuesday on plan, Wednesday 450 under: 4 days left share it (+110 a day, rounded to 10)
+    expect(weeklyBalance(2000, [2000, 2000, 1550], 2000, 1700)).toBe(2110);
+  });
+  it('a day over plan is made up, never under the floor', () => {
+    expect(weeklyBalance(2000, [2600], 2000, 1700)).toBe(1900);
+    expect(weeklyBalance(2000, [2000, 2000, 2000, 2000, 2000, 4000], 2000, 1700)).toBe(1700);
+  });
+  it('nothing to change on plan, for a small gap, or on Sunday night', () => {
+    expect(weeklyBalance(2000, [2000, 2000], 2000, 1700)).toBeNull();
+    expect(weeklyBalance(2000, [2000, 1900], 2000, 1700)).toBeNull(); // 100 over 5 days: 20 a day
+    expect(weeklyBalance(2000, Array(7).fill(1500), 2000, 1700)).toBeNull();
+  });
+  it('days already sized up go back once the week is even again', () => {
+    expect(weeklyBalance(2000, [2000, 2000, 2000], 2110, 1700)).toBe(2000);
+  });
 });

@@ -6,7 +6,7 @@ import type {
   RecipeSummary, ShoppingList, TodayPlan, WeekMealPlanInput, WeekMealPlanResult, WeekReview } from '@stepzero/contracts';
 import {
   RULES, adaptSession, allowed, applyKcalChange, basket, householdPortions, decide, entryKcal, fromId, kcalFloor, macrosFor, mealTargets, nextInterval, nextSession, plannedJourney, planWeek, portion,
-  rankDishes, recipeTags, stepsPerRemainingDay, swap, validateChange, weekMenu, weightTrend,
+  loggedDayKcal, rankDishes, recipeTags, stepsPerRemainingDay, swap, validateChange, weekMenu, weeklyBalance, weightTrend,
   type FoodPrefs, type GeneratedRecipe, type Goal, type Ingredient, type IngredientBook, type MealTarget, type MenuInput, type Phase as PhaseName,
   type Portion, type Recipe, type RecipeTag, type RecipeTemplate, type Role } from '@stepzero/engine';
 import { PrismaService } from '../platform/prisma.service';
@@ -389,10 +389,10 @@ export class PlanEngine implements EnginePort {
   }
 
   /** Re-sizes the grams of every meal from `from` on, after the calorie target changed. No AI needed (§7b): it reads the stored recipes. */
-  async resizeMeals(userId: string, from: string) {
+  async resizeMeals(userId: string, from: string, opts: { to?: string; kcal?: number } = {}) {
     const [p, t] = await Promise.all([this.profile(userId), this.target(userId)]);
-    const st = slotTargets({ kcal: t.kcal, proteinG: t.proteinG }, p.mealsPerDay as 1 | 2 | 3);
-    const meals = await this.db.meal.findMany({ where: { userId, date: { gte: toDate(from) } }, include: { recipe: { include: { items: { include: { ingredient: true } } } } } });
+    const st = slotTargets({ kcal: opts.kcal ?? t.kcal, proteinG: t.proteinG }, p.mealsPerDay as 1 | 2 | 3);
+    const meals = await this.db.meal.findMany({ where: { userId, date: { gte: toDate(from), ...(opts.to ? { lte: toDate(opts.to) } : {}) } }, include: { recipe: { include: { items: { include: { ingredient: true } } } } } });
     for (const m of meals) {
       const items = m.recipe.items;
       const book: IngredientBook = Object.fromEntries(items.map((i) => [i.ingredientId, toIngredient(i.ingredient)]));
@@ -692,7 +692,33 @@ export class PlanEngine implements EnginePort {
       await tx.engineDecision.create({ data: { userId, kind: 'daily_decision', before: { phase: phase.phase, kcal: t.kcal }, after: { phase: d.phase, kcal }, applied: next !== null || d.phase !== phase.phase, reason: d.reason } });
     });
     if (kcal !== t.kcal) await this.resizeMeals(userId, addDays(date, 1));
-    return { phase: d.phase, kcal, kcalDelta: kcal - t.kcal, reason: d.reason, trend };
+    const balance = await this.balanceWeek(userId, date, floor, kcal);
+    return { phase: d.phase, kcal, kcalDelta: kcal - t.kcal, reason: d.reason, trend, balance };
+  }
+
+  /**
+   * Calories are a weekly total (guide FAQ: "il s'agit d'un total et d'une moyenne à la semaine"): after `date` ends, the
+   * days left this week are sized so the week lands on the daily target × 7. Cooked meals count as planned, skipped ones
+   * at what was eaten instead, unknowns as planned; a day with no meal planned counts as on target. Never under the floor.
+   * The daily target itself doesn't move: next week starts from it again.
+   */
+  async balanceWeek(userId: string, date: string, floorKcal: number, dailyKcal: number): Promise<{ kcal: number; reason: string } | null> {
+    const monday = mondayOf(date), sunday = addDays(monday, 6), tomorrow = addDays(date, 1);
+    if (date >= sunday) return null;
+    const meals = await this.db.meal.findMany({ where: { userId, date: { gte: toDate(monday), lte: toDate(sunday) } }, select: { date: true, eaten: true, kcal: true, kcalInstead: true, kcalTarget: true } });
+    const on = (d: string) => meals.filter((m) => iso(m.date) === d);
+    const soFar = weekDays(monday).filter((d) => d <= date).map((d) => (on(d).length ? loggedDayKcal(on(d)) : dailyKcal));
+    const next = on(tomorrow);
+    if (!next.length) return null; // nothing planned for the days left: nothing to size
+    const kcal = weeklyBalance(dailyKcal, soFar, next.reduce((s, m) => s + m.kcalTarget, 0), floorKcal);
+    if (kcal === null) return null;
+    await this.resizeMeals(userId, tomorrow, { to: sunday, kcal });
+    const off = soFar.reduce((a, b) => a + b, 0) - dailyKcal * soFar.length;
+    const reason = off === 0
+      ? `Back on your weekly total: the days left this week return to ${kcal.toLocaleString('en-GB')} kcal.`
+      : `So far this week you ate ${Math.abs(off).toLocaleString('en-GB')} kcal ${off > 0 ? 'more' : 'less'} than planned: the days left get ${kcal.toLocaleString('en-GB')} kcal a day to land on your weekly total.`;
+    await this.db.engineDecision.create({ data: { userId, kind: 'weekly_balance', before: { kcal: dailyKcal }, after: { kcal }, applied: true, reason } });
+    return { kcal, reason };
   }
 
   async runAllDecisions(date = today()) {
