@@ -1,6 +1,6 @@
 // Owned by crew
 import { describe, expect, it } from 'vitest';
-import { loginSchema, signupSchema, updateProfileSchema } from '../src/auth/schemas';
+import { loginSchema, signupSchema, updateProfileSchema } from '@stepzero/contracts';
 
 const validSignup = { email: 'alex@example.com', password: '0123456789', acceptTerms: true };
 
