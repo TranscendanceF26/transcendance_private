@@ -4,7 +4,7 @@ import { Body, Controller, Get, Patch } from '@nestjs/common';
 import type { CurrentUser } from '@stepzero/contracts';
 import { CurrentUserParam } from '../auth/current-user.decorator';
 import { toCurrentUser } from '../auth/session.service';
-import { updateProfileSchema } from '../auth/schemas';
+import { updateProfileSchema } from '@stepzero/contracts';
 import { parseBody } from '../auth/zod';
 import { PrismaService } from '../platform/prisma.service';
 

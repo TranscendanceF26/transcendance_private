@@ -1,7 +1,7 @@
 // Owned by crew
 import { BadRequestException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
-import { signupSchema } from '../src/auth/schemas';
+import { signupSchema } from '@stepzero/contracts';
 import { parseBody } from '../src/auth/zod';
 
 describe('parseBody', () => {

@@ -3,7 +3,7 @@ import type { CurrentUser } from '@stepzero/contracts';
 import { PrismaService } from '../platform/prisma.service';
 import { LoginLimiter } from './login-limiter';
 import { PasswordService } from './password.service';
-import type { ChangePasswordInput, LoginInput, SignupInput } from './schemas';
+import type { ChangePasswordInput, LoginInput, SignupInput } from '@stepzero/contracts';
 import { SessionService, toCurrentUser } from './session.service';
 
 type Result = { user: CurrentUser; token: string; expiresAt: Date };
