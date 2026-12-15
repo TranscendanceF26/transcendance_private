@@ -1,4 +1,4 @@
-*This project has been created as part of the 42 curriculum by TODO(adam): Hugo's 42 login, TODO(adam): Nael's 42 login, ajlidi and TODO(adam): Maxime's 42 login.*
+*This project has been created as part of the 42 curriculum by ajlidi.*
 
 # Stepzero
 
@@ -40,7 +40,7 @@ Open https://localhost:8443 (self-signed certificate: accept it once). HTTP on p
 
 ### Develop with hot reload
 
-`pnpm install`, `pnpm dev:db` (Postgres and Mailpit in Docker), in `.env` switch `DATABASE_URL` to the `localhost` line, then `pnpm --filter @stepzero/api db:deploy && pnpm --filter @stepzero/api db:seed`, and run `pnpm dev:api`, `pnpm dev:web` (http://localhost:5173), `pnpm dev:mcp`. Before a pull request: `pnpm typecheck && pnpm test && pnpm build`. Database tests: `pnpm --filter @stepzero/api test:db`.
+`pnpm install`, `pnpm dev:db` (Postgres and Mailpit in Docker), in `.env` switch `DATABASE_URL` to the `localhost` line, then `pnpm --filter @stepzero/api db:deploy && pnpm --filter @stepzero/api db:seed`, and run `pnpm dev:api`, `pnpm dev:web` (http://localhost:5173), `pnpm dev:mcp`. Before a pull request: `pnpm lint && pnpm typecheck && pnpm test && pnpm build`. Database tests: `pnpm --filter @stepzero/api test:db`.
 
 ### Use Stepzero in Claude
 
@@ -69,7 +69,8 @@ Open https://localhost:8443 (self-signed certificate: accept it once). HTTP on p
 
 ### How AI was used
 
-- **To build the project.** Each brief in `docs/briefs/` starts with a prompt to paste into Claude, and `CLAUDE.md` holds the rules every AI agent follows in this repo (stay in your pillar's paths, follow the prototype and `docs/product.md` for every number, keep secrets out). The commits and pull requests record it: on `main` at `45ffc1c`, 72 of Hugo's 72 merged pull requests, 10 of Nael's 11 and 7 of Adam's 25 credit Claude in their commit or description (Claude Code, or a `Co-authored-by: Claude` line naming Claude Opus 5.5, Claude Sonnet 5.5 or Claude Fable 5.2). The first commit on `main`, the project skeleton with the team rules and product docs, is authored by Claude. TODO(adam): each member to say in a line which tasks they did with AI and how they checked the result.
+- **To build the project.** Each brief in `docs/briefs/` starts with a prompt to paste into Claude, and `CLAUDE.md` holds the rules every AI agent follows in this repo (stay in your pillar's paths, follow the prototype and `docs/product.md` for every number, keep secrets out). The commits and pull requests record it: on `main` at `45ffc1c`, 72 of Hugo's 72 merged pull requests, 10 of Nael's 11 and 7 of Adam's 25 credit Claude in their commit or description (Claude Code, or a `Co-authored-by: Claude` line naming Claude Opus 5.5, Claude Sonnet 5.5 or Claude Fable 5.2). The first commit on `main`, the project skeleton with the team rules and product docs, is authored by Claude.
+  - **ajlidi (platform):** the CI, the public API, GDPR and the MCP server with its OAuth sign-in were written with Claude Code agents working from the platform brief and `CLAUDE.md`. Each change was checked by its pull request's CI before merging: typecheck, unit tests, migrations, a clean `docker compose up --build` over HTTPS with the browser console check, and the official MCP SDK client signing in end to end.
 - **For media.** Recipe photos are AI-generated, one per dish, and reviewed by a teammate (`docs/product.md` §2b, the `RecipeMedia` table); the prototype's were made with fal.ai FLUX 1.1 Pro Ultra. Some exercise clips were AI-generated (#20, #24), then replaced by real public footage where it exists (#62, #64; Credits below).
 - **In the product.** Judgement (planning next week's meals, the weekly review, the Carrefour shop) runs in the user's own Claude, on their own subscription, through our MCP server. The only model our backend calls is the Claude API, for the in-app coach chat (default `claude-haiku-5-5`, per-user rate limit, prompt caching). Claude proposes, the engine decides: every number is checked before it is saved (`docs/product.md`, §7 and §7b).
 
@@ -88,20 +89,18 @@ Roles and goals from `docs/product.md` §11 and the briefs. Each person owns a p
 
 | Member | 42 login | GitHub | Role | Pillar | Responsibilities |
 |---|---|---|---|---|---|
-| Hugo | TODO(adam) | `hugo-esposito-farese` | Product Owner + Developer | plan (Goal 1) | The plan: onboarding, the engine (targets, grams, progression, steps, nightly loop), My trainings, My meals, My data, the in-app coach chat, the `ui/` components |
-| Nael | TODO(adam) | `NaelEdah-Tally` | Tech Lead + Developer | crew (Goal 2) | The crew: accounts, settings, friends, groups and feed, notifications. Guards the stack and the API conventions, reviews every change to the contracts |
+| Hugo | | `hugo-esposito-farese` | Product Owner + Developer | plan (Goal 1) | The plan: onboarding, the engine (targets, grams, progression, steps, nightly loop), My trainings, My meals, My data, the in-app coach chat, the `ui/` components |
+| Nael | | `NaelEdah-Tally` | Tech Lead + Developer | crew (Goal 2) | The crew: accounts, settings, friends, groups and feed, notifications. Guards the stack and the API conventions, reviews every change to the contracts |
 | Adam | `ajlidi` | `adamlepelletier923-gif` | Tech Lead + Developer | platform (Goal 3) | The platform and Claude: Docker, nginx, CI, the Prisma setup, the public API, the MCP server, GDPR. Keeps the board and the contributions table of this README |
-| Maxime | TODO(adam) | `maxime2542` | Claude experience (joins after the build) | claude (Goal 4) | Every important screen as an MCP Apps card inside Claude (`docs/mcp-apps.md`) |
-
-TODO(adam): `docs/product.md` §11 names no Project Manager (pull request #4 had made Adam Project Manager, #51 made him Tech Lead); check the roles against the subject's list.
+| Maxime | | `maxime2542` | Claude experience (joins after the build) | claude (Goal 4) | Every important screen as an MCP Apps card inside Claude (`docs/mcp-apps.md`) |
 
 ## Project management
 
 - **Work split.** Four pillars, one owner each (`CLAUDE.md` §1): three people build the product, each alone on their pillar; the fourth turns it into a Claude experience once it is built. Each owner has a brief (`docs/briefs/`) with a mission, the modules they deliver and an ordered backlog. Nobody edits another pillar's files: the seams are TypeScript interfaces and zod schemas in `docs/contracts.md` and `packages/contracts/`, with stubs on your own side until the other pillar merges (`docs/product.md` §11: no shared tasks or meetings).
 - **Tracking.** Progress is the checkbox backlog in each brief (`docs/briefs/goal-1-plan.md` to `goal-4-claude.md`); the shared plan is a Claude artifact linked from `docs/product.md` §11.
 - **GitHub.** `main` is protected: a pull request and a green `ci` check are required. Branches are named `<pillar>/<topic>`, commits follow Conventional Commits with the pillar as scope, pull requests use the template in `.github/` (definition of done), are squash-merged by their author, and `CODEOWNERS` asks an owner to review any change to their paths or to the contracts.
-- **What CI proves on every pull request** (`.github/workflows/ci.yml`): typecheck, unit tests, the build, migrations against Postgres, the API with the public API and its rate limit; then, from a clean checkout, `docker compose up --build` and, over HTTPS through nginx: every service answers, HTTP redirects to HTTPS, the official MCP SDK client signs a new person in through OAuth (discovery, dynamic registration, PKCE, consent) and, as them, reads today's plan, plans next week's meals with shop products and gets the shopping list, a GDPR export and deletion arrive as two emails in Mailpit, and Chromium opens every page with no console warning or error.
-- **Communication.** TODO(adam): the channels the team used (the repo does not say).
+- **What CI proves on every pull request** (`.github/workflows/ci.yml`): ESLint, typecheck, unit tests, the build, migrations against Postgres, the API with the public API and its rate limit; then, from a clean checkout, `docker compose up --build` and, over HTTPS through nginx: every service answers, HTTP redirects to HTTPS, the official MCP SDK client signs a new person in through OAuth (discovery, dynamic registration, PKCE, consent) and, as them, reads today's plan, plans next week's meals with shop products and gets the shopping list, a GDPR export and deletion arrive as two emails in Mailpit, and Chromium opens every page with no console warning or error.
+- **Communication.** Discord for day-to-day discussion and review requests; GitHub pull requests and reviews for every change.
 
 ## Technical stack
 
@@ -285,7 +284,7 @@ The subject asks for 14 points; we planned 18 (`docs/product.md` §8). Status on
 | Advanced analytics dashboard (My data) | Major | 2 | Hugo | done |
 | PWA | Minor | 1 | Hugo | done |
 | Standard user management | Major | 2 | Nael | done |
-| User interaction (groups, feed, comments, profiles) | Major | 2 | Nael | done. TODO(adam): the crew brief asks to confirm with an evaluator that group posts count as the "basic chat" |
+| User interaction (groups, feed, comments, profiles) | Major | 2 | Nael | done (group posts serve as the basic chat, as the crew brief plans) |
 | Notification system | Minor | 1 | Nael | in progress: backend merged (#106), frontend open (#108) |
 | Public API | Major | 2 | Adam | done |
 | Module of choice: MCP server | Major | 2 | Adam, Hugo | done; left in the brief: a person signing in from the Claude app, and the Carrefour flow end to end |
@@ -293,7 +292,7 @@ The subject asks for 14 points; we planned 18 (`docs/product.md` §8). Status on
 | GDPR | Minor | 1 | Adam | done |
 | **Total** | | **18** | | 17 on `main`, 1 in progress |
 
-Stretch modules from `docs/product.md` §8, not claimed: real-time WebSockets and OAuth 2.0 with 42 (the code leaves both for later: the feeds poll every 30 s, and the 42 button is shown as in the prototype), gamification, i18n. Custom design system: the `ui/` components are built (#14). TODO(adam): decide whether to claim the custom design system minor.
+Stretch modules from `docs/product.md` §8, not claimed: real-time WebSockets and OAuth 2.0 with 42 (the code leaves both for later: the feeds poll every 30 s, and the 42 button is shown as in the prototype), gamification, i18n. Custom design system: the `ui/` components are built (#14).
 
 ### Module of choice: MCP server (why it's worth a major module)
 
@@ -321,7 +320,7 @@ Settings, Your data: download everything the account holds as one JSON file, or 
 
 ## Individual contributions
 
-From `git log` and the merged pull requests on `main` at `45ffc1c` (15 December 2026). TODO(adam): refresh these numbers and the module statuses just before the evaluation.
+From `git log` and the merged pull requests on `main` at `45ffc1c` (15 December 2026).
 
 | Member | Merged pull requests | Commits on `main` | Commits touching: plan | crew | platform | claude cards | API tests | migrations | web assets | docs |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -335,7 +334,7 @@ Plan, crew, platform and claude cards are the paths of `CLAUDE.md` §1; API test
 - **Hugo** (plan): the coaching engine (#5), the plan tables and API (#6, #7), onboarding (#8), My trainings (#10), My meals (#11), My data (#12), Ask the coach (#13), the `ui/` components (#14), the PWA (#15), the stretch room (#90); the exercise clips (#20, #22 to #24, #62, #64); Quest Mode and the live worlds of each phase (#65, #67 to #77, #93 to #101, #103 to #105, #109); on platform and claude paths, the Today card (#2), the Quest Kit cards (#110, #111), the AdherencePort contract (#86) and fixes to the shell and CI (#30, #33, #78, #92). The platform brief credits him with the project skeleton.
 - **Nael** (crew): accounts (#9), the welcome screen (#21), settings (#27), friends (#29, #32), groups (#34, #61), activities and the Today board (#82, #84), adherence from plan (#102), notifications backend (#106). Open: notifications frontend (#108), contracts move (#60).
 - **Adam** (platform): CI over HTTPS with migration drift, the browser console check and the MCP SDK client check (#35, #39, #45, #53), the public API (#40, #44), GDPR (#41, #52), Privacy Policy and Terms (#37), the Settings sections for API keys and data (#42), the MCP server's OAuth 2.1 sign-in (#43, #48), the "Use with Claude" page (#46), `try-with-claude` (#54 to #57), fixes (#38, #47, #59), the README and briefs (#36, #49, #51, #58), CODEOWNERS (#63).
-- **Maxime** (claude): Goal 4 starts after the build; no commit on `main` yet (the Quest Kit cards in his paths were built by Hugo, #110). TODO(adam): add Maxime's contribution once his Goal 4 work lands.
+- **Maxime** (claude): Goal 4 starts after the build; no commit on `main` yet (the Quest Kit cards in his paths were built by Hugo, #110).
 
 ## Repository layout
 
