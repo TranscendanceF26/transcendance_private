@@ -1,0 +1,46 @@
+{
+  "file": "save-ack.png",
+  "frameSize": [
+    16,
+    16
+  ],
+  "loop": false,
+  "frames": [
+    {
+      "rectPx": [
+        0,
+        0,
+        16,
+        16
+      ],
+      "durationMs": 70
+    },
+    {
+      "rectPx": [
+        16,
+        0,
+        16,
+        16
+      ],
+      "durationMs": 70
+    },
+    {
+      "rectPx": [
+        32,
+        0,
+        16,
+        16
+      ],
+      "durationMs": 90
+    },
+    {
+      "rectPx": [
+        48,
+        0,
+        16,
+        16
+      ],
+      "durationMs": 110
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "file": "athlete-day-complete.png",
+  "frameSize": [
+    32,
+    48
+  ],
+  "loop": false,
+  "frames": [
+    {
+      "rectPx": [
+        0,
+        0,
+        32,
+        48
+      ],
+      "durationMs": 90,
+      "pivotPx": [
+        16,
+        44
+      ]
+    },
+    {
+      "rectPx": [
+        32,
+        0,
+        32,
+        48
+      ],
+      "durationMs": 100,
+      "pivotPx": [
+        16,
+        44
+      ]
+    },
+    {
+      "rectPx": [
+        64,
+        0,
+        32,
+        48
+      ],
+      "durationMs": 100,
+      "pivotPx": [
+        16,
+        44
+      ]
+    },
+    {
+      "rectPx": [
+        96,
+        0,
+        32,
+        48
+      ],
+      "durationMs": 135,
+      "pivotPx": [
+        16,
+        44
+      ]
+    },
+    {
+      "rectPx": [
+        128,
+        0,
+        32,
+        48
+      ],
+      "durationMs": 110,
+      "pivotPx": [
+        16,
+        44
+      ]
+    },
+    {
+      "rectPx": [
+        160,
+        0,
+        32,
+        48
+      ],
+      "durationMs": 200,
+      "pivotPx": [
+        16,
+        44
+      ]
+    }
+  ]
+}
