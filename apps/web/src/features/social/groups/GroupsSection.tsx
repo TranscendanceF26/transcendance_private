@@ -1,6 +1,7 @@
 // Owned by crew. "My friends": group tabs, then the selected group's composer and feed (left) with the Today board,
 // the week ranking, privacy and `sidebar` (friends and requests) on the right.
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { useLocation } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '../../../ui/Button';
 import { useCurrentUser } from '../../../app/session';
@@ -11,6 +12,7 @@ import { GroupInfoDialog } from './GroupInfoDialog';
 import { listGroups } from './groups-api';
 import type { FeedFilter } from './groups-logic';
 import { NewGroupDialog } from './NewGroupDialog';
+import { NotificationPrefsBox } from '../notifications/NotificationPrefsBox';
 import { SharingBox } from '../activities/SharingBox';
 import { TodayBoard } from '../activities/TodayBoard';
 import { WeekRanking } from '../activities/WeekRanking';
@@ -31,6 +33,9 @@ export function GroupsSection({ sidebar }: { sidebar: ReactNode }) {
   const list = groups.data ?? [];
   const current = list.find((g) => g.id === chosen) ?? list[0];
   const select = (id: string) => { setChosen(id); write(id); setAuthor(null); setFilter('all'); };
+  // a tap on a notification arrives with the group to open
+  const asked = (useLocation().state as { groupId?: string } | null)?.groupId;
+  useEffect(() => { if (asked) select(asked); }, [asked]); // eslint-disable-line react-hooks/exhaustive-deps
   const authorName = useBoard(current?.id).data?.members.find((m) => m.id === author)?.displayName ?? '';
 
   return (
@@ -73,6 +78,7 @@ export function GroupsSection({ sidebar }: { sidebar: ReactNode }) {
               <WeekRanking groupId={current.id} />
             </>
           )}
+          <NotificationPrefsBox />
           <SharingBox />
           {sidebar}
         </div>

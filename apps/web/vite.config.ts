@@ -21,6 +21,7 @@ export default defineConfig({
           { src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
+      workbox: { importScripts: ['push-sw.js'] }
     }),
   ],
   // the workspace packages compile to CommonJS
