@@ -82,18 +82,26 @@ describe('progress', () => {
     const c = progressCard(TODAY, p);
     expect(c.weight).toEqual({ latestKg: 78.6, avg7Kg: 79.0, trendKgPerWeek: -0.4, sinceStartKg: -1, line: [{ date: '2026-12-13', kg: 79.2 }, { date: TODAY, kg: 79.0 }] });
     expect([c.loggedToday, c.workouts.done, c.workouts.missed]).toEqual([true, 1, 1]);
-    expect(c.decision).toEqual({ at: '2026-12-12', reason: 'Weight stable for 72 h: -200 kcal.' });
+    expect(c.decision).toEqual({ at: '2026-12-12', applied: true, reason: 'Weight stable for 72 h: -200 kcal.' });
     expect(c.world).toMatchObject({ id: 'grind', week: 3, since: '2026-12-01' });
     expect(progressText(c)).toMatch(/7-day average 79.0 kg, trend -0.4 kg a week, -1.0 kg since this phase started/);
   });
   it('shows no weight or calorie number at all when the numbers are hidden', () => {
     const c = progressCard(TODAY, { ...p, showNumbers: false });
     expect(c.weight).toBeNull();
-    expect(c.decision).toEqual({ at: '2026-12-12', reason: null });
+    expect(c.decision).toEqual({ at: '2026-12-12', applied: true, reason: null });
     expect(c.loggedToday).toBe(true);
     const text = progressText(c);
     expect(text).not.toMatch(/\d\s?kg|kcal/);
     expect(text).toMatch(/Never tell this user a weight/);
+  });
+  it('starts the range when the plan began, and tells a check that changed nothing from a change', () => {
+    const fresh = progressCard(TODAY, { ...p, journey: [{ phase: 'pre_prep', from: TODAY, to: null }], decisions: [{ at: `${TODAY}T03:00:00Z`, kind: 'kcal', applied: false, reason: 'Waiting 72 h after the last change before judging.' }] });
+    expect([fresh.from, fresh.to]).toEqual([TODAY, TODAY]);
+    expect(fresh.weight!.line).toEqual([{ date: TODAY, kg: 79.0 }]);
+    expect(fresh.decision).toMatchObject({ applied: false });
+    expect(progressText(fresh)).toMatch(/last check \(2026-12-15\) changed nothing: Waiting 72 h/);
+    expect(progressCard(TODAY, p).from).toBe('2026-11-16'); // a plan older than the range keeps the range
   });
   it('says Not logged when this morning has no weigh-in, even with a 7-day average', () => {
     const c = progressCard(TODAY, { ...p, days: p.days.map((d) => ({ ...d, weightKg: null })) });

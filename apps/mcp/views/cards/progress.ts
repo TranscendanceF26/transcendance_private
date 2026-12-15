@@ -35,7 +35,7 @@ export const progress: CardView<ProgressCard> = {
     const top = head({
       accent: id, tile: TILE[id], glyph: px(WORLD_GLYPH[id], 16, 16), back: k.backTitle ?? undefined,
       kicker: c.world ? `${c.world.name} · week ${c.world.week}` : 'Stepzero', title: 'Progress',
-      right: c.onboarded ? `<p class="date">${esc(shortDay(c.from))} – ${esc(shortDay(c.to))}</p>` : '',
+      right: c.onboarded ? `<p class="date">${c.from === c.to ? 'Today' : `${esc(shortDay(c.from))} – ${esc(shortDay(c.to))}`}</p>` : '',
     });
     if (!c.onboarded) {
       return `${top}<div class="empty"><p>You don't have a plan yet. Onboarding happens on the Stepzero website; your progress shows here once you log your first days.</p>
@@ -54,8 +54,8 @@ export const progress: CardView<ProgressCard> = {
       ${c.weight ? spark(c.weight.line) : ''}
       ${c.decision ? `
       <section class="band">
-        <div class="note">${px(coach, 24, 24, 2)}<p><span class="label">Last change · ${esc(shortDay(c.decision.at))}</span> ${esc(c.decision.reason ?? 'Your plan was adjusted.')}</p>
-        <button type="button" id="why" data-a="why">Why this change?</button></div>
+        <div class="note">${px(coach, 24, 24, 2)}<p><span class="label">${c.decision.applied ? 'Last change' : 'Last check'} · ${esc(shortDay(c.decision.at))}</span> ${esc(c.decision.reason ?? (c.decision.applied ? 'Your plan was adjusted.' : 'Nothing changed.'))}</p>
+        <button type="button" id="why" data-a="why">${c.decision.applied ? 'Why this change?' : 'Why?'}</button></div>
       </section>` : ''}
       <form class="weigh" data-a="log-weight" novalidate>
         <label for="in-weight"><span class="label">This morning's weight</span>${c.loggedToday ? ' <span class="hint">· logged, you can correct it</span>' : ''}</label>
@@ -71,7 +71,10 @@ export const progress: CardView<ProgressCard> = {
     k.ui.error = '';
     if (action === 'site') return k.link(`${c.site}/onboarding`);
     if (action === 'why') {
-      const sent = await k.ask(`Why did my Stepzero plan change on ${c.decision?.at ?? 'its last update'}? Explain the engine's recorded reason.`);
+      const d = c.decision;
+      const sent = await k.ask(d?.applied === false
+        ? `What did the Stepzero engine decide on ${d.at}, and why did it change nothing? Explain its recorded reason.`
+        : `Why did my Stepzero plan change on ${d?.at ?? 'its last update'}? Explain the engine's recorded reason.`);
       if (!sent) { k.ui.error = 'Could not send that to Claude. Ask in the chat: "Why did my plan change?"'; k.render(); }
       return;
     }
