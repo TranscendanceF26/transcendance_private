@@ -8,7 +8,7 @@ import { SLOT_LABEL, kcal } from './meals/format';
 import { KitchenScene } from './meals/KitchenScene';
 import { WeekDialog } from './meals/WeekDialog';
 import { useProgress } from './data/api';
-import { WORLDS, worldOf } from './quest/worlds';
+import { WORLDS, currentWorld } from './quest/worlds';
 import { addDays, dayLabel, isoDay, mondayOf } from './trainings/format';
 import { useFooterOnArt } from './quest/useFooterOnArt';
 
@@ -20,7 +20,7 @@ export function MealsPage() {
   const asked = params.get('day') ?? '';
   const day = /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked <= addDays(nextWeek, 6) ? asked : today;
   const week = useMealsWeek(mondayOf(day));
-  const now = useProgress({ from: today, to: today }).data?.now; // same query as My data: usually cached
+  const prog = useProgress({ from: today, to: today }).data, now = prog?.now; // same query as My data: usually cached
   const [open, setOpen] = useState(false);
   useEffect(() => { document.title = 'My meals · Stepzero'; }, []);
   const w = week.data, meals = w?.days.find((d) => d.date === day)?.meals ?? [];
@@ -31,7 +31,7 @@ export function MealsPage() {
       <div className="q-wrap q-room-wrap">
         {!isToday && <Link className="q-back" to="/meals">← Today</Link>}
         <header className="q-title">
-          <span className="q-kicker">{isToday ? `${now ? `${WORLDS[worldOf(now.phase)].title} · ` : ''}KITCHEN` : dayLabel(day).toUpperCase()}</span>
+          <span className="q-kicker">{isToday ? `${now ? `${WORLDS[currentWorld(now.phase, prog?.journey)].title} · ` : ''}KITCHEN` : dayLabel(day).toUpperCase()}</span>
           <h1>{isToday ? 'My Meals' : dayLabel(day)}</h1>
           <p>Pick a recipe, cook it, then mark it done.</p>
           <button type="button" className="q-btn sz-planbtn mt-4" aria-haspopup="dialog" onClick={() => setOpen(true)}><i aria-hidden="true" />This week's plan &amp; shopping list</button>
@@ -60,7 +60,7 @@ export function MealsPage() {
           </div>
         ))}
       </div>
-      <WeekDialog open={open} onClose={() => setOpen(false)} today={today} kicker={`${now ? `${WORLDS[worldOf(now.phase)].title} · ` : ''}KITCHEN`} />
+      <WeekDialog open={open} onClose={() => setOpen(false)} today={today} kicker={`${now ? `${WORLDS[currentWorld(now.phase, prog?.journey)].title} · ` : ''}KITCHEN`} />
     </section>
   );
 }
