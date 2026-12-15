@@ -1,0 +1,172 @@
+// Owned by claude (Goal 4). The rules behind the Quest Kit cards: what counts as done, which world, who is ranked where,
+// what a post approval is bound to, what goes to Carrefour, and that opening a card never writes.
+import type { MealsWeek, Progress, TrainingWeek } from '@stepzero/contracts';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const calls: { path: string; method: string }[] = [];
+const answers: Record<string, unknown> = {};
+vi.mock('../api.js', () => ({
+  API: 'http://api',
+  api: vi.fn(async (path: string, init?: RequestInit) => {
+    calls.push({ path, method: init?.method ?? 'GET' });
+    const hit = Object.keys(answers).filter((k) => path.startsWith(k)).sort((a, b) => b.length - a.length)[0]; // the longest path that matches
+    if (!hit) throw new Error(`Stepzero API 404: {"message":"Nothing at ${path}."}`);
+    return answers[hit];
+  }),
+}));
+
+const { checkDraft, draftToken, pickGroup, ranked, registerCrew } = await import('./crew.js');
+const { aisleOf, keep, listText, registerGroceries } = await import('./groceries.js');
+const { reason } = await import('./kit.js');
+const { registerMealCards } = await import('./meals.js');
+const { questsCard, questsOf, questsText, registerQuests } = await import('./quests.js');
+const { registerTraining } = await import('./training.js');
+const { currentWorld, phaseStrip } = await import('./worlds.js');
+
+const TODAY = '2026-12-15';
+const day = (o: Partial<Progress['days'][number]> = {}): Progress['days'][number] => ({ date: TODAY, weightKg: null, weightAvg7Kg: null, steps: null, stepTarget: 9000, kcalTarget: 2000, kcalEaten: null, workout: null, ...o });
+const progress = (o: Partial<Progress> = {}): Progress => ({
+  from: '2026-11-16', to: TODAY, showNumbers: true,
+  kpis: { stepsToday: 0, stepsPerRemainingDay: 9000, weeklyStepTarget: 63000, stepsThisWeek: 0, weightKg: null, weightAvg7Kg: null, weightTrendKgPerWeek: null, targets: { kcal: 2000, proteinG: 122, fatG: 68, carbsG: 225, fibreG: 30 } },
+  journey: [{ phase: 'pre_prep', from: '2026-11-01', to: '2026-12-01' }, { phase: 'deficit_down', from: '2026-12-01', to: null }],
+  days: [day()], decisions: [],
+  now: { phase: 'deficit_down', since: '2026-12-01', week: 3, maintenanceKcal: 2400, weightAtStartKg: 80, weightChangeKg: -1, goalReached: false, canReachGoal: true },
+  path: ['pre_prep', 'deficit_down', 'deficit_up', 'reverse', 'step_zero'].map((phase) => ({ phase, title: phase, text: '' })),
+  fatigue: { today: [], week: 0, limit: 2 }, ...o,
+});
+const meal = (slot: 'lunch' | 'dinner', eaten: boolean | null) => ({ slot, recipeId: slot, name: `${slot} dish`, subtitle: '', minutes: 20, kcal: 900, proteinG: 50, eaten });
+const meals = (lunch: boolean | null, dinner: boolean | null): MealsWeek => ({ weekStart: '2026-12-14', planned: true, by: 'engine', showNumbers: true, batchCook: false, daily: { kcal: 2000, proteinG: 122 }, days: [{ date: TODAY, meals: [meal('lunch', lunch), meal('dinner', dinner)] }], basket: null });
+const week = (o: Partial<TrainingWeek['days'][number]> = {}): TrainingWeek => ({ weekStart: '2026-12-14', days: [{ date: TODAY, rest: false, type: 'gym', name: 'Upper 1', workoutId: null, status: 'planned', ...o }] });
+
+describe("today's quests", () => {
+  it('says Not logged until the API has the entry, and counts a logged zero as logged', () => {
+    const none = questsOf(TODAY, progress(), meals(null, null).days[0], week().days[0]);
+    expect(none.map((q) => `${q.kind}:${q.state}`)).toEqual(['weight:Not logged', 'steps:Not logged', 'lunch:Not cooked', 'dinner:Not cooked', 'training:Not logged']);
+    const zero = questsOf(TODAY, progress({ days: [day({ steps: 0, weightKg: 78.4 })] }), meals(true, false).days[0], week({ status: 'done' }).days[0]);
+    expect(zero.map((q) => `${q.kind}:${q.state}:${q.done}`)).toEqual(['weight:Done:true', 'steps:Done:true', 'lunch:Done:true', 'dinner:Skipped:false', 'training:Done:true']);
+    expect(zero[1]!.text).toBe('0 of 9,000 target steps logged.');
+  });
+  it('counts a rest day as done, and never shows yesterday as today', () => {
+    const c = questsCard(TODAY, progress({ days: [day({ date: '2026-12-14', weightKg: 79, steps: 12000 })] }), meals(null, null), week({ rest: true, type: null, name: 'Rest' }));
+    expect(c.quests.map((q) => q.state)).toEqual(['Not logged', 'Not logged', 'Not cooked', 'Not cooked', 'Rest day']);
+    expect([c.done, c.of]).toEqual([1, 5]);
+    expect(c.plan).toMatchObject({ kcal: 2000, steps: 9000, session: 'Rest day', note: null });
+  });
+  it("shows the engine's reason only for a decision taken today, and hides calories when numbers are off", () => {
+    const c = questsCard(TODAY, progress({ showNumbers: false, decisions: [{ at: `${TODAY}T03:00:00Z`, kind: 'kcal', applied: true, reason: 'Weight stalled for 72 h: -200 kcal.' }, { at: '2026-12-10T03:00:00Z', kind: 'kcal', applied: true, reason: 'old' }] }), meals(null, null), week());
+    expect(c.plan).toMatchObject({ kcal: null, note: 'Weight stalled for 72 h: -200 kcal.' });
+    expect(questsText(c)).not.toMatch(/kcal,/);
+  });
+  it('names the world and where the user is on the route', () => {
+    const c = questsCard(TODAY, progress(), meals(null, null), week());
+    expect(c.world).toEqual({ id: 'grind', name: 'The Grind', week: 3 });
+    expect(c.strip.map((s) => `${s.world}:${s.state}`)).toEqual(['preprep:past', 'grind:current', 'reverse:upcoming', 'stepzero:upcoming', 'disney:upcoming']);
+  });
+  it('makes the reverse diet that closes a reset Disneyland, like the website', () => {
+    const journey = [{ phase: 'lean_bulk', to: '2026-10-01' }, { phase: 'reset', to: '2026-12-01' }, { phase: 'reverse', to: null }];
+    expect(currentWorld('reverse', journey)).toBe('disney');
+    expect(currentWorld('reverse', [{ phase: 'deficit_down', to: '2026-12-01' }, { phase: 'reverse', to: null }])).toBe('reverse');
+    const strip = phaseStrip({ path: ['pre_prep', 'lean_bulk', 'reset'].map((phase) => ({ phase, title: '', text: '' })), journey: journey.map((j) => ({ ...j, from: '' })), now: { ...progress().now!, phase: 'reverse' } });
+    expect(strip[strip.length - 1]).toMatchObject({ world: 'disney', state: 'current' });
+  });
+});
+
+describe('crew', () => {
+  const groups = [{ id: 'a1', name: '42 Crew' }, { id: 'b2', name: 'Family steps' }, { id: 'c3', name: 'Family runs' }];
+  it('picks a group only when the words name exactly one', () => {
+    expect(pickGroup(groups, '42 crew')?.id).toBe('a1');
+    expect(pickGroup(groups, 'steps')?.id).toBe('b2');
+    expect(pickGroup(groups, 'family')).toBeNull();
+    expect(pickGroup(groups, undefined)).toBeNull();
+    expect(pickGroup([groups[0]!], undefined)?.id).toBe('a1');
+  });
+  it('gives the same place to the same score', () => {
+    expect(ranked([{ displayName: 'A', you: false, score: 80 }, { displayName: 'B', you: true, score: 80 }, { displayName: 'C', you: false, score: 50 }]).map((r) => r.rank)).toEqual([1, 1, 3]);
+  });
+  it('binds a post approval to the user, the group, the exact text and ten minutes', () => {
+    const now = 1_000_000;
+    const { token } = draftToken('user-token', 'a1', 'Hit all my quests today', now);
+    expect(checkDraft('user-token', 'a1', 'Hit all my quests today', token, now + 60_000)).toBeNull();
+    expect(checkDraft('user-token', 'a1', 'Hit all my quests today!', token, now)).toMatch(/changed/);
+    expect(checkDraft('user-token', 'b2', 'Hit all my quests today', token, now)).toMatch(/changed/);
+    expect(checkDraft('someone-else', 'a1', 'Hit all my quests today', token, now)).toMatch(/changed/);
+    expect(checkDraft('user-token', 'a1', 'Hit all my quests today', token, now + 11 * 60_000)).toMatch(/expired/);
+    expect(checkDraft('user-token', 'a1', 'x', 'confirmed', now)).toMatch(/not a draft/);
+  });
+});
+
+describe('supply run', () => {
+  const line = (name: string, ean: string | null = null) => ({ ean, name, packaging: 'le paquet', grams: 100, packs: 2, packG: 500, estEur: 1.5 });
+  it('sorts products into aisles for the headings', () => {
+    expect(['Red onions', 'Chicken breast fillets', 'Firm tofu', 'Eggs', 'Feta', 'Coconut milk', 'Basmati rice', 'Crushed tomatoes', 'Chopped spinach, frozen', 'Green beans, frozen', 'Extra virgin olive oil', 'Basil pesto'].map(aisleOf))
+      .toEqual(['produce', 'meat-fish', 'meat-fish', 'dairy-eggs', 'dairy-eggs', 'dry-goods', 'dry-goods', 'dry-goods', 'frozen', 'frozen', 'spices-oils', 'spices-oils']);
+  });
+  it('removes only what the user said they have, by name or EAN, and reports what it could not find', () => {
+    const items = [line('Basmati rice', '111'), line('Extra virgin olive oil', '222'), line('Eggs', '333')];
+    const r = keep(items, ['rice', '222', 'saffron']);
+    expect(r.buy.map((l) => l.name)).toEqual(['Eggs']);
+    expect(r.skipped.map((l) => l.name)).toEqual(['Basmati rice', 'Extra virgin olive oil']);
+    expect(r.unknown).toEqual(['saffron']);
+    expect(listText(r.buy)).toBe('- 2 x Eggs (le paquet) [EAN 333]');
+  });
+});
+
+describe('errors', () => {
+  it("passes on the API's own sentence, and never a raw body", () => {
+    expect(reason(new Error('Stepzero API 400: {"message":"That day hasn\'t come yet."}'))).toBe("That day hasn't come yet.");
+    expect(reason(new Error('Stepzero API 401: {}'))).toMatch(/reconnect/);
+    expect(reason(new Error('Stepzero API 500: <html>stack</html>'))).toMatch(/Nothing was saved/);
+    expect(reason(new TypeError('fetch failed'))).toMatch(/did not answer/);
+  });
+});
+
+describe('opening a card', () => {
+  type Handler = (args: Record<string, unknown>) => Promise<{ isError?: boolean; content: { text: string }[]; structuredContent?: { card: string } }>;
+  const tools: Record<string, { handler: Handler; meta: { ui?: { visibility?: string[] } } }> = {};
+  const server = { registerTool: (name: string, config: { _meta: object }, handler: Handler) => { tools[name] = { handler, meta: config._meta ?? {} }; }, registerResource: () => undefined };
+  for (const register of [registerQuests, registerTraining, registerMealCards, registerCrew, registerGroceries]) register(server as never);
+
+  beforeEach(() => {
+    calls.length = 0;
+    Object.assign(answers, {
+      '/plan/status': { onboarded: true, showNumbers: true }, '/plan/today': { date: TODAY }, '/plan/progress': progress(), '/plan/meals?': meals(null, null), '/plan/workouts?': week(),
+      '/plan/workouts/day/': null, '/plan/meals/': { date: TODAY, slot: 'dinner', name: 'Dish', subtitle: '', minutes: 20, steps: ['Cook.'], utensils: [], showNumbers: true, nutrition: { kcal: 900, proteinG: 50, carbsG: 90, fatG: 30 }, ingredients: [], eaten: null, swaps: [] },
+      '/groups': [{ id: 'a1', name: '42 Crew' }], '/groups/a1/board': { date: TODAY, weekStart: '2026-12-14', youShare: true, members: [], ranking: [] }, '/groups/a1/feed': { items: [] }, '/me': { id: 'me' },
+      '/plan/shopping-list': { weekStart: '2026-12-14', budgetEur: 80, store: null, totalEur: 3, people: 1, items: [{ ean: '333', name: 'Eggs', packaging: null, grams: 100, packs: 1, packG: 600, estEur: 3 }] },
+    });
+  });
+
+  it('never writes: every card opens with reads only, and a draft post is not a post', async () => {
+    const opened = [
+      await tools.get_today_plan!.handler({}), await tools.get_workout!.handler({}), await tools.get_meals!.handler({}), await tools.get_meal!.handler({ slot: 'dinner' }),
+      await tools.get_crew_board!.handler({}), await tools.get_shopping_list!.handler({}), await tools.prepare_crew_post!.handler({ text: 'Hit all my quests today' }), await tools.prepare_grocery_handoff!.handler({ exclude: [] }),
+    ];
+    expect(opened.map((r) => r.isError ?? false)).toEqual(Array(8).fill(false));
+    expect(opened.slice(0, 7).map((r) => r.structuredContent?.card)).toEqual(['quests', 'training', 'meals', 'recipe', 'crew', 'groceries', 'crew']);
+    expect(calls.filter((c) => c.method !== 'GET')).toEqual([]);
+  });
+  it('publishes only the previewed text to the previewed group, once', async () => {
+    const draft = (await tools.prepare_crew_post!.handler({ text: 'Hit all my quests today' })).structuredContent as unknown as { draft: { groupId: string; text: string; token: string } };
+    answers['/groups/a1/posts'] = { id: 'p1' };
+    const changed = await tools.publish_crew_post!.handler({ groupId: 'a1', text: 'Something else', token: draft.draft.token });
+    expect(changed.isError).toBe(true);
+    expect(calls.filter((c) => c.method === 'POST')).toEqual([]);
+    expect((await tools.publish_crew_post!.handler(draft.draft)).isError).toBeUndefined();
+    expect(calls.filter((c) => c.method === 'POST')).toEqual([{ path: '/groups/a1/posts', method: 'POST' }]);
+    expect((await tools.publish_crew_post!.handler(draft.draft)).content[0]!.text).toMatch(/already published/);
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1);
+  });
+  it('keeps the text answers other clients read: targets in the quests, the list as JSON', async () => {
+    expect((await tools.get_today_plan!.handler({})).content[0]!.text).toMatch(/Targets today: 2,000 kcal, 9,000 steps/);
+    const list = JSON.parse((await tools.get_shopping_list!.handler({})).content[0]!.text) as { items: { name: string; aisle?: string }[]; totalEur: number };
+    expect(list).toMatchObject({ totalEur: 3, items: [{ name: 'Eggs' }] });
+    expect(list.items[0]!.aisle).toBeUndefined();
+  });
+  it('answers a failure with a sentence, and keeps the cheer button out of the model', async () => {
+    delete answers['/plan/status'];
+    const r = await tools.get_today_plan!.handler({});
+    expect(r.isError).toBe(true);
+    expect(r.content[0]!.text).toBe('Nothing at /plan/status.');
+    expect(tools.crew_cheer!.meta.ui?.visibility).toEqual(['app']);
+  });
+});

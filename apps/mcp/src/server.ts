@@ -3,7 +3,12 @@
 import express from 'express';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
-import { registerToday } from './apps/today.js';
+import { registerCrew } from './apps/crew.js';
+import { registerGroceries } from './apps/groceries.js';
+import { registerKit } from './apps/kit.js';
+import { registerMealCards } from './apps/meals.js';
+import { registerQuests } from './apps/quests.js';
+import { registerTraining } from './apps/training.js';
 import { API } from './api.js';
 import { apiTokenCheck, protectedResource, requireSignIn } from './auth.js';
 import { registerMeals } from './tools/meals.js';
@@ -12,7 +17,12 @@ import { registerTracking } from './tools/tracking.js';
 
 function buildServer() {
   const server = new McpServer({ name: 'stepzero', version: '0.1.0' });
-  registerToday(server);
+  registerKit(server);
+  registerQuests(server);
+  registerTraining(server);
+  registerMealCards(server);
+  registerCrew(server);
+  registerGroceries(server);
   registerMeals(server);
   registerPlan(server);
   registerTracking(server);

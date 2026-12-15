@@ -1,7 +1,7 @@
-// Owned by plan (tools) inside platform's MCP server. The reading tools of docs/product.md §7 (today's workout, a meal, the
+// Owned by plan (tools) inside platform's MCP server. The reading tools of docs/product.md §7 (the
 // week, the review, the recipes) and the two that act: a note for the plan, and changes the engine checks.
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { addNoteInput, isoDate, proposeChangesInput, workoutType, type ChangeResult, type WorkoutDetail } from '@stepzero/contracts';
+import { addNoteInput, isoDate, proposeChangesInput, type ChangeResult } from '@stepzero/contracts';
 import { z } from 'zod';
 import { api } from '../api.js';
 
@@ -10,26 +10,6 @@ const q = (w?: string) => (w ? `?week=${w}` : '');
 const json = (x: unknown) => ({ content: [{ type: 'text' as const, text: JSON.stringify(x) }] });
 
 export function registerPlan(server: McpServer) {
-  server.registerTool(
-    'get_workout',
-    {
-      title: 'Workout',
-      description: "One full session: exercises, sets, target reps and load, rest, effort (RIR), what was logged and what the user did last time. type gym is the program's session; no_excuse is the home session with no equipment. Null on a rest day.",
-      inputSchema: { date: isoDate.describe('YYYY-MM-DD'), type: workoutType.optional().describe('Default: the one the program planned for that day.') },
-    },
-    async ({ date, type }) => json(await api<WorkoutDetail | null>(`/plan/workouts/day/${date}${type ? `?type=${type}` : ''}`)),
-  );
-
-  server.registerTool(
-    'get_meal',
-    {
-      title: 'Meal',
-      description: 'One meal as a recipe card: the ingredients with the grams the engine calculated for the calories, the steps, nutrition, allergens and the swaps available.',
-      inputSchema: { date: isoDate.describe('YYYY-MM-DD'), slot: z.enum(['breakfast', 'lunch', 'dinner']) },
-    },
-    async ({ date, slot }) => json(await api(`/plan/meals/${date}/${slot}`)),
-  );
-
   server.registerTool(
     'get_week_meal_plan',
     {
