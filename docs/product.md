@@ -81,10 +81,11 @@ Decisions are taken on the **trend** of the daily morning weigh-in (same conditi
 
 Long term: alternate D and E. Consistency beats perfection. Going over calories one day is fine: totals are weekly, compensate on the next days. Holidays: diet break, resume after.
 
-**Mapping onboarding goals to phases** (our product decision, to make it mainstream):
-- "Lose fat" / "Get fit and healthy" → A then B, then C → Step Zero.
-- "Build muscle" (already lean) → A then D/E cycle.
-- "I don't know" / beginner → A, then Step Zero first.
+**Mapping onboarding goals to phases** (our product decision, to make it mainstream), then the guide's long term:
+- "Lose fat" / "Get fit and healthy" → A then B, then C → Step Zero, then the D/E cycle.
+- "Build muscle" (already lean) → A then the D/E cycle.
+- "I don't know" / beginner → A, then Step Zero first (the guide's FAQ: reach a body you feel good in), then the D/E cycle.
+- From Step Zero, the user starts the cycle ("I'm ready to build" on My data: lean bulk at maintenance + 5 %). After a reset, its reverse diet leads straight to the next lean bulk (the guide's "cycle optimal": alternate lean bulks and resets). After an eating-disorder answer there is no cycle: Step Zero stays.
 
 ### 3.5 Training
 - Three variables: **volume** (sets per muscle per week), **intensity** (effort), **frequency** (spread over the week).
