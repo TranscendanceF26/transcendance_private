@@ -46,7 +46,7 @@ export function DataPage() {
 
   return (
     <WorldHero ref={heroRef} {...hero} lantern={lantern}>
-      <PhaseChange phase={p?.now?.phase} onShow={onPhaseChange} />
+      <PhaseChange phase={p?.now?.phase} journey={p?.journey} onShow={onPhaseChange} />
       <QuestPanel today={today} progress={p} meals={todayMeals} training={todayTraining} onLogged={onLogged}
         loading={dayQ.isPending && !p} error={dayQ.isError && !p ? errorText(dayQ.error) : null} onRetry={() => void dayQ.refetch()} />
       {p && <QuestRoute p={p} today={today} />}

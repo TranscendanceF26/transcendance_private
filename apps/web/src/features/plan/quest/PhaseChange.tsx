@@ -2,27 +2,31 @@
 // The last phase seen is kept on this device only (localStorage, in try/catch for private mode). The first visit only records it.
 import { useEffect, useState } from 'react';
 import { useModal } from '../../../ui/useModal';
-import { WORLDS, worldOf, type WorldId } from './worlds';
+import { WORLDS, currentWorld, worldOf, type WorldId } from './worlds';
+
+type Journey = readonly { phase: string; to: string | null }[];
 
 const KEY = 'sz-phase-seen';
 const read = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
 const write = (v: string) => { try { localStorage.setItem(KEY, v); } catch { /* private mode: the card just won't show */ } };
 
 /** The change to celebrate, if any: the phase seen last time on this device differs from today's. */
-export function phaseChange(seen: string | null, phase: string | null | undefined): { from: WorldId; to: WorldId } | null {
+export function phaseChange(seen: string | null, phase: string | null | undefined, journey: Journey = []): { from: WorldId; to: WorldId } | null {
   if (!seen || !phase || seen === phase) return null;
-  const from = worldOf(seen), to = worldOf(phase);
+  // the world of the phase seen last: read with the journey up to it (the reverse diet after a reset is Disneyland)
+  const closed = journey.filter((h) => h.to !== null), last = closed.length - 1;
+  const from = closed[last]?.phase === seen ? currentWorld(seen, closed.slice(0, last)) : worldOf(seen), to = currentWorld(phase, journey);
   return from === to ? null : { from, to };
 }
 
-export function PhaseChange({ phase, onShow }: { phase: string | null | undefined; onShow?: () => void }) {
+export function PhaseChange({ phase, journey, onShow }: { phase: string | null | undefined; journey?: Journey; onShow?: () => void }) {
   const [change, setChange] = useState<{ from: WorldId; to: WorldId } | null>(null);
   useEffect(() => {
     if (!phase) return;
-    const c = phaseChange(read(), phase);
+    const c = phaseChange(read(), phase, journey);
     write(phase);
     if (c) { setChange(c); onShow?.(); }
-  }, [phase, onShow]);
+  }, [phase, journey, onShow]); // a refetch with the same phase finds nothing new: seen === phase
   const m = useModal(!!change, () => setChange(null));
   return (
     <dialog ref={m.ref} {...m.props} className="g-demo on" aria-labelledby="phase-change-h">

@@ -80,6 +80,22 @@ describe('routeTiles and heroOf', () => {
     expect(t.map((x) => `${x.world}:${x.state}${x.repeats ? '↺' : ''}`)).toEqual(['preprep:done', 'leanbulk:current↺', 'reset:done↺', 'disney:final']);
     expect(heroOf(p)).toMatchObject({ kicker: 'WORLD 02 / 03 · CYCLE 2 · WEEK 3', strong: true });
   });
+  it('the reverse diet after a reset is Disneyland: the last tile is current, the hero is the final destination', () => {
+    const journey = [{ phase: 'pre_prep', from: '2026-01-01', to: '2026-02-01' }, { phase: 'lean_bulk', from: '2026-02-01', to: '2026-08-01' },
+      { phase: 'reset', from: '2026-08-01', to: '2026-09-10' }, { phase: 'reverse', from: '2026-09-10', to: null }];
+    const p = progress({ path: MUSCLE, journey, now: now('reverse', 2) });
+    expect(routeTiles(p.path, p.journey).map((x) => `${x.world}:${x.state}`)).toEqual(['preprep:done', 'leanbulk:done', 'reset:done', 'disney:current']);
+    expect(heroOf(p)).toMatchObject({ world: 'disney', kicker: 'THE FINAL DESTINATION · WEEK 2', title: 'DISNEYLAND' });
+    // the next lean bulk takes its own world again; Disneyland stays on the map as lived
+    const next = progress({ path: MUSCLE, journey: [...journey.slice(0, 3), { phase: 'reverse', from: '2026-09-10', to: '2026-10-01' }, { phase: 'lean_bulk', from: '2026-10-01', to: null }], now: now('lean_bulk', 1) });
+    expect(heroOf(next).world).toBe('leanbulk');
+    expect(routeTiles(next.path, next.journey).at(-1)).toMatchObject({ world: 'disney', state: 'done', from: '2026-09-10', to: '2026-10-01' });
+  });
+  it('the first reverse diet (after fat loss) is still the stairway', () => {
+    const p = progress({ path: FAT, journey: [{ phase: 'deficit_down', from: '2026-11-01', to: '2026-12-01' }, { phase: 'reverse', from: '2026-12-01', to: null }], now: now('reverse', 1) });
+    expect(heroOf(p).world).toBe('reverse');
+    expect(routeTiles(p.path, p.journey).at(-1)).toMatchObject({ world: 'disney', state: 'final' });
+  });
   it('a phase lived off the plan gets its own tile where it happened', () => {
     const t = routeTiles(UNSURE, [{ phase: 'reverse', from: '2026-10-01', to: '2026-11-01' }, { phase: 'step_zero', from: '2026-11-01', to: null }]);
     expect(t.map((x) => `${x.world}:${x.state}`)).toEqual(['reverse:done', 'stepzero:current', 'disney:final']);

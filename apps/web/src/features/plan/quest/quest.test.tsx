@@ -123,6 +123,9 @@ describe('phaseChange', () => {
     expect(phaseChange('deficit_down', 'deficit_down')).toBeNull();
     expect(phaseChange('deficit_down', 'deficit_up')).toBeNull(); // climbing back: same world
     expect(phaseChange('pre_prep', 'deficit_down')).toEqual({ from: 'preprep', to: 'grind' });
+    const afterReset = [{ phase: 'reset', to: '2026-09-10' }, { phase: 'reverse', to: null }];
+    expect(phaseChange('reset', 'reverse', afterReset)).toEqual({ from: 'reset', to: 'disney' }); // the reverse diet after a reset is Disneyland
+    expect(phaseChange('reverse', 'lean_bulk', [...afterReset.slice(0, 1), { phase: 'reverse', to: '2026-10-01' }, { phase: 'lean_bulk', to: null }])).toEqual({ from: 'disney', to: 'leanbulk' });
   });
 });
 
