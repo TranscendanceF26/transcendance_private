@@ -56,6 +56,7 @@ export class RealtimeGateway implements OnApplicationBootstrap, OnModuleDestroy 
     try {
       const r = await authenticateUpgrade(req, this.sessions);
       if (!r.ok) {
+        this.log.warn(`WebSocket refused (${r.status}): ${r.reason}`); // the reason only, never the cookie or the user
         socket.write(`HTTP/1.1 ${r.status} ${r.status === 401 ? 'Unauthorized' : 'Forbidden'}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
         socket.destroy();
         return;

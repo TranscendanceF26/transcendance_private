@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backoffDelay, parseMessage, queryKeysFor, shouldReconnect, socketUrl } from './realtime-logic';
+import { MAX_FAILURES, backoffDelay, parseMessage, queryKeysFor, shouldReconnect, shouldRetry, socketUrl } from './realtime-logic';
 
 describe('parseMessage', () => {
   it('understands the four server hints', () => {
@@ -57,5 +57,13 @@ describe('shouldReconnect and socketUrl', () => {
   it('uses wss on https and ws on http, same host, the /api/ws path', () => {
     expect(socketUrl({ protocol: 'https:', host: 'localhost:8443' })).toBe('wss://localhost:8443/api/ws');
     expect(socketUrl({ protocol: 'http:', host: 'localhost:5173' })).toBe('ws://localhost:5173/api/ws');
+  });
+});
+
+describe('shouldRetry', () => {
+  it(`gives up after ${MAX_FAILURES} failures in a row`, () => {
+    expect([0, 1, MAX_FAILURES - 1].every(shouldRetry)).toBe(true);
+    expect(shouldRetry(MAX_FAILURES)).toBe(false);
+    expect(shouldRetry(MAX_FAILURES + 10)).toBe(false);
   });
 });

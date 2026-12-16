@@ -40,6 +40,10 @@ export function backoffDelay(attempt: number, rand: () => number = Math.random):
   return Math.round(base * (0.8 + 0.4 * rand()));
 }
 
+/** After this many failed tries in a row without ever connecting, stop for this page load (polling carries on). */
+export const MAX_FAILURES = 6;
+export const shouldRetry = (failuresInARow: number) => failuresInARow < MAX_FAILURES;
+
 /** 4401 = signed out: trying again would be pointless. */
 export const shouldReconnect = (closeCode: number) => closeCode !== 4401;
 
