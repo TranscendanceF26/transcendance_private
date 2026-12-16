@@ -27,5 +27,5 @@ export default defineConfig({
   // the workspace packages compile to CommonJS
   optimizeDeps: { include: ['@stepzero/contracts'] },
   build: { commonjsOptions: { include: [/packages\/contracts/, /node_modules/] } },
-  server: { port: 5173, proxy: { '/api': 'http://localhost:3000', '/mcp': 'http://localhost:3001' } },
+  server: { port: 5173, proxy: { '/api': { target: 'http://localhost:3000', ws: true }, '/mcp': 'http://localhost:3001' } },
 });

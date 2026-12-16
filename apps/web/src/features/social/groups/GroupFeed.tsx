@@ -5,6 +5,7 @@ import { ActivityCard } from './activities/ActivityCard';
 import { getFeed } from './groups-api';
 import type { FeedFilter } from './groups-logic';
 import { PostCard } from './PostCard';
+import { usePollingInterval } from '../realtime/realtime';
 
 const FILTERS: { key: FeedFilter; label: string }[] = [{ key: 'all', label: 'All' }, { key: 'post', label: 'Posts' }, { key: 'event', label: 'Activity' }];
 
@@ -13,12 +14,13 @@ export function GroupFeed({ groupId, groupName, meId, canModerate, filter, onFil
   filter: FeedFilter; onFilter: (f: FeedFilter) => void;
   author: string | null; authorName: string; onAuthor: (id: string | null) => void;
 }) {
+  const poll = usePollingInterval(30_000);
   const feed = useInfiniteQuery({
     queryKey: ['feed', groupId, filter, author],
     queryFn: ({ pageParam }) => getFeed(groupId, { cursor: pageParam, author: author ?? undefined, kind: filter }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
-    refetchInterval: 30_000, // live updates arrive with the WebSocket stretch task
+    refetchInterval: poll, // paused while the live connection is up
   });
   const items = feed.data?.pages.flatMap((p) => p.items) ?? [];
 
