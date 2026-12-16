@@ -34,7 +34,15 @@ export const WorldStage = forwardRef<WorldStageHandle, WorldStageProps>(function
         const now = latest.current;
         s = createStage(el, config, { mode: now.mode === 'lite' ? 'lite' : 'full', onContextLost: () => latest.current.onUnsupported() });
         s.setPaused(now.paused); s.setDebug(now.debug); s.setTarget(now.target); s.setLit(now.lit);
-        stage.current = s; setReady(true); addEventListener('resize', onResize);
+        stage.current = s; addEventListener('resize', onResize);
+        // Shown once its images are in (or after 6 s at most), two frames later: never a half-drawn scene.
+        const t0 = performance.now();
+        const wait = () => {
+          if (dead || !s) return;
+          if (!s.loaded() && performance.now() - t0 < 6000) { requestAnimationFrame(wait); return; }
+          requestAnimationFrame(() => requestAnimationFrame(() => { if (!dead) setReady(true); }));
+        };
+        requestAnimationFrame(wait);
       } catch { fail(); }
     }, fail);
     function fail() { if (!dead) latest.current.onUnsupported(); }
@@ -52,9 +60,11 @@ export const WorldStage = forwardRef<WorldStageHandle, WorldStageProps>(function
 
   return (
     <div className={fill ? 'wl-stage wl-fill' : 'wl-stage'} aria-hidden="true" data-mode={mode} data-ready={ready}>
-      {live && <canvas ref={canvas} />}
-      {/* The approved poster: the whole experience in Still, and the placeholder until the live scene has drawn. */}
-      <img src={config.poster} alt="" className="wl-fade" style={{ opacity: live && ready ? 0 : 1 }} />
+      {/* Live: the stage's dark ground until the scene has its images, then the scene fades in. No poster in between:
+          it is another picture of the world, and it flashed before the real one. */}
+      {live && <canvas ref={canvas} className="wl-fade" style={{ opacity: ready ? 1 : 0 }} />}
+      {/* Still: the approved poster is the whole experience. */}
+      {!live && <img src={config.poster} alt="" />}
     </div>
   );
 });

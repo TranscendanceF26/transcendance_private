@@ -12,7 +12,9 @@ import { LAVA_MASK, SPRITE, worldArt, type WorldId } from './worlds';
 
 export interface WorldHeroProps { world: WorldId; kicker: string; title: string; tag: string; strong?: boolean; children: ReactNode;
   /** 0 → 1: the share of today's quests that are done. The live world's lantern burns that bright (saved state, not an animation). */
-  lantern?: number }
+  lantern?: number;
+  /** The user's world isn't known yet (their progress is loading): show nothing of a world rather than the wrong one. */
+  pending?: boolean }
 /** What the page can ask of the scene (rewards, phase change). */
 export interface WorldHeroHandle { cheer(): void; light(on: boolean): void }
 
@@ -21,7 +23,7 @@ const liteDevice = () => innerWidth <= 740 || ((navigator as { deviceMemory?: nu
 
 const shellHeight = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--shell-h')) || 64;
 
-export const WorldHero = forwardRef<WorldHeroHandle, WorldHeroProps>(function WorldHero({ world, kicker, title, tag, strong, children, lantern = 0 }, ref) {
+export const WorldHero = forwardRef<WorldHeroHandle, WorldHeroProps>(function WorldHero({ world, kicker, title, tag, strong, children, lantern = 0, pending = false }, ref) {
   const root = useRef<HTMLDivElement>(null), scene = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null);
   const bgWorld = useRef<HTMLDivElement>(null), fogWorld = useRef<HTMLDivElement>(null), bg = useRef<HTMLDivElement>(null), haze = useRef<HTMLDivElement>(null);
   const glow = useRef<HTMLDivElement>(null), fog1 = useRef<HTMLDivElement>(null), fog2 = useRef<HTMLDivElement>(null), hero = useRef<HTMLElement>(null);
@@ -51,9 +53,9 @@ export const WorldHero = forwardRef<WorldHeroHandle, WorldHeroProps>(function Wo
   useImperativeHandle(ref, () => ({ cheer: () => { sceneRef.current?.cheer(); setCelebrate((n) => n + 1); }, light: (on) => sceneRef.current?.light(on) }), []);
 
   return (
-    <div ref={root} className={on3d ? 'quest-world g-live -mx-4 -mt-6' : 'quest-world -mx-4 -mt-6'} data-world={world}>
+    <div ref={root} className={`quest-world${on3d ? ' g-live' : ''}${pending ? ' g-pending' : ''} -mx-4 -mt-6`} data-world={world}>
       <div ref={scene} className="g-scene">
-        {on3d && <WorldStage key={world} fill config={config} mode={liteDevice() ? 'lite' : 'full'} paused={false} debug={false} target={target} lit={lantern} celebrate={celebrate} onUnsupported={() => setLive(false)} />}
+        {on3d && !pending && <WorldStage key={world} fill config={config} mode={liteDevice() ? 'lite' : 'full'} paused={false} debug={false} target={target} lit={lantern} celebrate={celebrate} onUnsupported={() => setLive(false)} />}
         <div ref={bgWorld} className="g-world" aria-hidden="true"><div ref={bg} className="g-bg" style={{ backgroundImage: `url(${worldArt(world)})` }} /><div ref={glow} className="g-glow" /></div>
         <div ref={haze} className="g-layer g-haze" aria-hidden="true" />
         <canvas ref={canvas} className="g-layer" aria-hidden="true" />

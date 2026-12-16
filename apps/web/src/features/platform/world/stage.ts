@@ -5,7 +5,7 @@
 // Everything world-specific comes from a WorldConfig (config.ts): Pre-prep and The Grind are two configs of this file.
 import * as THREE from 'three';
 import type { WorldConfig } from './config';
-import { bandTexture, glitterTexture, gradientTexture, pixelImage, rng, shadowTexture, blockTexture, castleTexture, sandTexture, sunTexture, waterTexture } from './textures';
+import { bandTexture, glitterTexture, gradientTexture, pendingImages, pixelImage, rng, shadowTexture, blockTexture, castleTexture, sandTexture, sunTexture, waterTexture } from './textures';
 
 export type StageMode = 'full' | 'lite';
 export interface StageStats { frameMsP95: number; drawCalls: number; triangles: number; internal: string; s: number; length: number; grounded: boolean; anchor: string; running: boolean }
@@ -22,6 +22,8 @@ export interface Stage {
   /** The one-off reaction to a real completion: the athlete cheers, the lantern flares, the wind gusts. */
   celebrate(): void;
   stats(): StageStats;
+  /** Every image the scene asked for has arrived (or failed): the scene looks like itself, not half-drawn. */
+  loaded(): boolean;
   resize(): void;
   destroy(): void;
 }
@@ -659,6 +661,7 @@ export function createStage(canvas: HTMLCanvasElement, cfg: WorldConfig, opts: {
     setLayerVisible(name, on) { const o = drawables.get(name); if (!o) return; o.userData.hidden = !on; o.visible = on && !(o.userData.liteOff && mode === 'lite'); kick(); },
     setLit(level) { S.lit = clamp(level, 0, 1); kick(); },
     celebrate() { S.flare = 1; S.cheerUntil = performance.now() + 2200; S.idle = 0; kick(); },
+    loaded() { return pendingImages() === 0; },
     stats() {
       const sorted = [...S.frameMs].sort((a, b) => a - b), p95 = sorted.length ? sorted[Math.floor(sorted.length * 0.95)]! : 0;
       const u = S.s / LEN, anchor = cfg.anchors.reduce((best, a) => (Math.abs(a.at - u) < Math.abs(best.at - u) ? a : best)).name;
