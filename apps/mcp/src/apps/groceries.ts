@@ -35,9 +35,9 @@ export function keep(items: Line[], exclude: string[]): { buy: Line[]; skipped: 
   const skipped = items.filter((l) => hit(l));
   return { buy: items.filter((l) => !hit(l)), skipped, unknown: ex.filter((x) => !items.some((l) => x === l.ean || l.name.toLowerCase().includes(x))) };
 }
-/** A line as the handoff gives it: what the recipes need (grams), then how the plan's own product covers it. The grams are
- * what matters: at another store, or with another pack size, the packs are counted again from them. */
-const line = (l: Line) => `${l.name}: need ${l.grams} g → ${l.packs} × ${l.packaging ?? `${l.packG} g`} (${l.packG} g each)${l.ean ? ` [EAN ${l.ean}]` : ''}`;
+/** A line as the handoff gives it: what the recipes need (grams), the plan's own product that covers it, and its estimated
+ * price. Carrefour's searches show their results to the user only, so this is the table Claude works from. */
+const line = (l: Line) => `${l.name}: need ${l.grams} g → ${l.packs} × ${l.packaging ?? `${l.packG} g`} (${l.packG} g each)${l.ean ? ` [EAN ${l.ean}]` : ' [no EAN]'}, about ${l.estEur.toFixed(2)} EUR`;
 /** The list as plain text: to copy, or for Claude to hand to the Carrefour connector. No calories, weight or coach notes. */
 export const listText = (items: Line[]) => items.map((l) => `- ${line(l)}`).join('\n');
 
@@ -57,19 +57,19 @@ export function dietRules(diet: MealBrief['diet'], allergens: string[]): string 
 }
 
 /**
- * How Claude fills a Carrefour cart with the right quantities. Carrefour's search_multiple_products takes keywords only
- * and its widget writes every line to the cart at quantity 1 as soon as it opens: it must not be used for this list.
- * search_products writes nothing; add_to_cart takes {gtin, quantity}.
+ * How Claude fills a Carrefour cart with the right quantities. Tested in the Claude app: Carrefour's search_products shows
+ * its results to the user only (Claude never sees an EAN, a price or a pack size from it), so Claude works from the Stepzero
+ * list and adds its EANs. search_multiple_products writes every line to the cart at quantity 1 as soon as its widget opens:
+ * it must not be used for this list. add_to_cart takes {gtin, quantity}.
  */
 export const CARREFOUR_STEPS = [
-  'How to fill the Carrefour cart (Carrefour connector):',
-  '1. Confirm Drive or delivery and the store with the user (set_pickup_mode, search_store, set_store).',
+  'How to fill the Carrefour cart (Carrefour connector). Its product searches show their results to the user only: you never see an EAN, a price or a pack size from them, so work from this Stepzero list.',
+  '1. Confirm Drive or delivery and the store with the user (set_pickup_mode, then search_store and set_store, or auto_select_delivery_location for delivery).',
   '2. Do NOT use search_multiple_products for this list: its widget puts every line in the cart at quantity 1 as soon as it opens, before the user agrees.',
-  '3. For each line, search_products with a short French product name (e.g. "tofu ferme", "pois chiches"). Take the product with the same EAN if the store has it; otherwise the closest one in the same form (fresh, frozen, tinned) that respects the diet and allergies given above, if any.',
-  '4. Count the packs from the grams needed, not from the plan’s packs: packs = grams needed ÷ grams in the chosen pack, rounded up (e.g. need 545 g, packs of 200 g → 3). For items sold by the piece (eggs), convert with the pack’s weight.',
-  '5. Show the user one table before writing anything: each line, grams needed, the product chosen, its pack size, the packs and the price, with every replacement marked. Ask for their yes.',
-  '6. After the yes, ONE add_to_cart call with every line as {gtin, quantity}. Then tell them which lines were rejected (rejected_gtins) or unavailable (unavailable_products), the estimated_total, and give cart_in_carrefour_link. You cannot read the cart’s lines afterwards: if they change quantities on Carrefour.fr, the table is what they check against.',
-  'Never pay, never pick a paid substitute for them: they finish on Carrefour.fr.',
+  '3. Show the user one table from this list before writing anything: each line, the grams the recipes need, the product, its pack, the packs to buy and the estimated price (Stepzero\'s estimates, not the store\'s live prices). Ask for their yes.',
+  '4. After the yes, ONE add_to_cart call with every line that has an EAN, as {gtin, quantity}: the gtin is the line\'s EAN, the quantity its packs. Then tell them which lines were rejected (rejected_gtins) or unavailable (unavailable_products), the estimated_total, and give cart_in_carrefour_link.',
+  '5. For each rejected line and each line with no EAN, run search_products with a short French product name (e.g. "pois chiches", "tofu ferme") so the user picks a replacement in the widget with its Ajouter button, in the same form (fresh, frozen, tinned) and within the diet and allergies given above, if any. Tell them how many grams that line needs. Do not choose for them: you cannot see those results.',
+  'Never pay, never pick a paid substitute for them: they finish on Carrefour.fr. You cannot read the cart\'s lines afterwards: if they change quantities on Carrefour.fr, the table is what they check against.',
 ].join('\n');
 
 /** The list in words, for the handoff when nothing is planned. */

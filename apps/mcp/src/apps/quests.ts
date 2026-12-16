@@ -7,6 +7,7 @@ import { api } from '../api.js';
 import { fmt, opens, safe, show, site } from './kit.js';
 import { registerProgress } from './progress.js';
 import { registerReview } from './review.js';
+import { registerWeekPlan } from './weekplan.js';
 import type { Quest, QuestsCard } from './types.js';
 import { WORLD_NAME, currentWorld, phaseStrip } from './worlds.js';
 
@@ -107,4 +108,5 @@ export function registerQuests(server: McpServer) {
 
   registerProgress(server);
   registerReview(server);
+  registerWeekPlan(server);
 }

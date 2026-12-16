@@ -82,7 +82,7 @@ export const groceries: CardView<GroceriesCard> = {
         `Do my Carrefour shop for my Stepzero meals, week of ${l.weekStart}. I reviewed the list in the Stepzero card. To buy:`,
         list,
         home.length ? `I already have: ${home.map((x) => x.name).join(', ')}.` : '',
-        `First get Stepzero's prepare_grocery_handoff${home.length ? ` (exclude what I already have)` : ''} and follow its steps with the Carrefour connector${l.store ? ` (my usual store: ${l.store})` : ''}: confirm the store and Drive or delivery with me, find each product at that store and count the packs from the grams needed, show me the table, and fill the cart in one go only when I say yes. Don't use Carrefour's multi-product list: it fills the cart at quantity 1 straight away. I will pay on Carrefour myself.`,
+        `First get Stepzero's prepare_grocery_handoff${home.length ? ` (exclude what I already have)` : ''} and follow its steps with the Carrefour connector${l.store ? ` (my usual store: ${l.store})` : ''}: confirm the store and Drive or delivery with me, show me the table from the Stepzero list, and fill the cart in one go only when I say yes; then help me replace what the store refuses. Don't use Carrefour's multi-product list: it fills the cart at quantity 1 straight away. I will pay on Carrefour myself.`,
       ].filter(Boolean).join('\n'));
       k.ui.busy = false;
       if (sent) k.ui.receipt = { text: 'Sent to the conversation. Nothing is in a basket yet: Claude continues with Carrefour.', fresh: false };

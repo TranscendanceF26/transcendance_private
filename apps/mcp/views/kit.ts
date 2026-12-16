@@ -10,13 +10,14 @@ import { progress } from './cards/progress';
 import { quests } from './cards/quests';
 import { review } from './cards/review';
 import { training } from './cards/training';
+import { weekplan } from './cards/weekplan';
 import { error, playReceipts, type CardView, type Kit, type Result } from './ui';
 import './kit.css';
 
 const root = document.getElementById('app')!;
 const app = new App({ name: 'Stepzero Quest Kit', version: '1.0.0' }, {}, { autoResize: true });
-const VIEWS: Record<KitCard['card'], CardView<any>> = { quests, training, meals, recipe, crew, groceries, progress, review };
-const TITLE: Record<KitCard['card'], string> = { quests: "Today's quests", training: 'Training', meals: "Today's meals", recipe: 'Recipe', crew: 'Crew', groceries: 'Supply run', progress: 'Progress', review: 'Weekly review' };
+const VIEWS: Record<KitCard['card'], CardView<any>> = { quests, training, meals, recipe, crew, groceries, progress, review, weekplan };
+const TITLE: Record<KitCard['card'], string> = { quests: "Today's quests", training: 'Training', meals: "Today's meals", recipe: 'Recipe', crew: 'Crew', groceries: 'Supply run', progress: 'Progress', review: 'Weekly review', weekplan: 'Week plan' };
 
 interface Screen { card: KitCard; ui: Record<string, any> }
 const stack: Screen[] = [];
@@ -89,6 +90,7 @@ function reader(c: KitCard): [string, Record<string, unknown>] {
     case 'groceries': return ['get_shopping_list', { weekStart: c.list.weekStart }];
     case 'progress': return ['show_progress', {}];
     case 'review': return ['get_week_review', { weekStart: c.weekStart }];
+    case 'weekplan': return ['get_week_meal_plan', { weekStart: c.weekStart }];
   }
 }
 async function refresh(afterWrite = false) {
