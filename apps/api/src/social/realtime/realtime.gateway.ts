@@ -6,10 +6,10 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
 import { WebSocketServer } from 'ws';
-import { SessionService } from '../../auth/session.service';
+import { SessionService, toCurrentUser } from '../../auth/session.service';
 import { PrismaService } from '../../platform/prisma.service';
 import { PresenceService } from '../friends/presence.service';
-import { authenticateUpgrade, isWsPath } from './realtime.auth';
+import { authenticateUpgrade, devBypassEnabled, isWsPath } from './realtime.auth';
 import { RealtimeHub, type LiveSocket } from './realtime.hub';
 
 export interface WsLike extends LiveSocket {
@@ -38,6 +38,7 @@ export class RealtimeGateway implements OnApplicationBootstrap, OnModuleDestroy 
     if (process.env.WS_DISABLED === 'true') return;
     this.server = this.adapterHost.httpAdapter?.getHttpServer();
     if (!this.server) return;
+    if (devBypassEnabled()) this.log.warn('DEV_AUTH is on: a WebSocket without a session is the dev user (never use this in production)');
     this.wss = new WebSocketServer({ noServer: true, maxPayload: MAX_INBOUND_BYTES });
     this.server.on('upgrade', this.onUpgrade);
     this.timer = setInterval(() => void this.cycle().catch((e) => this.log.warn(`cycle: ${(e as Error).message}`)), CYCLE_MS);
@@ -54,7 +55,7 @@ export class RealtimeGateway implements OnApplicationBootstrap, OnModuleDestroy 
   private onUpgrade = async (req: any, socket: any, head: Buffer) => {
     if (!isWsPath(req.url)) { if ((this.server?.listenerCount('upgrade') ?? 0) <= 1) socket.destroy(); return; }
     try {
-      const r = await authenticateUpgrade(req, this.sessions);
+      const r = await authenticateUpgrade(req, this.sessions, undefined, devBypassEnabled() ? () => this.devUser() : undefined);
       if (!r.ok) {
         this.log.warn(`WebSocket refused (${r.status}): ${r.reason}`); // the reason only, never the cookie or the user
         socket.write(`HTTP/1.1 ${r.status} ${r.status === 401 ? 'Unauthorized' : 'Forbidden'}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
@@ -67,6 +68,11 @@ export class RealtimeGateway implements OnApplicationBootstrap, OnModuleDestroy 
       socket.destroy();
     }
   };
+
+  private async devUser() {
+    const u = await this.prisma.user.findUnique({ where: { id: process.env.DEV_USER_ID! } });
+    return u ? toCurrentUser(u) : null;
+  }
 
   /** A new authenticated connection. Public so it can be tested without a network. */
   async accept(ws: WsLike, userId: string, token: string): Promise<void> {
@@ -107,7 +113,7 @@ export class RealtimeGateway implements OnApplicationBootstrap, OnModuleDestroy 
       if (!m.alive) { ws.terminate(); continue; } // did not answer the last ping
       m.alive = false;
       try { ws.ping(); } catch { ws.terminate(); continue; }
-      if (recheck && !(await this.sessions.validate(m.token))) ws.close(4401, 'Signed out'); // logout or password change
+      if (recheck && m.token && !(await this.sessions.validate(m.token))) ws.close(4401, 'Signed out'); // logout or password change
     }
     for (const userId of this.hub.onlineUserIds()) await this.presence.touch(userId).catch(() => undefined); // still here
   }

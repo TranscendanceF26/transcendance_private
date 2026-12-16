@@ -88,6 +88,13 @@ describe('RealtimeGateway.cycle', () => {
     expect(s.sessions.validate).toHaveBeenCalledWith('revoked-token');
     expect(ws.closed).toEqual({ code: 4401, reason: 'Signed out' });
   });
+  it('does not try to re-check a dev connection (empty token): it has no session to expire', async () => {
+    const s = setup();
+    await s.connect(ALEX, '');
+    await s.gw.cycle();
+    await s.gw.cycle();
+    expect(s.sessions.validate).not.toHaveBeenCalled();
+  });
   it('keeps the connected users shown as online', async () => {
     const s = setup();
     await s.connect(ALEX);

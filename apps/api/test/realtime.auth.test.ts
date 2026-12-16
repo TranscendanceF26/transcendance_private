@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { authenticateUpgrade, isWsPath, originAllowed } from '../src/social/realtime/realtime.auth';
+import { authenticateUpgrade, devBypassEnabled, isWsPath, originAllowed } from '../src/social/realtime/realtime.auth';
 
 const user = { id: 'u1', displayName: 'Alex', avatarUrl: null, locale: 'en' as const };
 const sessions = (u: typeof user | null = user) => ({ validate: vi.fn(async () => u) });
@@ -65,5 +65,40 @@ describe('authenticateUpgrade', () => {
   });
   it('401 on a malformed cookie, never an error', async () => {
     expect(await authenticateUpgrade(req({ ...good, cookie: 'sz_session=%E0%A4%A' }), sessions(), '')).toMatchObject({ ok: false, status: 401 });
+  });
+});
+
+describe('dev bypass', () => {
+  const good = { origin: 'https://localhost:8443', host: 'localhost:8443' };
+  const devUser = { id: 'dev', displayName: 'Dev', avatarUrl: null, locale: 'en' as const };
+
+  it('is on only with DEV_AUTH=true and a DEV_USER_ID, and never in production', () => {
+    expect(devBypassEnabled({ DEV_AUTH: 'true', DEV_USER_ID: 'x' })).toBe(true);
+    expect(devBypassEnabled({ DEV_AUTH: 'true', DEV_USER_ID: 'x', NODE_ENV: 'development' })).toBe(true);
+    expect(devBypassEnabled({ DEV_AUTH: 'true', DEV_USER_ID: 'x', NODE_ENV: 'production' })).toBe(false);
+    expect(devBypassEnabled({ DEV_AUTH: 'true' })).toBe(false);
+    expect(devBypassEnabled({ DEV_USER_ID: 'x' })).toBe(false);
+    expect(devBypassEnabled({ DEV_AUTH: 'false', DEV_USER_ID: 'x' })).toBe(false);
+    expect(devBypassEnabled({})).toBe(false);
+  });
+  it('lets a request without any session cookie in as the dev user, with an empty token (nothing to re-check)', async () => {
+    expect(await authenticateUpgrade(req(good), sessions(null), '', async () => devUser)).toEqual({ ok: true, user: devUser, token: '' });
+  });
+  it('does nothing when the bypass is off', async () => {
+    expect(await authenticateUpgrade(req(good), sessions(null), '')).toMatchObject({ ok: false, status: 401, reason: 'no session' });
+  });
+  it('still refuses when the dev user is not in the database', async () => {
+    expect(await authenticateUpgrade(req(good), sessions(null), '', async () => null)).toMatchObject({ ok: false, status: 401 });
+  });
+  it('a cookie that is present but invalid is refused, not replaced by the dev user', async () => {
+    const r = await authenticateUpgrade(req({ ...good, cookie: 'sz_session=stale' }), sessions(null), '', async () => devUser);
+    expect(r).toMatchObject({ ok: false, status: 401, reason: 'invalid session' });
+  });
+  it('a real session wins over the bypass', async () => {
+    const r = await authenticateUpgrade(req({ ...good, cookie: 'sz_session=tok' }), sessions(), '', async () => devUser);
+    expect(r).toMatchObject({ ok: true, user, token: 'tok' });
+  });
+  it('the Origin check still applies', async () => {
+    expect(await authenticateUpgrade(req({ origin: 'https://evil.example', host: 'localhost:8443' }), sessions(null), '', async () => devUser)).toMatchObject({ ok: false, status: 403 });
   });
 });

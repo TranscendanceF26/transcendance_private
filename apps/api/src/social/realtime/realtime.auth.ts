@@ -28,14 +28,27 @@ export function originAllowed(origin: string | undefined, headers: Headers, allo
   try { return new URL(origin).host === (first(headers['x-forwarded-host']) ?? first(headers.host)); } catch { return false; }
 }
 
+/** The same switch as the dev guard: DEV_AUTH=true with a DEV_USER_ID, never in production. */
+export function devBypassEnabled(env: Record<string, string | undefined> = process.env): boolean {
+  return env.DEV_AUTH === 'true' && env.NODE_ENV !== 'production' && !!env.DEV_USER_ID;
+}
+
+/**
+ * `devUser`, given only when the dev bypass is on, answers for a request that has NO session cookie at all
+ * (as the dev guard does for HTTP). A cookie that is present but invalid is still refused. The Origin check always applies.
+ */
 export async function authenticateUpgrade(
   req: { headers: Headers },
   sessions: { validate(token: string): Promise<CurrentUser | null> },
   allowedOrigins: string = process.env.WS_ALLOWED_ORIGINS ?? '',
+  devUser?: () => Promise<CurrentUser | null>,
 ): Promise<UpgradeResult> {
   if (!originAllowed(first(req.headers.origin), req.headers, allowedOrigins)) return { ok: false, status: 403, reason: 'origin' };
   const token = readCookie(whole(req.headers.cookie), SESSION_COOKIE);
-  if (!token) return { ok: false, status: 401, reason: 'no session' };
+  if (!token) {
+    const dev = devUser ? await devUser() : null;
+    return dev ? { ok: true, user: dev, token: '' } : { ok: false, status: 401, reason: 'no session' }; // token '' = no session to re-check later
+  }
   const user = await sessions.validate(token);
   return user ? { ok: true, user, token } : { ok: false, status: 401, reason: 'invalid session' };
 }
