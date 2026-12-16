@@ -114,4 +114,19 @@ export interface ReviewCard {
   review: Omit<WeekReview, 'weight'> & { weight: { trendKgPerWeek: number | null; onPace: boolean } };
 }
 
-export type KitCard = QuestsCard | TrainingCard | MealsCard | RecipeCard | CrewCard | GroceriesCard | ProgressCard | ReviewCard;
+export interface PlannedDinner { slot: MealSlot; name: string; subtitle: string; minutes: number; kcal: number | null; proteinG: number | null; eaten: boolean | null }
+export interface WeekPlanCard {
+  card: 'weekplan';
+  today: string; weekStart: string;
+  /** The week that contains today */
+  current: boolean;
+  /** false: no meals planned that week  */
+  planned: boolean;
+  /** false: no calori or protein number (kcal and proteinG are null). */
+  showNumbers: boolean;
+  /** Monday first, one per day: that day's dinner (or its last meal when it has no dinner), null when nothing is planned*/
+  days: { date: string; dinner: PlannedDinner | null }[];
+  basket: { totalEur: number; budgetEur: number; recipes: number; ingredients: number } | null;
+}
+
+export type KitCard = QuestsCard | TrainingCard | MealsCard | RecipeCard | CrewCard | GroceriesCard | ProgressCard | ReviewCard | WeekPlanCard;

@@ -22,6 +22,7 @@ const { registerMealCards } = await import('./meals.js');
 const { questsCard, questsOf, questsText, registerQuests } = await import('./quests.js');
 const { progressCard, progressText } = await import('./progress.js');
 const { addDays, reviewCard, reviewText } = await import('./review.js');
+const { weekPlanCard, weekPlanText } = await import('./weekplan.js');
 const { registerTraining } = await import('./training.js');
 const { currentWorld, phaseStrip } = await import('./worlds.js');
 
@@ -137,6 +138,42 @@ describe('weekly review', () => {
   });
 });
 
+describe('week plan', () => {
+  const lunch = { slot: 'lunch' as const, recipeId: 'l', name: 'Lentil bowl', subtitle: 'with feta', minutes: 15, kcal: 700, proteinG: 40, eaten: true };
+  const dinner = { slot: 'dinner' as const, recipeId: 'd', name: 'Chicken curry', subtitle: 'with rice', minutes: 25, kcal: 900, proteinG: 55, eaten: null };
+  const w = (o: Partial<MealsWeek> = {}): MealsWeek => ({
+    weekStart: '2026-12-14', planned: true, by: 'claude', showNumbers: true, batchCook: false, daily: { kcal: 2000, proteinG: 122 },
+    days: [{ date: '2026-12-14', meals: [lunch, dinner] }, { date: TODAY, meals: [lunch] }],
+    basket: { totalEur: 54.2, budgetEur: 60, people: 1, meals: 14, recipes: 5, ingredients: 23 }, ...o,
+  });
+  it('shows one dinner a day, Monday first, the last meal on a day without dinner, and the basket', () => {
+    const c = weekPlanCard(TODAY, w());
+    expect(c.days.map((d) => d.date)).toEqual(['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20']);
+    expect(c.days.map((d) => d.dinner?.name ?? null)).toEqual(['Chicken curry', 'Lentil bowl', null, null, null, null, null]);
+    expect([c.current, c.planned]).toEqual([true, true]);
+    expect(c.basket).toEqual({ totalEur: 54.2, budgetEur: 60, recipes: 5, ingredients: 23 });
+  });
+  it('tells Claude every meal of the week, not only the dinners', () => {
+    const text = weekPlanText(weekPlanCard(TODAY, w()), w());
+    expect(text).toMatch(/2026-12-14: lunch: Lentil bowl \(with feta\), 15 min, 700 kcal, 40 g protein, cooked; dinner: Chicken curry/);
+    expect(text).toMatch(/2026-12-16: nothing planned/);
+    expect(text).toMatch(/Basket: 54.20 EUR of a 60.00 EUR budget/);
+  });
+  it('sends no calorie or protein number to the card or to Claude when the numbers are hidden', () => {
+    const hidden = w({ showNumbers: false });
+    const c = weekPlanCard(TODAY, hidden);
+    expect(c.days[0]!.dinner).toMatchObject({ kcal: null, proteinG: null });
+    const text = weekPlanText(c, hidden);
+    expect(text).not.toMatch(/kcal|protein,/);
+    expect(text).toMatch(/Never tell this user a calorie/);
+  });
+  it('says the week is not planned yet, and how to plan it', () => {
+    const c = weekPlanCard(TODAY, w({ planned: false, days: [], basket: null }));
+    expect(c.planned).toBe(false);
+    expect(weekPlanText(c, w({ planned: false, days: [], basket: null }))).toMatch(/no meals are planned yet. To plan it, use get_meal_brief/);
+  });
+});
+
 describe('the whole server', () => {
   it('registers every tool once: no name is declared by two files', async () => {
     const { McpServer } = await import('@modelcontextprotocol/sdk/server/mcp.js');
@@ -185,7 +222,7 @@ describe('supply run', () => {
     expect(r.buy.map((l) => l.name)).toEqual(['Eggs']);
     expect(r.skipped.map((l) => l.name)).toEqual(['Basmati rice', 'Extra virgin olive oil']);
     expect(r.unknown).toEqual(['saffron']);
-    expect(listText(r.buy)).toBe('- Eggs: need 100 g → 2 × le paquet (500 g each) [EAN 333]');
+    expect(listText(r.buy)).toBe('- Eggs: need 100 g → 2 × le paquet (500 g each) [EAN 333], about 1.50 EUR');
   });
   it('counts packs from the grams the recipes need, at any pack size', () => {
     expect(packsFor(545, 250)).toBe(3);
@@ -201,7 +238,9 @@ describe('supply run', () => {
   });
   it('tells Claude to fill the cart in one add_to_cart with quantities, after a yes, never with the multi-product list', () => {
     expect(CARREFOUR_STEPS).toMatch(/Do NOT use search_multiple_products/);
-    expect(CARREFOUR_STEPS).toMatch(/add_to_cart call with every line as \{gtin, quantity\}/);
+    expect(CARREFOUR_STEPS).toMatch(/add_to_cart call with every line that has an EAN, as \{gtin, quantity\}/);
+    expect(CARREFOUR_STEPS).toMatch(/you never see an EAN, a price or a pack size/);
+    expect(CARREFOUR_STEPS).toMatch(/the user picks a replacement in the widget/);
     expect(CARREFOUR_STEPS).toMatch(/Ask for their yes/);
   });
 });
@@ -248,6 +287,12 @@ describe('opening a card', () => {
     expect(calls.filter((c) => c.method !== 'GET')).toEqual([]);
     expect(calls.map((c) => c.path)).toContain('/plan/week-review?week=2026-12-08');
   });
+  it('opens the Week plan with reads only', async () => {
+    const r = await tools.get_week_meal_plan!.handler({ weekStart: '2026-12-21' });
+    expect(r.structuredContent?.card).toBe('weekplan');
+    expect(calls.filter((c) => c.method !== 'GET')).toEqual([]);
+    expect(calls.map((c) => c.path)).toContain('/plan/meals?week=2026-12-21');
+  });
   it('shows the onboarding message on Progress before there is a plan', async () => {
     answers['/plan/status'] = { onboarded: false, showNumbers: true };
     const r = await tools.show_progress!.handler({});
@@ -274,7 +319,7 @@ describe('opening a card', () => {
   });
   it('the handoff gives the grams needed, the diet, and the steps that keep the quantities right', async () => {
     const t = (await tools.prepare_grocery_handoff!.handler({ exclude: [] })).content[0]!.text;
-    expect(t).toMatch(/Eggs: need 100 g → 1 × 600 g \(600 g each\) \[EAN 333\]/);
+    expect(t).toMatch(/Eggs: need 100 g → 1 × 600 g \(600 g each\) \[EAN 333\], about 3.00 EUR/);
     expect(t).toMatch(/Halal: meat and poultry must be labelled halal.*nothing containing Milk/);
     expect(t).toMatch(/Do NOT use search_multiple_products/);
   });
