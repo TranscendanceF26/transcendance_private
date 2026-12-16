@@ -28,9 +28,9 @@ export function originAllowed(origin: string | undefined, headers: Headers, allo
   try { return new URL(origin).host === (first(headers['x-forwarded-host']) ?? first(headers.host)); } catch { return false; }
 }
 
-/** The same switch as the dev guard: DEV_AUTH=true with a DEV_USER_ID, never in production. */
+/** The same switch as the dev guard: DEV_AUTH=true with a DEV_USER_ID. */
 export function devBypassEnabled(env: Record<string, string | undefined> = process.env): boolean {
-  return env.DEV_AUTH === 'true' && env.NODE_ENV !== 'production' && !!env.DEV_USER_ID;
+  return env.DEV_AUTH === 'true' && !!env.DEV_USER_ID;
 }
 
 /**

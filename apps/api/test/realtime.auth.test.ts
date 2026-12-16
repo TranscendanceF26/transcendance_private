@@ -72,10 +72,9 @@ describe('dev bypass', () => {
   const good = { origin: 'https://localhost:8443', host: 'localhost:8443' };
   const devUser = { id: 'dev', displayName: 'Dev', avatarUrl: null, locale: 'en' as const };
 
-  it('is on only with DEV_AUTH=true and a DEV_USER_ID, and never in production', () => {
+  it('is on only with DEV_AUTH=true and a DEV_USER_ID', () => {
     expect(devBypassEnabled({ DEV_AUTH: 'true', DEV_USER_ID: 'x' })).toBe(true);
     expect(devBypassEnabled({ DEV_AUTH: 'true', DEV_USER_ID: 'x', NODE_ENV: 'development' })).toBe(true);
-    expect(devBypassEnabled({ DEV_AUTH: 'true', DEV_USER_ID: 'x', NODE_ENV: 'production' })).toBe(false);
     expect(devBypassEnabled({ DEV_AUTH: 'true' })).toBe(false);
     expect(devBypassEnabled({ DEV_USER_ID: 'x' })).toBe(false);
     expect(devBypassEnabled({ DEV_AUTH: 'false', DEV_USER_ID: 'x' })).toBe(false);

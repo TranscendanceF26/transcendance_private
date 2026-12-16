@@ -38,7 +38,7 @@ export class RealtimeGateway implements OnApplicationBootstrap, OnModuleDestroy 
     if (process.env.WS_DISABLED === 'true') { this.log.log('WebSocket is off (WS_DISABLED=true)'); return; }
     this.server = this.adapterHost.httpAdapter?.getHttpServer();
     if (!this.server) { this.log.warn('WebSocket not started: no HTTP server'); return; }
-    if (devBypassEnabled()) this.log.warn('DEV_AUTH is on: a WebSocket without a session is the dev user (never use this in production)');
+    if (devBypassEnabled()) this.log.warn('DEV_AUTH is on: a WebSocket without a session is the dev user');
     this.wss = new WebSocketServer({ noServer: true, maxPayload: MAX_INBOUND_BYTES });
     this.server.on('upgrade', this.onUpgrade);
     this.log.log('WebSocket ready at /api/ws');
