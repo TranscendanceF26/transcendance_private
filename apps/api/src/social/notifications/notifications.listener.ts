@@ -3,7 +3,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { PrismaService } from '../../platform/prisma.service';
-import { CREW_EVENTS, DONE_ACTIVITY_KINDS, type ActivityStored, type CheerCreated, type CommentCreated, type LikeCreated, type PostCreated } from './notification.events';
+import {
+  CREW_EVENTS, DONE_ACTIVITY_KINDS, type ActivityStored, type CheerCreated,
+  type CommentCreated, type LikeCreated, type PostCreated
+} from './notification.events';
 import { NotificationsService } from './notifications.service';
 
 @Injectable()

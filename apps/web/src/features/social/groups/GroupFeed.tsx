@@ -1,7 +1,7 @@
 // Owned by crew. The group feed: All / Posts / Activity, optionally one person, "Load more".
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Button } from '../../../ui/Button';
-import { ActivityCard } from '../activities/ActivityCard';
+import { ActivityCard } from './activities/ActivityCard';
 import { getFeed } from './groups-api';
 import type { FeedFilter } from './groups-logic';
 import { PostCard } from './PostCard';

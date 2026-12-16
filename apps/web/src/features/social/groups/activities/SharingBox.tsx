@@ -1,6 +1,6 @@
 // Owned by crew. "Share my missed targets with my groups": off = friends only see what you did.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { getSharing, setSharing } from '../groups/groups-api';
+import { getSharing, setSharing } from '../groups-api';
 
 export function SharingBox() {
   const qc = useQueryClient();

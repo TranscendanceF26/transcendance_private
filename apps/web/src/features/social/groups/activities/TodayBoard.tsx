@@ -1,9 +1,9 @@
 // Owned by crew. "Today": who in the group did what today. Tap a person to see only their posts.
 import { useState } from 'react';
-import { Button } from '../../../ui/Button';
-import { Avatar } from '../Avatar';
+import { Button } from '../../../../ui/Button';
+import { Avatar } from '../../Avatar';
 import { useBoard } from './board-hooks';
-import { dayLine, formatSteps, mealsText, stepsPercent } from '../groups/groups-logic';
+import { dayLine, formatSteps, mealsText, stepsPercent } from '../groups-logic';
 
 const SHOWN = 6;
 

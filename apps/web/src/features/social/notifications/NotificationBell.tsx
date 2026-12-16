@@ -1,5 +1,4 @@
 // Owned by crew. The bell with the unread count and its panel (the prototype's #bell and #npanel).
-// Platform renders <NotificationBell /> once in the signed-in header.
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
