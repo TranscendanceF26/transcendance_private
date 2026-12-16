@@ -1,6 +1,6 @@
 // Owned by claude (Goal 4). What each Quest Kit card receives as structuredContent. Shared by the server (src/apps) and
 // the view (views/): every number in here comes from the Stepzero API, never from the card.
-import type { MealDetail, MealSlot, ShoppingList, WorkoutDetail, WorkoutResult } from '@stepzero/contracts';
+import type { MealDetail, MealSlot, ShoppingList, WeekReview, WorkoutDetail, WorkoutResult } from '@stepzero/contracts';
 
 export type WorldId = 'preprep' | 'grind' | 'reverse' | 'stepzero' | 'leanbulk' | 'reset' | 'disney';
 export interface PhaseMark { world: WorldId; name: string; state: 'past' | 'current' | 'upcoming' }
@@ -104,4 +104,14 @@ export interface ProgressCard {
   decision: { at: string; applied: boolean; reason: string | null } | null;
 }
 
-export type KitCard = QuestsCard | TrainingCard | MealsCard | RecipeCard | CrewCard | GroceriesCard | ProgressCard;
+export interface ReviewCard {
+  card: 'review';
+  today: string; weekStart: string;
+  /** The week that contains today: there is no next week to open. */
+  current: boolean;
+  showNumbers: boolean;
+  /** The API's review. weight.trendKgPerWeek is null when showNumbers is false. */
+  review: Omit<WeekReview, 'weight'> & { weight: { trendKgPerWeek: number | null; onPace: boolean } };
+}
+
+export type KitCard = QuestsCard | TrainingCard | MealsCard | RecipeCard | CrewCard | GroceriesCard | ProgressCard | ReviewCard;

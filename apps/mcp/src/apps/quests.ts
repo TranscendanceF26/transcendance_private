@@ -6,6 +6,7 @@ import { logStepsInput, type MealsWeek, type PlanStatus, type Progress, type Tra
 import { api } from '../api.js';
 import { fmt, opens, safe, show, site } from './kit.js';
 import { registerProgress } from './progress.js';
+import { registerReview } from './review.js';
 import type { Quest, QuestsCard } from './types.js';
 import { WORLD_NAME, currentWorld, phaseStrip } from './worlds.js';
 
@@ -105,4 +106,5 @@ export function registerQuests(server: McpServer) {
   );
 
   registerProgress(server);
+  registerReview(server);
 }

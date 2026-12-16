@@ -1,5 +1,5 @@
 // Owned by plan (tools) inside platform's MCP server. The reading tools of docs/product.md §7 (the
-// week, the review, the recipes) and the two that act: a note for the plan, and changes the engine checks.
+// week, the recipes; the review is claude's card) and the two that act: a note for the plan, and changes the engine checks.
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { addNoteInput, isoDate, proposeChangesInput, type ChangeResult } from '@stepzero/contracts';
 import { z } from 'zod';
@@ -18,16 +18,6 @@ export function registerPlan(server: McpServer) {
       inputSchema: weekStart,
     },
     async ({ weekStart: w }) => json(await api(`/plan/meals${q(w)}`)),
-  );
-
-  server.registerTool(
-    'get_week_review',
-    {
-      title: 'Week review',
-      description: 'What happened in a week, to review it with the user: workouts done and missed, pain and notes, meals skipped and why, hunger notes, weight trend, steps, money spent.',
-      inputSchema: weekStart,
-    },
-    async ({ weekStart: w }) => json(await api(`/plan/week-review${q(w)}`)),
   );
 
   server.registerTool(
