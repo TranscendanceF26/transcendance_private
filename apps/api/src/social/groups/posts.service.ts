@@ -95,6 +95,7 @@ export class PostsService {
     if (post.authorId !== me && role !== 'OWNER') throw new NotFoundException('Post not found.');
     await this.prisma.post.delete({ where: { id: postId } });
     if (post.hasPhoto) await this.photos.remove([postId]);
+    this.events?.emit(CREW_EVENTS.FEED_CHANGED, { groupId: post.groupId, postId });
   }
 
   async photo(me: string, postId: string): Promise<Buffer> {
@@ -111,8 +112,9 @@ export class PostsService {
     if (r.count === 1) this.events?.emit(CREW_EVENTS.LIKE_CREATED, { postId, userId: me }); // only the first like notifies
   }
   async unlike(me: string, postId: string): Promise<void> {
-    await this.access(me, postId);
-    await this.prisma.postLike.deleteMany({ where: { postId, userId: me } });
+    const { post } = await this.access(me, postId);
+    const r = await this.prisma.postLike.deleteMany({ where: { postId, userId: me } });
+    if (r.count > 0) this.events?.emit(CREW_EVENTS.FEED_CHANGED, { groupId: post.groupId });
   }
 
   async comments(me: string, postId: string): Promise<CommentView[]> {
@@ -133,8 +135,9 @@ export class PostsService {
   async deleteComment(me: string, commentId: string): Promise<void> {
     const c = await this.prisma.postComment.findUnique({ where: { id: commentId } });
     if (!c) throw new NotFoundException('Comment not found.');
-    const { role } = await this.access(me, c.postId);
+    const { post, role } = await this.access(me, c.postId);
     if (c.authorId !== me && role !== 'OWNER') throw new NotFoundException('Comment not found.');
     await this.prisma.postComment.delete({ where: { id: commentId } });
+    this.events?.emit(CREW_EVENTS.FEED_CHANGED, { groupId: post.groupId, postId: c.postId });
   }
 }

@@ -21,6 +21,9 @@ import { NotificationsListener } from './notifications/notifications.listener';
 import { RankingNotifier } from './notifications/ranking.notifier';
 import { PushSender } from './notifications/push.sender';
 import { NotificationsController } from './notifications/notifications.controller';
+import { RealtimeHub } from './realtime/realtime.hub';
+import { RealtimeGateway } from './realtime/realtime.gateway';
+import { RealtimeListener } from './realtime/realtime.listener';
 
 @Module({
     imports: [PlanModule],
@@ -31,5 +34,6 @@ import { NotificationsController } from './notifications/notifications.controlle
     AvatarService, FriendsService, PresenceService, GroupsService, PostsService, PostPhotoStore,
     FeedService, ActivityService, ActivityListener, BoardService,
     NotificationsService, NotificationsListener, RankingNotifier, PushSender,
+    RealtimeHub, RealtimeGateway, RealtimeListener,
   ] })
 export class SocialModule {}
