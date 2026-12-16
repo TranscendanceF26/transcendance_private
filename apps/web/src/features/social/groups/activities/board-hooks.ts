@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { getBoard } from '../groups/groups-api';
+import { getBoard } from '../groups-api';
 
 /** The Today board and the week ranking share one request per group. */
 export const useBoard = (groupId: string | undefined) =>

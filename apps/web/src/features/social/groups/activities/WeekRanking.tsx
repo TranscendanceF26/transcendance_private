@@ -1,5 +1,5 @@
 // Owned by crew. "Week ranking": workouts done, step target reached and meals followed this week, as a percentage.
-import { Avatar } from '../Avatar';
+import { Avatar } from '../../Avatar';
 import { useBoard } from './board-hooks';
 
 export function WeekRanking({ groupId }: { groupId: string }) {

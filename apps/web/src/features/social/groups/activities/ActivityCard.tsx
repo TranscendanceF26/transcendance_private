@@ -1,9 +1,9 @@
 // Owned by crew. One automatic activity of a member ("finished Upper 2", "followed 0 of 3 meals"), with a cheer or a nudge.
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Button } from '../../../ui/Button';
-import { Avatar } from '../Avatar';
-import { cheerActivity, uncheerActivity, type FeedEvent } from '../groups/groups-api';
-import { reactionCount, timeAgo } from '../groups/groups-logic';
+import { Button } from '../../../../ui/Button';
+import { Avatar } from '../../Avatar';
+import { cheerActivity, uncheerActivity, type FeedEvent } from '../groups-api';
+import { reactionCount, timeAgo } from '../groups-logic';
 
 export function ActivityCard({ item, meId }: { item: FeedEvent; meId: string }) {
   const qc = useQueryClient();

@@ -6,26 +6,22 @@ import { Button } from '../../../ui/Button';
 import { Avatar } from '../Avatar';
 import { searchUsers, sendRequest, type Relation } from './friends-api';
 import { parseFriendQuery, requestMessage } from './friends-validation';
+import { Modal } from '../groups/Modal';
 
 const field = 'w-full border border-line bg-ground px-3 py-3 text-ink placeholder:text-ink/40 focus:border-ink focus:outline-none';
 
 const ACTION: Record<Relation, string> = { none: 'Add', friend: 'Friends', request_sent: 'Request sent', request_received: 'Accept' };
 
 export function AddFriendDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
+  return <Modal open={open} onClose={onClose} title="Add a friend"><Body/></Modal>
+}
+
+export function Body() {
   const qc = useQueryClient();
   const [text, setText] = useState('');
   const [term, setTerm] = useState(''); // debounced
   const [touched, setTouched] = useState(false);
   const [msg, setMsg] = useState<{ ok?: string; error?: string }>({});
-
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (open && !d.open) d.showModal();
-    if (!open && d.open) d.close();
-    if (!open) { setText(''); setTerm(''); setTouched(false); setMsg({}); }
-  }, [open]);
 
   useEffect(() => { const t = setTimeout(() => setTerm(text), 300); return () => clearTimeout(t); }, [text]);
 
@@ -34,7 +30,7 @@ export function AddFriendDialog({ open, onClose }: { open: boolean; onClose: () 
   const results = useQuery({
     queryKey: ['friend-search', searchTerm.kind === 'name' ? searchTerm.value : ''],
     queryFn: () => searchUsers((searchTerm as { value: string }).value),
-    enabled: open && searchTerm.kind === 'name',
+    enabled: searchTerm.kind === 'name',
   });
 
   const refresh = () => { void qc.invalidateQueries({ queryKey: ['friends'] }); void qc.invalidateQueries({ queryKey: ['friend-search'] }); };
@@ -48,12 +44,7 @@ export function AddFriendDialog({ open, onClose }: { open: boolean; onClose: () 
   const busy = send.isPending;
 
   return (
-    <dialog ref={ref} onClose={onClose} aria-labelledby="af-title" className="m-auto w-[min(92vw,28rem)] border border-line bg-surface p-5 text-ink backdrop:bg-black/60">
-      <div className="flex items-center justify-between">
-        <h2 id="af-title" className="display text-xl">Add a friend</h2>
-        <Button onClick={onClose}>Close</Button>
-      </div>
-
+    <div>
       <form onSubmit={(e) => { e.preventDefault(); }} noValidate className="mt-4">
         <label htmlFor="af-q" className="mb-1 block text-xs uppercase tracking-wider text-ink/60">Name</label>
         <input id="af-q" autoComplete="off" value={text} onChange={(e) => { setText(e.target.value); setMsg({}); }} onBlur={() => setTouched(true)} aria-invalid={!!inputError} className={field} />
@@ -79,6 +70,6 @@ export function AddFriendDialog({ open, onClose }: { open: boolean; onClose: () 
           ))}
         </ul>
       )}
-    </dialog>
+    </div>
   );
 }

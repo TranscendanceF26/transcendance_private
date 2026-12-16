@@ -46,7 +46,7 @@ Stepzero is something you do with friends. The crew pillar is **who you are and 
 - [x] **Friends**: search by name, requests (send, accept, decline, cancel), list, remove, online status (heartbeat or WebSocket presence).
 - [x] **Groups and feed** (prototype: My friends): create a group, invite friends, a feed per group mixing posts (text, photo, "What I cooked", "My workout") and automatic activity; cheers, comments, nudges; filter All / Posts / Activity or one person; Today board and week ranking by adherence (never weight or calories).
 - [x] **Activity → feed**: subscribe to `activity.created`; misses are posted only if the user turned on "Share my missed targets".
-- [ ] **Notifications**: table, bell with unread count, panel, preferences (done, miss, social, ranking), web push with VAPID keys from `.env`.
+- [x] **Notifications**: table, bell with unread count, panel, preferences (done, miss, social, ranking), web push with VAPID keys from `.env`.
 - [ ] Stretch: WebSockets gateway (live feed, likes, comments, notifications, presence).
 - [ ] Stretch: OAuth 2.0 with 42.
 

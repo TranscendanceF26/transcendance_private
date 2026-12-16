@@ -4,7 +4,7 @@ import { Link, Navigate, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCurrentUser } from '../../app/session';
 import { Button } from '../../ui/Button';
-import logoUrl from './assets/stepzero-zero.svg'; // copy of the file in docs/brand/ (see the PR notes)
+import logoUrl from './assets/stepzero-zero.svg'; // TODO: copy of the file in docs/brand/ in white
 import { submitAuth } from './welcome/auth-client';
 import { validateAuth, type AuthMode } from './welcome/auth-validation';
 
@@ -52,7 +52,7 @@ export default function WelcomePage() {
     <div>
       <main className="mx-auto grid min-h-screen max-w-6xl content-center gap-20 px-5 py-10 md:grid-cols-2 md:items-center">
         <div>
-          <img src={logoUrl} alt="Stepzero" className="h-48 w-auto" /> {/*TODO: put the logo in white*/}
+          <img src={logoUrl} alt="Stepzero" className="h-48 w-auto" />
           <h1 className="display mt-8 text-4xl leading-tight md:text-5xl">Eat right. Train right. Stop thinking about it.</h1>
           <p className="mt-5 max-w-[34em] text-lg text-ink/60">
             Every day: your workout, your meals weighed to the gram, your step target. Tell the coach what went wrong and tomorrow adapts. Order the week&apos;s groceries from Claude.
