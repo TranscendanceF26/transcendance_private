@@ -21,6 +21,7 @@ const { reason } = await import('./kit.js');
 const { registerMealCards } = await import('./meals.js');
 const { questsCard, questsOf, questsText, registerQuests } = await import('./quests.js');
 const { progressCard, progressText } = await import('./progress.js');
+const { addDays, reviewCard, reviewText } = await import('./review.js');
 const { registerTraining } = await import('./training.js');
 const { currentWorld, phaseStrip } = await import('./worlds.js');
 
@@ -107,6 +108,44 @@ describe('progress', () => {
     const c = progressCard(TODAY, { ...p, days: p.days.map((d) => ({ ...d, weightKg: null })) });
     expect(c.loggedToday).toBe(false);
     expect(progressText(c)).toMatch(/Not logged this morning/);
+  });
+});
+
+describe('weekly review', () => {
+  const r = {
+    weekStart: '2026-12-08', workouts: { planned: 3, done: 2, missed: [{ date: '2026-12-10', name: 'Lower 1', reason: 'sick' }] },
+    meals: { skipped: [{ date: '2026-12-09', slot: 'dinner', reason: 'ate out' }], notes: ['hungry at night'] }, pain: [{ date: '2026-12-11', area: 'knee', exercise: 'Squat' }],
+    weight: { trendKgPerWeek: -0.5, onPace: true }, steps: { weeklyTarget: 63000, done: 58000 }, groceries: { spentEur: 54.2, budgetEur: 60 },
+  };
+  it('knows a finished week from the current one', () => {
+    expect(addDays('2026-12-08', 6)).toBe('2026-12-14');
+    expect(addDays('2026-12-29', 7)).toBe('2027-01-05');
+    expect(reviewCard(TODAY, r, true).current).toBe(false);
+    expect(reviewCard(TODAY, { ...r, weekStart: '2026-12-14' }, true).current).toBe(true);
+  });
+  it('tells Claude what happened, with the reasons', () => {
+    const text = reviewText(reviewCard(TODAY, r, true));
+    expect(text).toMatch(/2 of 3 sessions done. Missed: 2026-12-10 Lower 1 \(sick\)/);
+    expect(text).toMatch(/2026-12-09 dinner \(ate out\)/);
+    expect(text).toMatch(/trend -0.5 kg a week, on pace/);
+    expect(text).toMatch(/54.20 EUR spent of a 60.00 EUR budget/);
+  });
+  it('hides the weight trend when the numbers are hidden, and keeps on pace', () => {
+    const c = reviewCard(TODAY, r, false);
+    expect(c.review.weight).toEqual({ trendKgPerWeek: null, onPace: true });
+    expect(reviewText(c)).not.toMatch(/kg/);
+  });
+});
+
+describe('the whole server', () => {
+  it('registers every tool once: no name is declared by two files', async () => {
+    const { McpServer } = await import('@modelcontextprotocol/sdk/server/mcp.js');
+    const { registerPlan } = await import('../tools/plan.js');
+    const { registerTracking } = await import('../tools/tracking.js');
+    const { registerMeals } = await import('../tools/meals.js');
+    const server = new McpServer({ name: 'test', version: '0' });
+    // the same calls as server.ts: a name declared twice throws here
+    expect(() => { for (const r of [registerQuests, registerTraining, registerMealCards, registerCrew, registerGroceries, registerMeals, registerPlan, registerTracking]) r(server); }).not.toThrow();
   });
 });
 
@@ -202,10 +241,12 @@ describe('opening a card', () => {
     expect(opened.slice(0, 7).map((r) => r.structuredContent?.card)).toEqual(['quests', 'training', 'meals', 'recipe', 'crew', 'groceries', 'crew']);
     expect(calls.filter((c) => c.method !== 'GET')).toEqual([]);
   });
-  it('opens Progress with reads only', async () => {
-    const r = await tools.show_progress!.handler({});
-    expect(r.structuredContent?.card).toBe('progress');
+  it('opens Progress and the Weekly review with reads only', async () => {
+    answers['/plan/week-review'] = { weekStart: '2026-12-14', workouts: { planned: 0, done: 0, missed: [] }, meals: { skipped: [], notes: [] }, pain: [], weight: { trendKgPerWeek: 0, onPace: false }, steps: { weeklyTarget: 63000, done: 0 }, groceries: { spentEur: 0, budgetEur: 60 } };
+    const opened = [await tools.show_progress!.handler({}), await tools.get_week_review!.handler({}), await tools.get_week_review!.handler({ weekStart: '2026-12-08' })];
+    expect(opened.map((r) => r.structuredContent?.card)).toEqual(['progress', 'review', 'review']);
     expect(calls.filter((c) => c.method !== 'GET')).toEqual([]);
+    expect(calls.map((c) => c.path)).toContain('/plan/week-review?week=2026-12-08');
   });
   it('shows the onboarding message on Progress before there is a plan', async () => {
     answers['/plan/status'] = { onboarded: false, showNumbers: true };
