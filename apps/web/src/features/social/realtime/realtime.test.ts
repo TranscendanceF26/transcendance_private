@@ -79,4 +79,19 @@ describe('acquireRealtime', () => {
     await vi.advanceTimersByTimeAsync(1_200); // first retry: 1 s ± 20 %
     expect(sockets()).toHaveLength(2);
   });
+
+  it('does not reconnect when the server evicts the socket for too many connections (4429), until the tab comes back', async () => {
+    const { acquireRealtime } = await load();
+    acquireRealtime(() => {});
+    acceptAll();
+    sockets()[0]!.closedByServer(4429);
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(sockets()).toHaveLength(1); // no eviction loop between tabs: this one keeps polling
+
+    visibility.state = 'hidden';
+    visibility.listener?.();
+    visibility.state = 'visible';
+    visibility.listener?.();
+    expect(sockets()).toHaveLength(2);
+  });
 });

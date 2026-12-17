@@ -44,8 +44,12 @@ export function backoffDelay(attempt: number, rand: () => number = Math.random):
 export const MAX_FAILURES = 6;
 export const shouldRetry = (failuresInARow: number) => failuresInARow < MAX_FAILURES;
 
-/** 4401 = signed out: trying again would be pointless. */
-export const shouldReconnect = (closeCode: number) => closeCode !== 4401;
+/**
+ * 4401 = signed out: trying again would be pointless. 4429 = the server evicted this socket because the user has too many
+ * open: reconnecting would evict another tab, which would reconnect in turn, in a loop. That tab keeps polling and
+ * reconnects when the user comes back to it.
+ */
+export const shouldReconnect = (closeCode: number) => closeCode !== 4401 && closeCode !== 4429;
 
 export function socketUrl(loc: { protocol: string; host: string }): string {
   return `${loc.protocol === 'https:' ? 'wss' : 'ws'}://${loc.host}/api/ws`;

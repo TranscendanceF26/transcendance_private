@@ -50,9 +50,10 @@ describe('backoffDelay', () => {
 });
 
 describe('shouldReconnect and socketUrl', () => {
-  it('does not reconnect after being signed out, but does after anything else', () => {
+  it('does not reconnect after being signed out or evicted for too many connections, but does after anything else', () => {
     expect(shouldReconnect(4401)).toBe(false);
-    for (const code of [1000, 1001, 1006, 4429]) expect(shouldReconnect(code)).toBe(true);
+    expect(shouldReconnect(4429)).toBe(false);
+    for (const code of [1000, 1001, 1006, 1011]) expect(shouldReconnect(code)).toBe(true);
   });
   it('uses wss on https and ws on http, same host, the /api/ws path', () => {
     expect(socketUrl({ protocol: 'https:', host: 'localhost:8443' })).toBe('wss://localhost:8443/api/ws');
