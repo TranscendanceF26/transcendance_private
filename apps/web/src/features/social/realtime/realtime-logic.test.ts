@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_FAILURES, backoffDelay, parseMessage, queryKeysFor, shouldReconnect, shouldRetry, socketUrl } from './realtime-logic';
+import { MAX_FAILURES, backoffDelay, parseMessage, queryKeysFor, serverMessageSchema, shouldReconnect, shouldRetry, socketUrl } from './realtime-logic';
 
 describe('parseMessage', () => {
   it('understands the four server hints', () => {
@@ -18,6 +18,12 @@ describe('parseMessage', () => {
   });
   it('never accepts a "resync" from the network (that one is ours)', () => {
     expect(parseMessage('{"t":"resync"}')).toBeNull();
+  });
+  it('checks with the zod schema of what the server sends: ids of 1 to 64 letters, digits or dashes', () => {
+    expect(serverMessageSchema.safeParse({ t: 'feed', g: 'a'.repeat(64) }).success).toBe(true);
+    expect(serverMessageSchema.safeParse({ t: 'feed', g: 'a'.repeat(65) }).success).toBe(false);
+    expect(serverMessageSchema.safeParse({ t: 'comments', g: 'g1', p: 'p_1' }).success).toBe(false);
+    expect(serverMessageSchema.safeParse({ t: 'resync' }).success).toBe(false);
   });
 });
 

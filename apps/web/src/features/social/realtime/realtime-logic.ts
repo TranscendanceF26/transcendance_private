@@ -1,26 +1,32 @@
 // Pure rules of the live connection: what a message means, when to reconnect. No browser APIs here.
+import { z } from 'zod';
+
+const id = z.string().regex(/^[0-9a-zA-Z-]{1,64}$/);
+
+/**
+ * Everything the server sends (the same list as LiveMessage in apps/api/src/social/realtime/realtime.hub.ts): ids only.
+ * Unknown fields are dropped. It stays on the crew side: packages/contracts needs every owner's review.
+ */
+export const serverMessageSchema = z.discriminatedUnion('t', [
+  z.object({ t: z.literal('feed'), g: id }),
+  z.object({ t: z.literal('comments'), g: id, p: id }),
+  z.object({ t: z.literal('notifications') }),
+  z.object({ t: z.literal('friends') }),
+]);
+
 export type LiveMessage =
-  | { t: 'feed'; g: string }
-  | { t: 'comments'; g: string; p: string }
-  | { t: 'notifications' }
-  | { t: 'friends' }
+  | z.infer<typeof serverMessageSchema>
   | { t: 'resync' }; // not from the server: "we were away, check everything"
 
-const ID = /^[0-9a-zA-Z-]{1,64}$/;
+const MAX_MESSAGE_LENGTH = 512;
 
 /** The server only sends small JSON hints. Anything else is ignored. */
 export function parseMessage(raw: unknown): LiveMessage | null {
-  if (typeof raw !== 'string' || raw.length > 512) return null;
-  let m: any;
-  try { m = JSON.parse(raw); } catch { return null; }
-  if (!m || typeof m !== 'object') return null;
-  switch (m.t) {
-    case 'feed': return typeof m.g === 'string' && ID.test(m.g) ? { t: 'feed', g: m.g } : null;
-    case 'comments': return typeof m.g === 'string' && ID.test(m.g) && typeof m.p === 'string' && ID.test(m.p) ? { t: 'comments', g: m.g, p: m.p } : null;
-    case 'notifications': return { t: 'notifications' };
-    case 'friends': return { t: 'friends' };
-    default: return null;
-  }
+  if (typeof raw !== 'string' || raw.length > MAX_MESSAGE_LENGTH) return null;
+  let json: unknown;
+  try { json = JSON.parse(raw); } catch { return null; }
+  const m = serverMessageSchema.safeParse(json);
+  return m.success ? m.data : null;
 }
 
 /** Which cached queries to refetch for a message (TanStack Query keys, prefix match). */
