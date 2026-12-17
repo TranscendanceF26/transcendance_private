@@ -40,6 +40,23 @@ describe('RealtimeListener', () => {
     expect(calls(s.hub)).toHaveLength(2);
     expect(JSON.stringify(calls(s.hub))).not.toContain(OUT);
   });
+  it('a miss of someone who does not share misses: only they are told, in each of their groups (nobody else can see it)', async () => {
+    await s.listener.onActivity({ itemId: 'e2', userId: NORA, kind: 'workout_missed', label: 'missed Upper 2', isMiss: true });
+    expect(calls(s.hub)).toEqual(expect.arrayContaining([
+      [[NORA], { t: 'feed', g: s.crewId }],
+      [[NORA], { t: 'feed', g: s.gymId }],
+    ]));
+    expect(calls(s.hub)).toHaveLength(2);
+  });
+  it('a miss of someone who shares misses: every member of their groups, like anything they did', async () => {
+    s.db.tables.user.find((u: { id: string }) => u.id === NORA).shareMisses = true;
+    await s.listener.onActivity({ itemId: 'e2', userId: NORA, kind: 'workout_missed', label: 'missed Upper 2', isMiss: true });
+    expect(calls(s.hub)).toEqual(expect.arrayContaining([
+      [[ALEX, NORA, SAM].sort(), { t: 'feed', g: s.crewId }],
+      [[MIA, NORA].sort(), { t: 'feed', g: s.gymId }],
+    ]));
+    expect(calls(s.hub)).toHaveLength(2);
+  });
   it('a cheer: the groups of the person who received it', async () => {
     await s.listener.onCheer({ itemId: 'e1', userId: ALEX, ownerId: MIA, isMiss: false });
     expect(calls(s.hub)).toEqual([[[MIA, NORA].sort(), { t: 'feed', g: s.gymId }]]);

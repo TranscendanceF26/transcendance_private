@@ -17,10 +17,13 @@ export class RealtimeListener {
   private async members(groupId: string): Promise<string[]> {
     return (await this.prisma.groupMember.findMany({ where: { groupId }, select: { userId: true } })).map((m) => m.userId);
   }
-  /** "The feed of every group this person is in changed" */
-  private async feedChangedAround(userId: string): Promise<void> {
+  /** "The feed of every group this person is in changed", told to the members, or to that person alone when only they can see it. */
+  private async feedChangedAround(userId: string, onlyThem = false): Promise<void> {
     const groups = await this.prisma.groupMember.findMany({ where: { userId }, select: { groupId: true } });
-    for (const g of groups) this.hub.sendToUsers(await this.members(g.groupId), { t: 'feed', g: g.groupId });
+    for (const g of groups) this.hub.sendToUsers(onlyThem ? [userId] : await this.members(g.groupId), { t: 'feed', g: g.groupId });
+  }
+  private async sharesMisses(userId: string): Promise<boolean> {
+    return !!(await this.prisma.user.findUnique({ where: { id: userId }, select: { shareMisses: true } }))?.shareMisses;
   }
 
   @OnEvent(CREW_EVENTS.POST_CREATED)
@@ -41,8 +44,11 @@ export class RealtimeListener {
       if (post) this.hub.sendToUsers(await this.members(post.groupId), { t: 'feed', g: post.groupId });
     });
   }
+  /** A miss of someone who does not share misses is hidden from the group: a hint to the others would give it away. */
   @OnEvent(CREW_EVENTS.ACTIVITY_STORED)
-  onActivity(e: ActivityStored) { return this.safely('activity hint', () => this.feedChangedAround(e.userId)); }
+  onActivity(e: ActivityStored) {
+    return this.safely('activity hint', async () => this.feedChangedAround(e.userId, e.isMiss && !(await this.sharesMisses(e.userId))));
+  }
   @OnEvent(CREW_EVENTS.CHEER_CREATED)
   onCheer(e: CheerCreated) { return this.safely('cheer hint', () => this.feedChangedAround(e.ownerId)); }
   /** A post, like or comment was removed: the group's feed (and that post's comments) must refresh. */
