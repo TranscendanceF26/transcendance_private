@@ -13,8 +13,8 @@ import type { CrewCard, CrewDay, CrewDraft, CrewItem } from './types.js';
 interface Group { id: string; name: string }
 interface Board {
   date: string; weekStart: string; youShare: boolean;
-  members: { displayName: string; you: boolean; shares: boolean; day: CrewDay | null }[];
-  ranking: { displayName: string; you: boolean; score: number }[];
+  members: { id: string; displayName: string; you: boolean; shares: boolean; day: CrewDay | null }[];
+  ranking: { id: string; displayName: string; you: boolean; score: number }[];
 }
 interface FeedItem {
   id: string; kind: 'post' | 'event'; at: string; text: string | null; author: { id: string; displayName: string };
@@ -35,7 +35,7 @@ export function pickGroup(groups: Group[], wanted: string | undefined): Group | 
 /** Same score, same rank (the API orders ties by name). */
 export function ranked(rows: Board['ranking']): CrewCard['ranking'] {
   let rank = 0, last = NaN;
-  return rows.map((r, i) => { if (r.score !== last) { rank = i + 1; last = r.score; } return { name: r.displayName, you: r.you, score: r.score, rank }; });
+  return rows.map((r, i) => { if (r.score !== last) { rank = i + 1; last = r.score; } return { id: r.id, name: r.displayName, you: r.you, score: r.score, rank }; });
 }
 
 // ---- drafts: an approval is bound to the signed-in user, the group, the exact text and ten minutes, and is used once ----
@@ -75,7 +75,7 @@ async function load(wanted: string | undefined, extra: Pick<CrewCard, 'draft' | 
   ]);
   return {
     card: 'crew', site: site(), groups, group, date: board.date, weekStart: board.weekStart, youShare: board.youShare,
-    members: board.members.map((m) => ({ name: m.displayName, you: m.you, shares: m.shares, day: m.day })),
+    members: board.members.map((m) => ({ id: m.id, name: m.displayName, you: m.you, shares: m.shares, day: m.day })),
     ranking: ranked(board.ranking), activity: feed.items.map((f) => item(f, f.author.id === me.id)), ...extra,
   };
 }
