@@ -55,10 +55,22 @@ describe("today's quests", () => {
     expect([c.done, c.of]).toEqual([1, 5]);
     expect(c.plan).toMatchObject({ kcal: 2000, steps: 9000, session: 'Rest day', note: null });
   });
-  it("shows the engine's reason only for a decision taken today, and hides calories when numbers are off", () => {
-    const c = questsCard(TODAY, progress({ showNumbers: false, decisions: [{ at: `${TODAY}T03:00:00Z`, kind: 'kcal', applied: true, reason: 'Weight stalled for 72 h: -200 kcal.' }, { at: '2026-12-10T03:00:00Z', kind: 'kcal', applied: true, reason: 'old' }] }), meals(null, null), week());
-    expect(c.plan).toMatchObject({ kcal: null, note: 'Weight stalled for 72 h: -200 kcal.' });
-    expect(questsText(c)).not.toMatch(/kcal,/);
+  it("shows the engine's reason only for a decision taken today", () => {
+    const c = questsCard(TODAY, progress({ decisions: [{ at: `${TODAY}T03:00:00Z`, kind: 'kcal', applied: true, reason: 'Weight stalled for 72 h: -200 kcal.' }, { at: '2026-12-10T03:00:00Z', kind: 'kcal', applied: true, reason: 'old' }] }), meals(null, null), week());
+    expect(c.plan).toMatchObject({ kcal: 2000, note: 'Weight stalled for 72 h: -200 kcal.' });
+    expect(questsCard(TODAY, progress({ decisions: [{ at: '2026-12-10T03:00:00Z', kind: 'kcal', applied: true, reason: 'old' }] }), meals(null, null), week()).plan?.note).toBeNull();
+  });
+  it('shows no weight or calorie number anywhere when the numbers are hidden, not even in the engine\'s reason', () => {
+    const hidden = (applied: boolean) => questsCard(TODAY, progress({ showNumbers: false, days: [day({ weightKg: 78.4 })], decisions: [{ at: `${TODAY}T03:00:00Z`, kind: 'kcal', applied, reason: 'Weight stalled for 72 h: -200 kcal.' }] }), meals(null, null), week());
+    const c = hidden(true);
+    expect(c.showNumbers).toBe(false);
+    expect(c.quests[0]).toMatchObject({ kind: 'weight', state: 'Done', text: 'Logged this morning.' });
+    expect(c.plan).toMatchObject({ kcal: null, note: 'Your plan was adjusted today.' });
+    expect(hidden(false).plan?.note).toBe('The engine checked your plan today and changed nothing.');
+    const text = questsText(c);
+    expect(text).not.toMatch(/\d\s?(kg|kcal)/);
+    expect(text).toMatch(/Never tell this user a weight, calorie or macro number/);
+    expect(questsText(questsCard(TODAY, progress({ days: [day({ weightKg: 78.4 })] }), meals(null, null), week()))).toMatch(/78.4 kg logged today/);
   });
   it('names the world and where the user is on the route', () => {
     const c = questsCard(TODAY, progress(), meals(null, null), week());

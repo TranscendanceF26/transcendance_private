@@ -24,7 +24,10 @@ export interface QuestsCard {
   strip: PhaseMark[];
   quests: Quest[];
   done: number; of: number;
-  /** kcal is null when the user must not see calorie numbers. note: the engine's reason when it decided something today. */
+  /** false: never a weight or a calorie number, in the card or in the text Claude reads (eating-disorder answer at onboarding). */
+  showNumbers: boolean;
+  /** kcal is null when user must not see calorie numbers. note: the engine's reason when it decided something today
+   * (a plain sentence instead when the reason would show a number the user must not see). */
   plan: { kcal: number | null; steps: number; session: string; note: string | null } | null;
 }
 
