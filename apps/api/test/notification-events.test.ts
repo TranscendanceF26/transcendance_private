@@ -49,6 +49,19 @@ describe('PostsService events', () => {
     const { id: commentId } = await s.posts.comment(ALEX, postId, 'nice');
     expect(s.events.emit).toHaveBeenCalledWith(CREW_EVENTS.COMMENT_CREATED, { postId, commentId, authorId: ALEX });
   });
+  it('emits "feed changed" when a post, a like or a comment is removed, and only if something was removed', async () => {
+    const s = await setup();
+    const { id: postId } = await s.posts.create(NORA, s.g.id, { text: 'hi' });
+    await s.posts.like(ALEX, postId);
+    const { id: commentId } = await s.posts.comment(ALEX, postId, 'nice');
+    s.events.emit.mockClear();
+    await s.posts.unlike(ALEX, postId);
+    await s.posts.unlike(ALEX, postId); // nothing left to remove
+    await s.posts.deleteComment(ALEX, commentId);
+    await s.posts.delete(NORA, postId);
+    const changed = s.events.emit.mock.calls.filter((c) => c[0] === CREW_EVENTS.FEED_CHANGED).map((c) => c[1]);
+    expect(changed).toEqual([{ groupId: s.g.id }, { groupId: s.g.id, postId }, { groupId: s.g.id, postId }]);
+  });
   it('works without an event emitter', async () => {
     const s = await setup();
     const plain = new PostsService(s.db as never, new GroupsService(s.db as never, s.photos as never), s.photos as never);

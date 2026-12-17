@@ -1,7 +1,9 @@
 // Owned by crew. Notifications: create (respecting each person's preferences), list, read, preferences, push subscriptions.
 // A notification whose type the person turned off is never created, and never pushed.
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../../platform/prisma.service';
+import { CREW_EVENTS } from './notification.events';
 import type { NotificationKind } from './notifications.schemas';
 import { PushSender } from './push.sender';
 
@@ -24,7 +26,7 @@ const PUSH_BODY_MAX = 140;
 @Injectable()
 export class NotificationsService {
   private readonly log = new Logger(NotificationsService.name);
-  constructor(private readonly prisma: PrismaService, private readonly push: PushSender) {}
+  constructor(private readonly prisma: PrismaService, private readonly push: PushSender, @Optional() private readonly events?: EventEmitter2) {}
 
   /** Returns how many notifications were created. The person who did the thing is never notified. */
   async notify(recipients: string[], n: NotifyInput): Promise<number> {
@@ -41,6 +43,7 @@ export class NotificationsService {
       })),
       skipDuplicates: true, // the same weekly ranking twice is one notification
     });
+    if (r.count > 0) this.events?.emit(CREW_EVENTS.NOTIFICATIONS_CREATED, { userIds: targets }); // the bell updates live
     if (r.count > 0) await this.sendPush(targets, n).catch((e) => this.log.warn(`Push skipped: ${(e as Error).message}`));
     return r.count;
   }

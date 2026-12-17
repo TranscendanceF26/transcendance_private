@@ -12,11 +12,12 @@ import { acceptRequest, cancelRequest, declineRequest, listFriends, removeFriend
 import { onlineSummary } from './friends/friends-validation';
 import { GroupsSection } from './groups/GroupsSection';
 import { PresenceBeacon } from './friends/PresenceBeacon';
+import { RealtimeBeacon } from './realtime/RealtimeBeacon';
 
 function FriendsColumn({ onAdd }: { onAdd: () => void }) {
   const qc = useQueryClient();
   const [error, setError] = useState('');
-  const data = useQuery({ queryKey: ['friends'], queryFn: listFriends, refetchInterval: 30_000 }); // live updates arrive with the WebSocket stretch task
+  const data = useQuery({ queryKey: ['friends'], queryFn: listFriends, refetchInterval: 30_000 }); // a live hint only refreshes it sooner
   const act = useMutation({
     mutationFn: (fn: () => Promise<unknown>) => fn(),
     onSuccess: () => setError(''),
@@ -91,6 +92,7 @@ export default function FriendsPage() {
   return (
     <QuestRoom place="Campfire" title="My Friends" tag="Small groups of friends who follow each other's week. Names and quests only." className="q-friends">
       <PresenceBeacon />
+      <RealtimeBeacon />
       <GroupsSection sidebar={<FriendsColumn onAdd={() => setAdding(true)} />} />
       <AddFriendDialog open={adding} onClose={() => setAdding(false)} />
     </QuestRoom>

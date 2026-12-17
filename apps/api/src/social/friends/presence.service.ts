@@ -20,4 +20,10 @@ export class PresenceService {
     this.lastWrite.set(userId, t);
     await this.prisma.user.update({ where: { id: userId }, data: { lastSeenAt: new Date(t) } });
   }
+
+  /** The user has no open connection left: offline now, not in two minutes. */
+  async clear(userId: string): Promise<void> {
+    this.lastWrite.delete(userId);
+    await this.prisma.user.update({ where: { id: userId }, data: { lastSeenAt: null } });
+  }
 }

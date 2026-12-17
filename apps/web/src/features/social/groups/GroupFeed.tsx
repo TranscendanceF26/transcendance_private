@@ -18,7 +18,7 @@ export function GroupFeed({ groupId, groupName, meId, canModerate, filter, onFil
     queryFn: ({ pageParam }) => getFeed(groupId, { cursor: pageParam, author: author ?? undefined, kind: filter }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
-    refetchInterval: 30_000, // live updates arrive with the WebSocket stretch task
+    refetchInterval: 30_000, // a live hint only refreshes it sooner
   });
   const items = feed.data?.pages.flatMap((p) => p.items) ?? [];
 
