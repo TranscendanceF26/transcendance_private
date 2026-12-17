@@ -107,7 +107,7 @@ export const quests: CardView<QuestsCard> = {
       if (!r.ok) { k.ui.rowError = { kind, text: r.text }; k.render(); return; } // the typed value stays in the field
       const fresh = r.card?.card === 'quests' ? r.card : (await k.call('get_today_plan')).card;
       k.ui.drafts[kind] = '';
-      k.ui.receipt = { text: kind === 'weight' ? `Saved: ${n} kg this morning.` : `Saved: ${fmt(n)} steps.`, fresh: true };
+      k.ui.receipt = { text: kind === 'weight' ? (c.showNumbers ? `Saved: ${n} kg this morning.` : "Saved: this morning's weigh-in.") : `Saved: ${fmt(n)} steps.`, fresh: true };
       if (fresh?.card === 'quests') {
         if (fresh.of > 0 && fresh.done === fresh.of && before < fresh.of) k.ui.cheer = 'fresh';
         k.tell(`The user logged their ${kind === 'weight' ? 'morning weight' : 'steps'} for ${c.date} in the Stepzero card: ${fresh.done} of ${fresh.of} quests done.`);

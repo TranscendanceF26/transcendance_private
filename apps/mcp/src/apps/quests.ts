@@ -20,7 +20,7 @@ export function questsOf(today: string, p: Progress, meals: MealDay, training: T
   const d = p.days.find((x) => x.date === today);
   const out: Quest[] = [];
   const weighed = !!d && d.weightKg !== null;
-  out.push({ kind: 'weight', title: 'Morning weight', done: weighed, state: weighed ? 'Done' : 'Not logged', text: weighed ? `${d!.weightKg} kg logged today.` : 'Enter this morning\'s weigh-in.' });
+  out.push({ kind: 'weight', title: 'Morning weight', done: weighed, state: weighed ? 'Done' : 'Not logged', text: weighed ? (p.showNumbers ? `${d!.weightKg} kg logged today.` : 'Logged this morning.') : 'Enter this morning\'s weigh-in.' });
   const stepped = !!d && d.steps !== null;
   out.push({ kind: 'steps', title: 'Daily steps', done: stepped, state: stepped ? 'Done' : 'Not logged', text: stepped ? `${fmt(d!.steps!)} of ${fmt(d!.stepTarget)} target steps logged.` : 'Enter your step count.' });
   for (const m of meals?.meals ?? []) {
@@ -43,14 +43,15 @@ export function questsCard(today: string, p: Progress, meals: MealsWeek, week: T
   const decided = p.decisions.find((x) => x.at.slice(0, 10) === today);
   const world = p.now ? currentWorld(p.now.phase, p.journey) : null;
   return {
-    card: 'quests', date: today, onboarded: true, site: site(),
+    card: 'quests', date: today, onboarded: true, site: site(), showNumbers: p.showNumbers,
     world: world && p.now ? { id: world, name: WORLD_NAME[world], week: p.now.week } : null,
     strip: phaseStrip(p), quests, done: quests.filter((q) => q.done).length, of: quests.length,
     plan: {
       kcal: p.showNumbers ? p.kpis.targets.kcal : null,
       steps: d?.stepTarget ?? Math.round(p.kpis.weeklyStepTarget / 7),
       session: !training ? 'No session planned' : training.rest ? 'Rest day' : training.name,
-      note: decided ? decided.reason : null,
+      // an engine reason can carry a number ("-200 kcal"): with the numbers hidden, only what happened, in words
+      note: !decided ? null : p.showNumbers ? decided.reason : decided.applied ? 'Your plan was adjusted today.' : 'The engine checked your plan today and changed nothing.',
     },
   };
 }
@@ -62,13 +63,14 @@ export function questsText(c: QuestsCard): string {
   const plan = c.plan ? `Targets today: ${c.plan.kcal === null ? '' : `${fmt(c.plan.kcal)} kcal, `}${fmt(c.plan.steps)} steps. Session: ${c.plan.session}.${c.plan.note ? ` The engine's note today: ${c.plan.note}` : ''}` : '';
   return [
     `Stepzero quests for ${c.date}${c.world ? ` (${c.world.name}, week ${c.world.week})` : ''}: ${c.done} of ${c.of} done.`, rows, plan,
+    c.showNumbers ? '' : 'Never tell this user a weight, calorie or macro number: talk about habits, steps and workouts.',
     '"Not logged" means the user has not entered it: never log a planned or guessed value. Log only what the user states (log_weight, log_steps, mark_meal, log_set). The numbers come from the Stepzero engine: use propose_changes for any change.',
   ].filter(Boolean).join('\n');
 }
 
 export async function loadQuests(): Promise<QuestsCard> {
   const status = await api<PlanStatus>('/plan/status');
-  if (!status.onboarded) return { card: 'quests', date: new Date().toISOString().slice(0, 10), onboarded: false, site: site(), world: null, strip: [], quests: [], done: 0, of: 0, plan: null };
+  if (!status.onboarded) return { card: 'quests', date: new Date().toISOString().slice(0, 10), onboarded: false, site: site(), showNumbers: status.showNumbers, world: null, strip: [], quests: [], done: 0, of: 0, plan: null };
   const today = (await api<{ date: string }>('/plan/today')).date;
   const [p, meals, week] = await Promise.all([api<Progress>('/plan/progress'), api<MealsWeek>(`/plan/meals?week=${today}`), api<TrainingWeek>(`/plan/workouts?week=${today}`)]);
   return questsCard(today, p, meals, week);
