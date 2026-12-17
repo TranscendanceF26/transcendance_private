@@ -38,6 +38,7 @@ function open() {
   ws.onmessage = (e) => { const m = parseMessage(e.data); if (m) handlers.forEach((h) => h(m)); };
   ws.onerror = () => ws.close();
   ws.onclose = (e) => {
+    if (socket !== ws) return; // a socket released earlier (StrictMode mounts, cleans up, mounts): leave the current one alone
     socket = null;
     setConnected(false);
     if (!connectedThisTry) failures++;
