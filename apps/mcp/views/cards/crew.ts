@@ -32,11 +32,11 @@ export const crew: CardView<CrewCard> = {
         <button type="button" class="primary" data-a="site">Open Stepzero</button></div>`;
     }
     const tab = k.ui.tab ?? (c.draft || c.published ? 'activity' : 'board');
-    const unranked = c.members.filter((m) => !c.ranking.some((r) => r.name === m.name));
+    const unranked = c.members.filter((m) => !c.ranking.some((r) => r.id === m.id));
     const board = `
       <ol class="rank" aria-label="This week's ranking">
         ${c.ranking.map((r) => {
-          const m = c.members.find((x) => x.name === r.name);
+          const m = c.members.find((x) => x.id === r.id);
           return `<li class="${r.you ? 'you' : ''}">
             <span class="rank-n">${r.rank <= 3 ? px(MEDAL[r.rank - 1]!, 16, 16) : ''}<b class="num">${r.rank}</b><span class="sr"> place</span></span>
             <div class="rank-who"><p><b>${esc(r.name)}</b>${r.you ? ' <span class="tag">you</span>' : ''}</p><p class="hint">Today: ${esc(dayText(m?.day ?? null, m?.shares ?? true))}</p></div>

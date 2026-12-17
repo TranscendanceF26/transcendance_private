@@ -68,8 +68,9 @@ export interface CrewCard {
   groups: { id: string; name: string }[];
   group: { id: string; name: string } | null;
   date: string; weekStart: string; youShare: boolean;
-  members: { name: string; you: boolean; shares: boolean; day: CrewDay | null }[];
-  ranking: { name: string; you: boolean; score: number; rank: number }[];
+  /** id: the member's user id, to match a ranking row to its member (two users can share a first name). */
+  members: { id: string; name: string; you: boolean; shares: boolean; day: CrewDay | null }[];
+  ranking: { id: string; name: string; you: boolean; score: number; rank: number }[];
   activity: CrewItem[];
   /** A post waiting for the user's "Publish": nothing was sent yet. */
   draft?: CrewDraft;

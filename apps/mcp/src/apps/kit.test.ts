@@ -208,7 +208,7 @@ describe('crew', () => {
     expect(pickGroup([groups[0]!], undefined)?.id).toBe('a1');
   });
   it('gives the same place to the same score', () => {
-    expect(ranked([{ displayName: 'A', you: false, score: 80 }, { displayName: 'B', you: true, score: 80 }, { displayName: 'C', you: false, score: 50 }]).map((r) => r.rank)).toEqual([1, 1, 3]);
+    expect(ranked([{ id: 'a', displayName: 'A', you: false, score: 80 }, { id: 'b', displayName: 'B', you: true, score: 80 }, { id: 'c', displayName: 'C', you: false, score: 50 }]).map((r) => r.rank)).toEqual([1, 1, 3]);
   });
   it('binds a post approval to the user, the group, the exact text and ten minutes', () => {
     const now = 1_000_000;
@@ -291,6 +291,18 @@ describe('opening a card', () => {
     expect(opened.map((r) => r.isError ?? false)).toEqual(Array(8).fill(false));
     expect(opened.slice(0, 7).map((r) => r.structuredContent?.card)).toEqual(['quests', 'training', 'meals', 'recipe', 'crew', 'groceries', 'crew']);
     expect(calls.filter((c) => c.method !== 'GET')).toEqual([]);
+  });
+  it('keeps each member\'s id, so two people with the same first name are never mixed up', async () => {
+    const day = (done: boolean) => ({ workout: { name: 'Upper 1', done }, steps: null, stepsTarget: null, stepsHit: false, meals: null, streakDays: 0 });
+    answers['/groups/a1/board'] = {
+      date: TODAY, weekStart: '2026-12-14', youShare: true,
+      members: [{ id: 's1', displayName: 'Sam', you: false, shares: false, day: day(false) }, { id: 's2', displayName: 'Sam', you: false, shares: true, day: day(true) }],
+      ranking: [{ id: 's2', displayName: 'Sam', you: false, score: 90 }],
+    };
+    const c = (await tools.get_crew_board!.handler({})).structuredContent as unknown as { members: { id: string }[]; ranking: { id: string }[] };
+    expect(c.members.map((m) => m.id)).toEqual(['s1', 's2']);
+    expect(c.ranking.map((r) => r.id)).toEqual(['s2']);
+    expect(c.members.filter((m) => !c.ranking.some((r) => r.id === m.id)).map((m) => m.id)).toEqual(['s1']);
   });
   it('opens Progress and the Weekly review with reads only', async () => {
     answers['/plan/week-review'] = { weekStart: '2026-12-14', workouts: { planned: 0, done: 0, missed: [] }, meals: { skipped: [], notes: [] }, pain: [], weight: { trendKgPerWeek: 0, onPace: false }, steps: { weeklyTarget: 63000, done: 0 }, groceries: { spentEur: 0, budgetEur: 60 } };
