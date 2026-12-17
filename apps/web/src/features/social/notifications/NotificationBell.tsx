@@ -5,7 +5,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Avatar } from '../Avatar';
 import { timeAgo } from '../groups/groups-logic';
 import { getNotificationPrefs, listNotifications, markAllNotificationsRead, markNotificationRead, type NotificationItem } from './notifications-api';
-import { usePollingInterval } from '../realtime/realtime';
 import { badgeText, bellLabel, emptyBellMessage, notificationTarget } from './notifications-logic';
 
 export function NotificationBell() {
@@ -15,8 +14,7 @@ export function NotificationBell() {
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
 
-  const poll = usePollingInterval(30_000);
-  const list = useQuery({ queryKey: ['notifications'], queryFn: () => listNotifications(), refetchInterval: poll, retry: false });
+  const list = useQuery({ queryKey: ['notifications'], queryFn: () => listNotifications(), refetchInterval: 30_000, retry: false });
   const prefs = useQuery({ queryKey: ['notif-prefs'], queryFn: getNotificationPrefs, enabled: open });
   const refresh = () => void qc.invalidateQueries({ queryKey: ['notifications'] });
   const readOne = useMutation({ mutationFn: markNotificationRead, onSettled: refresh });

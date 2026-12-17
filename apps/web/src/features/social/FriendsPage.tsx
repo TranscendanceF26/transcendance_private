@@ -13,13 +13,11 @@ import { onlineSummary } from './friends/friends-validation';
 import { GroupsSection } from './groups/GroupsSection';
 import { PresenceBeacon } from './friends/PresenceBeacon';
 import { RealtimeBeacon } from './realtime/RealtimeBeacon';
-import { usePollingInterval } from './realtime/realtime';
 
 function FriendsColumn({ onAdd }: { onAdd: () => void }) {
   const qc = useQueryClient();
   const [error, setError] = useState('');
-  const poll = usePollingInterval(30_000);
-  const data = useQuery({ queryKey: ['friends'], queryFn: listFriends, refetchInterval: poll }); // paused while the live connection is up
+  const data = useQuery({ queryKey: ['friends'], queryFn: listFriends, refetchInterval: 30_000 }); // a live hint only refreshes it sooner
   const act = useMutation({
     mutationFn: (fn: () => Promise<unknown>) => fn(),
     onSuccess: () => setError(''),
