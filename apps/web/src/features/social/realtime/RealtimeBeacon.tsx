@@ -1,5 +1,6 @@
-// Owned by crew. Renders nothing; while a user is signed in it keeps the live connection open and refreshes
-// the right queries when the server says something changed. Platform renders <RealtimeBeacon /> once in the signed-in shell.
+// Owned by crew. Renders nothing; while it is mounted and the user is signed in, it keeps the live connection open and
+// refreshes the right queries when the server says something changed. Only the Friends page renders it (the shell does
+// not): on the other pages, the header bell included, updates come from polling alone.
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCurrentUser } from '../../../app/session';
