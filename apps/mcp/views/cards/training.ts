@@ -173,7 +173,12 @@ export const training: CardView<TrainingCard> = {
     if (action === 'open-ex') { k.ui.open = k.ui.open === el.dataset.ex ? '' : el.dataset.ex; k.ui.edit = null; return k.render(); }
     if (action === 'edit') { k.ui.edit = el.dataset.key; return k.render(); }
     if (action === 'add-set') { k.ui.extra = el.dataset.ex; return k.render(); }
-    if (action === 'slow') { k.ui.slow = !k.ui.slow; return k.render(); }
+    if (action === 'slow') {
+      k.ui.slow = !k.ui.slow;
+      document.querySelectorAll<HTMLVideoElement>('video').forEach((v) => { v.playbackRate = k.ui.slow ? 0.5 : 1; });
+      document.querySelectorAll<HTMLElement>('[data-a="slow"]').forEach((b) => b.setAttribute('aria-pressed', k.ui.slow ? 'true' : 'false'));
+      return;
+    }
     if (action === 'easy') { k.ui.easy = (el as HTMLInputElement).checked; return; }
     if (action === 'confirm-on' || action === 'confirm-off') { k.ui.confirm = action === 'confirm-on'; k.render(); document.getElementById(k.ui.confirm ? 'finish-yes' : 'finish')?.focus(); return; }
 
