@@ -68,6 +68,9 @@ function render() {
   const k = kit(s);
   root.dataset.card = s.card.card;
   root.dataset.world = s.card.card === 'quests' || s.card.card === 'progress' ? (s.card.world?.id ?? 'preprep') : '';
+  
+  const sa = ctx?.safeAreaInsets, chrome = ctx?.deviceCapabilities?.touch ? 64 : 0;
+  root.style.padding = k.expanded ? `max(${(sa?.top ?? 0) + chrome}px, calc(env(safe-area-inset-top) + ${chrome}px)) ${sa?.right ?? 0}px max(${sa?.bottom ?? 0}px, env(safe-area-inset-bottom)) ${sa?.left ?? 0}px` : '';
   root.innerHTML = `<article class="kit${k.expanded ? ' wide' : ''}">${VIEWS[s.card.card].view(s.card, k)}${notice ? `<div class="foot">${error(notice)}<button type="button" data-a="kit-refresh">Try again</button></div>` : ''}</article>`;
   if (focus) {
     const el = document.getElementById(focus);
