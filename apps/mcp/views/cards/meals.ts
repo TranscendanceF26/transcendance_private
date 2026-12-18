@@ -90,9 +90,11 @@ export const recipe: CardView<RecipeCard> = {
     }
     if (action === 'mark') {
       const eaten = el.dataset.eaten === '1';
-      // Skipped: Stepzero needs what was eaten instead. Claude asks, estimates the calories and logs them (mark_meal with kcal).
-      if (!eaten && m.eaten !== true) {
-        const sent = await k.ask(`I skipped my Stepzero ${m.slot} on ${m.date} (${m.name}). Ask me what I ate instead, estimate the calories, and log it.`);
+      // Skipped (also after "Cooked" by mitake): Stepzero needs what was eaten instead. Claude asks, estimates the calories
+      // and logs them (mark_meal with kcal).
+      if (!eaten) {
+        const what = m.eaten === true ? `I marked my Stepzero ${m.slot} on ${m.date} (${m.name}) as cooked, but I actually skipped it.` : `I skipped my Stepzero ${m.slot} on ${m.date} (${m.name}).`;
+        const sent = await k.ask(`${what} Ask me what I ate instead, estimate the calories, and log it.`);
         if (!sent) { k.ui.error = `Could not send that to Claude. Tell Claude in the chat what you ate instead of your ${m.slot}.`; k.render(); }
         return;
       }
