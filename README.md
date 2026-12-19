@@ -37,7 +37,7 @@ cp .env.example .env && docker compose up --build
 
 Open https://localhost:8443 (self-signed certificate: accept it once). HTTP on port 8080 redirects to HTTPS. Mails sent in dev: http://localhost:8025 (Mailpit). The stack is nginx (TLS) in front of the web app, the API (`/api`) and the MCP server (`/mcp`), with PostgreSQL 16 and Mailpit; the API applies the migrations and the seed when it starts.
 
-`.env.example` lists every variable with a safe dummy value. The in-app coach chat calls the Claude API with `ANTHROPIC_API_KEY`, server side only (`docs/product.md`, §7b).
+`.env.example` lists every variable with a safe dummy value. You start signed out: sign up, then onboarding. `DEV_AUTH=true` turns on a demo mode where anyone without a session is the seeded user (CI uses it to open every page); it stays off otherwise. The in-app coach chat calls the Claude API with `ANTHROPIC_API_KEY`, server side only (`docs/product.md`, §7b).
 
 ### Develop with hot reload
 

@@ -78,7 +78,12 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: docker compose up --build
-        run: cp .env.example .env && docker compose up --build --detach --wait --wait-timeout 300
+        # demo mode on for CI only: the console check opens every page as the seeded user
+        run: |
+          cp .env.example .env
+          sed -i 's/^DEV_AUTH=.*/DEV_AUTH=true/' .env
+          grep -qx 'DEV_AUTH=true' .env
+          docker compose up --build --detach --wait --wait-timeout 300
       - name: Everything answers over HTTPS
         run: |
           docker compose cp nginx:/etc/nginx/certs/cert.pem cert.pem
