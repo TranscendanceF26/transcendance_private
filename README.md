@@ -281,13 +281,14 @@ Who built each feature, from the merged pull requests (numbers in brackets).
 
 ## Modules
 
-The subject asks for 14 points; we planned 18 (`docs/product.md` §8) and also built the real-time stretch module: 20 points. Status on `main` at `c6fb366`.
+The subject asks for 14 points; we planned 18 (`docs/product.md` §8) and also built two stretch modules, real-time features and advanced 3D graphics: 22 points. Status on `main` at `c6fb366`.
 
 | Module | Type | Points | Who | Status |
 |---|---|---|---|---|
 | Frameworks, frontend and backend (React, NestJS) | Major | 2 | everyone | done |
 | LLM system interface ("Ask the coach") | Major | 2 | Hugo | done |
 | Advanced analytics dashboard (My data) | Major | 2 | Hugo | done |
+| Advanced 3D graphics (three.js): the live worlds | Major | 2 | Hugo | done (#93 to #101, #103 to #105, #109, #124; the kitchen room #94) |
 | PWA | Minor | 1 | Hugo | done |
 | Standard user management | Major | 2 | Nael | done |
 | User interaction (groups, feed, comments, profiles) | Major | 2 | Nael | done (group posts serve as the basic chat, as the crew brief plans) |
@@ -297,7 +298,7 @@ The subject asks for 14 points; we planned 18 (`docs/product.md` §8) and also b
 | Module of choice: MCP server | Major | 2 | Adam, Hugo, Maxime | done, eight cards in Claude, Carrefour flow tested (#128) |
 | ORM (Prisma) | Minor | 1 | Adam, each pillar for its own schema file | done |
 | GDPR | Minor | 1 | Adam | done |
-| **Total** | | **20** | | all on `main` |
+| **Total** | | **22** | | all on `main` |
 
 Stretch modules from `docs/product.md` §8, not claimed: OAuth 2.0 with 42 (the 42 button is shown as in the prototype, not wired), gamification, i18n. Custom design system: the `ui/` components are built (#14), not claimed.
 
@@ -308,6 +309,15 @@ Stepzero does the maths for free (grams, loads, step targets); anything that nee
 - Sign-in follows the MCP authorization spec: OAuth 2.1 with PKCE and dynamic client registration, served by the API (`/api/oauth/*`, metadata at `/.well-known/oauth-authorization-server` and `/.well-known/oauth-protected-resource/mcp`). The person signs in with their Stepzero account and allows access; every tool then acts as them. Connected apps are listed and disconnected on the same page.
 - 25 tools. To read: `get_today_plan`, `get_workout`, `get_meal`, `get_meals`, `get_week_meal_plan`, `get_meal_brief`, `get_shopping_list`, `list_recipes`, `get_week_review`, `get_progress`, `show_progress`, `get_crew_board`. To act: `log_steps`, `log_weight`, `log_set`, `finish_workout`, `skip_workout`, `mark_meal`, `set_week_meal_plan`, `propose_changes`, `add_context_note`, `prepare_grocery_handoff`, `crew_cheer`, `prepare_crew_post`, `publish_crew_post`.
 - In Claude, eight tools open **Stepzero cards** (MCP Apps): Today's Quests (weight, steps, what is left), Training (log every set, demo clips), Today's Meal (recipe, "I cooked it"), Friends (ranking, posts, cheers), the Carrefour supply run (the week's list, handed to the Carrefour connector), Progress (7-day weight average, the journey, the engine's last decision), Weekly review (done and missed, what should change) and Week plan (the week's dinners, the basket against the budget). Every tool also answers in text. How they work, how to look at them without Claude, and what is left: `docs/quest-kit/README.md`.
+
+### Advanced 3D graphics: the live worlds
+
+Every phase of the plan is a world the user climbs through on My data, drawn live with three.js: Pre-prep, The Grind, Reverse Diet, Step Zero, Lean Bulk, Reset and Disneyland, seven worlds in all, plus a 3D kitchen behind My meals (`apps/web/src/features/platform/world/`, one config per world).
+
+- **An immersive environment:** each world is a full 3D scene (terrain, landmarks, sky, fog, water, lava, petals, braziers) that the pixel-art athlete walks, runs, jumps, dives and swims through, with sprite animations timed from the art pack. The scene is rendered at a low resolution and scaled up with nearest-neighbour sampling, so 3D depth keeps a pixel-art look.
+- **Advanced rendering:** directional and point lights (the braziers and the cairn's lantern light the scene around them), distance fog per world, instanced meshes for the grass, reeds and scattered stones (close to a thousand grass tufts in the greener worlds, drawn in a handful of calls), a patched shader (`onBeforeCompile`) that sways the grass in the wind, light masks and animated water and lava textures, and camera rigs per world (a summit shot, a lake shot).
+- **Tied to the user's real progress:** the world is the user's current phase; the athlete walks along the route as the user scrolls and as today's quests get done; the lantern burns as bright as the share of quests done; a completed day or a new phase makes the athlete celebrate. Disneyland only opens after a reset (#109).
+- **Smooth on any device:** the scene loads its images before it fades in, a lite mode (fewer layers, 30 fps) serves small screens and modest devices, and the 2D scene takes over without WebGL 2, on a software renderer, or with reduced motion (`support.ts`).
 
 ### Public API
 
