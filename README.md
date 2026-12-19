@@ -1,4 +1,4 @@
-*This activity has been created as part of the 42 curriculum by LOGIN_HUGO, LOGIN_NAEL, ajlidi, LOGIN_MAXIME.*
+*This activity has been created as part of the 42 curriculum by hesposit, nedah-ta, ajlidi, maflamen.*
 
 # Stepzero
 
@@ -93,10 +93,10 @@ Roles and goals from `docs/product.md` §11 and the briefs. Each person owns a p
 
 | Member | 42 login | GitHub | Role | Pillar | Responsibilities |
 |---|---|---|---|---|---|
-| Hugo | LOGIN_HUGO | `hugo-esposito-farese` | Product Owner + Developer | plan (Goal 1) | The plan: onboarding, the engine (targets, grams, progression, steps, nightly loop), My trainings, My meals, My data, the in-app coach chat, the `ui/` components |
-| Nael | LOGIN_NAEL | `NaelEdah-Tally` | Tech Lead + Developer | crew (Goal 2) | The crew: accounts, settings, friends, groups and feed, notifications, real-time updates over WebSockets. Guards the stack and the API conventions, reviews every change to the contracts |
+| Hugo | hesposit | `hugo-esposito-farese` | Product Owner + Developer | plan (Goal 1) | The plan: onboarding, the engine (targets, grams, progression, steps, nightly loop), My trainings, My meals, My data, the in-app coach chat, the `ui/` components |
+| Nael | nedah-ta | `NaelEdah-Tally` | Tech Lead + Developer | crew (Goal 2) | The crew: accounts, settings, friends, groups and feed, notifications, real-time updates over WebSockets. Guards the stack and the API conventions, reviews every change to the contracts |
 | Adam | `ajlidi` | `adamlepelletier923-gif` | Tech Lead + Developer | platform (Goal 3) | The platform and Claude: Docker, nginx, CI, the Prisma setup, the public API, the MCP server, GDPR. Keeps the board and the contributions table of this README |
-| Maxime | LOGIN_MAXIME | `maxime2542` | Developer (Claude experience, joined after the build) | claude (Goal 4) | Every important screen as an MCP Apps card inside Claude (`docs/mcp-apps.md`): the Progress, Weekly review and Week plan cards, the Carrefour flow, fixes to the cards, the demo at the evaluation |
+| Maxime | maflamen | `maxime2542` | Developer (Claude experience, joined after the build) | claude (Goal 4) | Every important screen as an MCP Apps card inside Claude (`docs/mcp-apps.md`): the Progress, Weekly review and Week plan cards, the Carrefour flow, fixes to the cards, the demo at the evaluation |
 
 ## Project management
 
