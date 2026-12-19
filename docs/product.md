@@ -270,10 +270,10 @@ Full plan (shared doc): https://claude.ai/artifact/8BEjqHqRQuSmbtWcYtoYjy. Rules
 |---|---|---|---|
 | hugo | Product Owner + Developer | **The plan**: onboarding, engine (targets, grams, progression, steps, nightly loop), My trainings, My meals, My data, in-app coach chat, `ui/` components | LLM interface, analytics dashboard, PWA (5) |
 | nael | Tech Lead + Developer | **The crew**: accounts, settings, friends, groups and feed, notifications | User management, user interaction, notifications (5), stretch WebSockets, OAuth |
-| ajlidi (Adam) | Tech Lead + Developer | **The platform and Claude**: docker/nginx/CI, Prisma schema, public API, MCP server, GDPR | Public API, MCP server, ORM, GDPR (6) |
+| ajlidi (Adam) | Project Manager + Developer | **The platform and Claude**: docker/nginx/CI, Prisma schema, public API, MCP server, GDPR | Public API, MCP server, ORM, GDPR (6) |
 | maxime (joins after the build) | Claude experience | **The Claude experience**: every important screen as an MCP Apps card inside Claude (`docs/mcp-apps.md`) | none new: makes the MCP module stand out |
 
-Frameworks (2) come with any code: 18 planned for 14 required. The three builders do all of it; the fourth starts once the product is finished. **Everyone works alone**: no shared tasks or meetings. Own folders (`plan/`, `social/`, `platform/`, front and back), nobody edits another's. Contracts are this file (§3–6 rules, §7 tools, §10 tables), changed only by PR. A seeded dev user until login lands; stubs with the prototype's sample data at every seam, swapped when the other pillar merges. Merge to `main` when CI passes.
+Frameworks (2) come with any code: 18 planned for 14 required. The three builders do all of it; the fourth starts once the product is finished. **Everyone works alone**: no shared tasks, each pillar moves at its own pace. Own folders (`plan/`, `social/`, `platform/`, front and back), nobody edits another's. Contracts are this file (§3–6 rules, §7 tools, §10 tables), changed only by PR. A seeded dev user until login lands; stubs with the prototype's sample data at every seam, swapped when the other pillar merges. Merge to `main` when CI passes.
 
 ## 12. Safety & legal (non-negotiable)
 
