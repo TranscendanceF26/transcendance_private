@@ -10,7 +10,7 @@ Everything runs with one command, safely, and the user can run their whole week 
 
 **Done when**: `docker compose up --build` on a clean machine starts everything over HTTPS with no console errors; a user connects Stepzero in Claude, asks "what's my workout today?", plans next week and gets a shopping list; they can export or delete all their data.
 
-**Your team role is Tech Lead** (`docs/product.md`, §11). You also keep the board (what's done, what's next, per goal) and the contributions table for the final README.
+**Your team role is Project Manager** (`docs/product.md`, §11): you follow progress, deadlines and blockers across the pillars. You also keep the board (what's done, what's next, per goal) and the contributions table for the final README.
 
 ## Modules you deliver (6 points)
 
