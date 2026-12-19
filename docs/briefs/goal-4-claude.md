@@ -12,7 +12,7 @@ If you use Stepzero, you live in Claude. You ask, Claude answers with a **Stepze
 
 ## Where things stand
 
-The product works end to end, and **the first cards are already built and on `main`**: the Quest Kit (Today's Quests, Training, Today's Meal, Friends, Stepzero × Carrefour). They run against the real API, with tests and real screen captures. **Start from `docs/quest-kit/README.md`**: how to run them in five minutes, the screens, the rules to keep, and what is left. Nobody has seen them in the real Claude app yet: that is your first job.
+The product works end to end, and **the first cards are already built and on `main`**: the Quest Kit (Today's Quests, Training, Today's Meal, Friends, Stepzero × Carrefour). They run against the real API, with tests and real screen captures. **Start from `docs/quest-kit/README.md`**: how to run them in five minutes, the screens, the rules to keep, and what is left. Since then Maxime added the Progress, Weekly review and Week plan cards and tested the Carrefour flow (#122 to #133): eight cards in Claude.
 
 ## Modules
 
@@ -31,11 +31,11 @@ None new. You make the **MCP server** module (module of choice, platform's 2 poi
 
 Already built (`docs/quest-kit/`): Today's Quests, Training (the workout), Today's Meal (the meal box), Friends (the crew board, with posts), and the Carrefour supply run. One view bundle, `apps/mcp/views/kit.ts`, draws every card; each card has its tools in `apps/mcp/src/apps/`.
 
-- [ ] **Test every card in the real Claude app**, on a phone and on desktop, light and dark. Needs Stepzero at a public https address (the `try-with-claude` workflow gives one). Fix what the real host shows: sizes, fullscreen, the video clips, the "send to Claude" buttons.
-- [ ] **Carrefour, end to end**: connect the Carrefour connector and run "do my Carrefour shop for this week" from the card and from plain text. The card only hands the list over; Carrefour does the store, the basket and the payment.
-- [ ] **Progress** (inline): 7-day weight average, the phase journey, the last engine decision and why; log weight. The tool `get_progress` exists and answers in text.
-- [ ] **Weekly review** (inline): done and missed, pain, steps, money spent; "what should change next week?" goes back to Claude. The tool `get_week_review` exists and answers in text.
-- [ ] **Week plan** (inline carousel): 7 dinners, shared ingredients, basket against the budget; "order on Carrefour" goes back to Claude. Tools that exist: `get_meal_brief`, `set_week_meal_plan`, `get_week_meal_plan`.
+- [ ] **Test every card in the real Claude app**, on a phone and on desktop, light and dark. In progress: fixes to Quests, Friends, Training and the recipe (#129 to #133). Needs Stepzero at a public https address (the `try-with-claude` workflow gives one). Fix what the real host shows: sizes, fullscreen, the video clips, the "send to Claude" buttons.
+- [x] **Carrefour, end to end** (tested with the Week plan card, #128): connect the Carrefour connector and run "do my Carrefour shop for this week" from the card and from plain text. The card only hands the list over; Carrefour does the store, the basket and the payment.
+- [x] **Progress** (inline, #122, #123; the tool `show_progress`): 7-day weight average, the phase journey, the last engine decision and why; log weight. The tool `get_progress` exists and answers in text.
+- [x] **Weekly review** (inline, #126): done and missed, pain, steps, money spent; "what should change next week?" goes back to Claude. The tool `get_week_review` exists and answers in text.
+- [x] **Week plan** (inline carousel, #128): 7 dinners, shared ingredients, basket against the budget; "order on Carrefour" goes back to Claude. Tools that exist: `get_meal_brief`, `set_week_meal_plan`, `get_week_meal_plan`.
 - [ ] **Friends: world milestones** ("Nora reached Reverse Diet", with the world glyph): the feed only says "started a new phase of the plan". Ask crew or plan to put the world in the event first.
 - [ ] Keyboard and screen-reader pass on all cards; check the "could not send to Claude" messages.
 - [ ] Record the demo for the evaluation.

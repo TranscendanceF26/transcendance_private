@@ -1,4 +1,4 @@
-*This project has been created as part of the 42 curriculum by ajlidi.*
+*This activity has been created as part of the 42 curriculum by hesposit, nedah-ta, ajlidi, maflamen.*
 
 # Stepzero
 
@@ -16,7 +16,8 @@ Key features:
 - **My trainings**: gym and no-excuse (home, zero equipment) sessions, logged set by set, with rest timer, demo clips and automatic progression; a stretch room.
 - **My friends**: groups with a feed of posts and automatic activity, cheers, comments, nudges, a Today board and a week ranking by adherence (never weight or calories).
 - **Ask the coach**: a chat on every workout and recipe; each message becomes context for the next plan.
-- **Stepzero in Claude**: an MCP server, so the user can run their week from their own Claude, including the Carrefour shopping run.
+- **Stepzero in Claude**: an MCP server with eight interactive cards (MCP Apps), so the user can run their week from their own Claude, including the Carrefour shopping run.
+- **Live updates**: a WebSocket pushes friends' presence, posts, comments, cheers and notifications to every open tab, with a notification bell and web push.
 - **Public API, GDPR, PWA**: API keys for the user's own scripts, data export and account deletion, installable app readable offline.
 
 The engine owns every number: Claude and the coach chat can only propose, and the engine validates (`docs/product.md`, §7b).
@@ -69,8 +70,11 @@ Open https://localhost:8443 (self-signed certificate: accept it once). HTTP on p
 
 ### How AI was used
 
-- **To build the project.** Each brief in `docs/briefs/` starts with a prompt to paste into Claude, and `CLAUDE.md` holds the rules every AI agent follows in this repo (stay in your pillar's paths, follow the prototype and `docs/product.md` for every number, keep secrets out). The commits and pull requests record it: on `main` at `45ffc1c`, 72 of Hugo's 72 merged pull requests, 10 of Nael's 11 and 7 of Adam's 25 credit Claude in their commit or description (Claude Code, or a `Co-authored-by: Claude` line naming Claude Opus 5.5, Claude Sonnet 5.5 or Claude Fable 5.2). The first commit on `main`, the project skeleton with the team rules and product docs, is authored by Claude.
+- **To build the project.** Each brief in `docs/briefs/` starts with a prompt to paste into Claude, and `CLAUDE.md` holds the rules every AI agent follows in this repo (stay in your pillar's paths, follow the prototype and `docs/product.md` for every number, keep secrets out). The commit messages record it: on `main` at `c6fb366`, 79 of Hugo's 79 commits, 12 of Nael's 15, 4 of Adam's 28 and none of Maxime's 9 credit Claude (a `Co-authored-by: Claude` or `Claude-Session` line, naming Claude Opus 5.5, Claude Sonnet 5.5 or Claude Fable 5.2); some pull request descriptions credit it too. The first commit on `main`, the project skeleton with the team rules and product docs (`e52c5d1`), is authored by Claude. A person opened and merged every pull request, after CI passed.
+  - **Hugo (plan):** the engine, the plan screens, Quest Mode, the coach chat and his cards were written with Claude Code agents from the plan brief, the prototype and `docs/product.md`; Hugo set the rules, the numbers and the look, checked each screen and decided what merged. Every engine rule has unit tests, so a model can't change a number without a test failing.
+  - **Nael (crew):** accounts, friends, groups, notifications and the WebSockets were written with Claude Code (Claude Opus 5.5 and Sonnet 5.5 in the commits), from the crew brief and `docs/contracts.md`.
   - **ajlidi (platform):** the CI, the public API, GDPR and the MCP server with its OAuth sign-in were written with Claude Code agents working from the platform brief and `CLAUDE.md`. Each change was checked by its pull request's CI before merging: typecheck, unit tests, migrations, a clean `docker compose up --build` over HTTPS with the browser console check, and the official MCP SDK client signing in end to end.
+  - **Maxime (claude):** his card commits carry no AI credit line; the cards run inside Claude, which is where he tested them.
 - **For media.** Recipe photos are AI-generated, one per dish, and reviewed by a teammate (`docs/product.md` §2b, the `RecipeMedia` table); the prototype's were made with fal.ai FLUX 1.1 Pro Ultra. Some exercise clips were AI-generated (#20, #24), then replaced by real public footage where it exists (#62, #64; Credits below).
 - **In the product.** Judgement (planning next week's meals, the weekly review, the Carrefour shop) runs in the user's own Claude, on their own subscription, through our MCP server. The only model our backend calls is the Claude API, for the in-app coach chat (default `claude-haiku-5-5`, per-user rate limit, prompt caching). Claude proposes, the engine decides: every number is checked before it is saved (`docs/product.md`, §7 and §7b).
 
@@ -89,10 +93,10 @@ Roles and goals from `docs/product.md` §11 and the briefs. Each person owns a p
 
 | Member | 42 login | GitHub | Role | Pillar | Responsibilities |
 |---|---|---|---|---|---|
-| Hugo | | `hugo-esposito-farese` | Product Owner + Developer | plan (Goal 1) | The plan: onboarding, the engine (targets, grams, progression, steps, nightly loop), My trainings, My meals, My data, the in-app coach chat, the `ui/` components |
-| Nael | | `NaelEdah-Tally` | Tech Lead + Developer | crew (Goal 2) | The crew: accounts, settings, friends, groups and feed, notifications. Guards the stack and the API conventions, reviews every change to the contracts |
-| Adam | `ajlidi` | `adamlepelletier923-gif` | Tech Lead + Developer | platform (Goal 3) | The platform and Claude: Docker, nginx, CI, the Prisma setup, the public API, the MCP server, GDPR. Keeps the board and the contributions table of this README |
-| Maxime | | `maxime2542` | Claude experience (joins after the build) | claude (Goal 4) | Every important screen as an MCP Apps card inside Claude (`docs/mcp-apps.md`) |
+| Hugo | hesposit | `hugo-esposito-farese` | Product Owner + Developer | plan (Goal 1) | The plan: onboarding, the engine (targets, grams, progression, steps, nightly loop), My trainings, My meals, My data, the in-app coach chat, the `ui/` components |
+| Nael | nedah-ta | `NaelEdah-Tally` | Tech Lead + Developer | crew (Goal 2) | The crew: accounts, settings, friends, groups and feed, notifications, real-time updates over WebSockets. Guards the stack and the API conventions, reviews every change to the contracts |
+| Adam | ajlidi | `adamlepelletier923-gif` | Tech Lead + Developer | platform (Goal 3) | The platform and Claude: Docker, nginx, CI, the Prisma setup, the public API, the MCP server, GDPR. Keeps the board and the contributions table of this README |
+| Maxime | maflamen | `maxime2542` | Developer (Claude experience, joined after the build) | claude (Goal 4) | Every important screen as an MCP Apps card inside Claude (`docs/mcp-apps.md`): the Progress, Weekly review and Week plan cards, the Carrefour flow, fixes to the cards, the demo at the evaluation |
 
 ## Project management
 
@@ -120,7 +124,7 @@ The stack is fixed in `CLAUDE.md` §2; versions from the `package.json` files.
 
 ## Database schema
 
-PostgreSQL 16 through Prisma, with a **multi-file schema**, one file per pillar in `apps/api/prisma/schema/`: `social.prisma` (crew, 13 models), `plan.prisma` (plan, 22 models), `platform.prisma` (platform, 4 models) and `base.prisma` (generator and datasource). Twelve SQL migrations in `apps/api/prisma/migrations/` are applied when the API starts; CI fails when the schema and the migrations disagree. The diagrams and tables below are generated from the schema files.
+PostgreSQL 16 through Prisma, with a **multi-file schema**, one file per pillar in `apps/api/prisma/schema/`: `social.prisma` (crew, 13 models), `plan.prisma` (plan, 22 models), `platform.prisma` (platform, 4 models) and `base.prisma` (generator and datasource). Thirteen SQL migrations in `apps/api/prisma/migrations/` are applied when the API starts; CI fails when the schema and the migrations disagree. The diagrams and tables below are generated from the schema files.
 
 Every person's data hangs off `User`, and plan's per-user tables hang off `Profile` (one per user); these relations are `onDelete: Cascade`, while the shared catalogs (ingredients, recipes, exercises, templates) belong to no user. Choices written in the schema: a friendship is one row per pair with the two ids sorted, so A→B and B→A can't both exist; an activity keeps its event's id, so the same event received twice is stored once; sessions, API keys, OAuth codes and refresh tokens are stored as hashes; a notification's text never holds a name, a weight or a calorie number.
 
@@ -256,53 +260,64 @@ Who built each feature, from the merged pull requests (numbers in brackets).
 | Feature | What it does | Who |
 |---|---|---|
 | Coaching engine | `packages/engine`: starting calories (Mifflin-St Jeor × activity), macros, phase decisions on the 7-day weight trend, grams per ingredient, weekly steps and calories, double progression, the recipe generator, validation of proposed changes (#5, #6) | Hugo |
-| Onboarding | 17 questions, "building your plan" and the results with the engine's real numbers; one program for everyone after an eating-disorder answer, with a tick box (#8, #66, #72) | Hugo |
-| My data | KPIs, phase journey, weight, calories and steps charts, the decision log, date filters and CSV export; Quest Mode world map and fatigue check-in (#7, #12, #67 to #69, #83, #85, #88, #93) | Hugo |
-| My meals | week strip, 3D meal boxes, recipe page with grams, quick plan, weekly basket (#11, #17, #19, #70, #94) | Hugo |
+| Onboarding | 17 questions, "building your plan" and the results with the engine's real numbers; one program for everyone after an eating-disorder answer, with a tick box (#8, #66, #72, #115) | Hugo |
+| My data | KPIs, phase journey, weight, calories and steps charts, the decision log, date filters and CSV export; Quest Mode world map and fatigue check-in; Step Zero opens the cycle of lean bulks and resets (#7, #12, #67 to #69, #83, #85, #88, #93, #116, #124) | Hugo |
+| My meals | week strip, 3D meal boxes, recipe page with grams, quick plan, weekly basket; a skipped meal asks what you ate instead, and calories are a weekly total (#11, #17, #19, #70, #94, #117, #118) | Hugo |
 | My trainings | gym and no-excuse sessions, set-by-set logging, rest timer, demo clips, what changes next time (#10, #20, #22 to #24, #62, #64, #71, #75) | Hugo |
 | Stretch room | yoga and stretching classes by body area (#90) | Hugo |
 | Ask the coach | chat on every workout and meal, streamed from the Claude API, errors and per-user rate limit (#13, #31, #73, #89) | Hugo |
 | Design components and PWA | `ui/` components, Quest Mode skin; installable PWA with today's workout and recipes offline (#14, #15, #65, #74) | Hugo |
-| Accounts | sign up and log in with email and password (argon2), session cookie, welcome screen (#9, #21) | Nael |
+| Accounts | sign up and log in with email and password (argon2), session cookie, welcome screen, auth schemas shared in `packages/contracts` (#9, #21, #120; signed-out visitors land on welcome, #114) | Nael, Adam |
 | Settings | name, avatar, language, password, and every pillar's sections (#27; plan's "Your plan" #26, platform's API keys and Your data #42) | Nael, Hugo, Adam |
 | Friends | search, requests, list, remove, online status (#29, #32) | Nael |
 | Groups and feed | groups, posts, comments, cheers and nudges, automatic activity, Today board and week ranking (#34, #61, #82, #84, #87, #102; Quest Mode skin #80) | Nael, Hugo |
-| Notifications | backend on `main` (#106); the bell and panel are in an open pull request (#108) | Nael |
+| Notifications | in-app notifications with the bell and panel, web push, preferences per kind; a notification never names a weight or a calorie (#106, commit `2550d0a`) | Nael |
+| Real-time updates | one WebSocket per tab at `/api/ws`: friends online and offline, new posts, comments, likes, activity, cheers and notifications pushed to every open tab; at most 5 sockets a user, reconnect with backoff, polling kept as a fallback (#127) | Nael |
 | Public API | `/api/v1` with API keys, 60 requests a minute per key, OpenAPI docs (#40, #44) | Adam |
-| MCP server | OAuth 2.1 sign-in (#43, #48), the tools (#6, #7, #8, #16), the Today card (#2) and the Quest Kit cards (#110), "Use with Claude" page (#46), `try-with-claude` (#54 to #57) | Adam, Hugo |
+| MCP server | OAuth 2.1 sign-in (#43, #48), the tools (#6, #7, #8, #16), "Use with Claude" page (#46), `try-with-claude` (#54 to #57, #119) | Adam, Hugo |
+| Cards in Claude (MCP Apps) | Today's Quests, Training, Today's Meal, Friends and the Carrefour supply run (#2, #110, #111, #121); Progress, Weekly review and Week plan, the Carrefour flow tested, card fixes (#122, #123, #126, #128 to #133) | Hugo, Maxime |
 | GDPR | JSON export and account deletion with confirmation emails, files deleted too (#41, #52); Privacy Policy and Terms of Service (#37) | Adam |
-| Docker, HTTPS and CI | single command over HTTPS, migration drift, browser console check, MCP SDK client check (#35, #39, #45, #53; healthcheck #33, console check fix #78) | Adam, Hugo |
+| Docker, HTTPS and CI | single command over HTTPS, migration drift, browser console check, MCP SDK client check, ESLint (#35, #39, #45, #53, #112; healthcheck #33, console check fix #78) | Adam, Hugo |
 
 ## Modules
 
-The subject asks for 14 points; we planned 18 (`docs/product.md` §8). Status on `main` at `45ffc1c`.
+The subject asks for 14 points; we planned 18 (`docs/product.md` §8) and also built two stretch modules, real-time features and advanced 3D graphics: 22 points. Status on `main` at `c6fb366`.
 
 | Module | Type | Points | Who | Status |
 |---|---|---|---|---|
 | Frameworks, frontend and backend (React, NestJS) | Major | 2 | everyone | done |
 | LLM system interface ("Ask the coach") | Major | 2 | Hugo | done |
 | Advanced analytics dashboard (My data) | Major | 2 | Hugo | done |
+| Advanced 3D graphics (three.js): the live worlds | Major | 2 | Hugo | done (#93 to #101, #103 to #105, #109, #124; the kitchen room #94) |
 | PWA | Minor | 1 | Hugo | done |
 | Standard user management | Major | 2 | Nael | done |
 | User interaction (groups, feed, comments, profiles) | Major | 2 | Nael | done (group posts serve as the basic chat, as the crew brief plans) |
-| Notification system | Minor | 1 | Nael | in progress: backend merged (#106), frontend open (#108) |
+| Notification system | Minor | 1 | Nael | done (#106, `2550d0a`) |
+| Real-time features with WebSockets | Major | 2 | Nael | done (#127): updates pushed to every client, connect and disconnect handled (presence, reconnect with backoff, oldest socket closed past 5), each event sent once to the users concerned |
 | Public API | Major | 2 | Adam | done |
-| Module of choice: MCP server | Major | 2 | Adam, Hugo | done; left in the brief: a person signing in from the Claude app, and the Carrefour flow end to end |
+| Module of choice: MCP server | Major | 2 | Adam, Hugo, Maxime | done, eight cards in Claude, Carrefour flow tested (#128) |
 | ORM (Prisma) | Minor | 1 | Adam, each pillar for its own schema file | done |
 | GDPR | Minor | 1 | Adam | done |
-| **Total** | | **18** | | 17 on `main`, 1 in progress |
+| **Total** | | **22** | | all on `main` |
 
-Stretch modules from `docs/product.md` §8, not claimed: real-time WebSockets and OAuth 2.0 with 42 (the code leaves both for later: the feeds poll every 30 s, and the 42 button is shown as in the prototype), gamification, i18n. Custom design system: the `ui/` components are built (#14).
+Stretch modules from `docs/product.md` §8, not claimed: OAuth 2.0 with 42 (the 42 button is shown as in the prototype, not wired), gamification, i18n. Custom design system: the `ui/` components are built (#14), not claimed.
 
 ### Module of choice: MCP server (why it's worth a major module)
 
 Stepzero does the maths for free (grams, loads, step targets); anything that needs judgement, such as planning next week's meals or reviewing the week, runs in the user's own Claude, on their own subscription, through our MCP server at `/mcp`. Claude proposes, the engine checks every number before saving (`docs/product.md`, §7 and §7b). It also lets the user shop: their Claude has Carrefour's connector, finds the products, sends them to our `set_week_meal_plan`, and adds the cart we return. Our server could not do this on its own. Building it meant a remote MCP server over streamable HTTP, an OAuth 2.1 authorization server that follows the MCP authorization spec, tools that act as the signed-in person, and MCP Apps cards rendered inside Claude, all proved end to end in CI with the official MCP SDK client.
 
-In Claude, the tools that show something open **Stepzero cards** (MCP Apps): Today's Quests (weight, steps, what is left), Training (log every set), Today's Meal (recipe, "I cooked it"), Friends (ranking, posts) and the Carrefour supply run (the week's list, handed to the Carrefour connector). Every tool also answers in text. How they work, how to look at them without Claude, and what is left: `docs/quest-kit/README.md`.
-
 - Sign-in follows the MCP authorization spec: OAuth 2.1 with PKCE and dynamic client registration, served by the API (`/api/oauth/*`, metadata at `/.well-known/oauth-authorization-server` and `/.well-known/oauth-protected-resource/mcp`). The person signs in with their Stepzero account and allows access; every tool then acts as them. Connected apps are listed and disconnected on the same page.
-- Tools: `get_today_plan` (shown as a card in Claude), `get_workout`, `get_meal`, `get_week_meal_plan`, `get_meal_brief`, `get_shopping_list`, `list_recipes`, `set_week_meal_plan`, `propose_changes`, `get_week_review`, `get_progress`, `log_steps`, `log_weight`, `mark_meal`, `skip_workout`, `add_context_note`.
-- In Claude, the tools that show something open **Stepzero cards** (MCP Apps): Today's Quests (weight, steps, what is left), Training (log every set), Today's Meal (recipe, "I cooked it"), Friends (ranking, posts) and the Carrefour supply run (the week's list, handed to the Carrefour connector). Every tool also answers in text. How they work, how to look at them without Claude, and what is left: `docs/quest-kit/README.md`.
+- 25 tools. To read: `get_today_plan`, `get_workout`, `get_meal`, `get_meals`, `get_week_meal_plan`, `get_meal_brief`, `get_shopping_list`, `list_recipes`, `get_week_review`, `get_progress`, `show_progress`, `get_crew_board`. To act: `log_steps`, `log_weight`, `log_set`, `finish_workout`, `skip_workout`, `mark_meal`, `set_week_meal_plan`, `propose_changes`, `add_context_note`, `prepare_grocery_handoff`, `crew_cheer`, `prepare_crew_post`, `publish_crew_post`.
+- In Claude, eight tools open **Stepzero cards** (MCP Apps): Today's Quests (weight, steps, what is left), Training (log every set, demo clips), Today's Meal (recipe, "I cooked it"), Friends (ranking, posts, cheers), the Carrefour supply run (the week's list, handed to the Carrefour connector), Progress (7-day weight average, the journey, the engine's last decision), Weekly review (done and missed, what should change) and Week plan (the week's dinners, the basket against the budget). Every tool also answers in text. How they work, how to look at them without Claude, and what is left: `docs/quest-kit/README.md`.
+
+### Advanced 3D graphics: the live worlds
+
+Every phase of the plan is a world the user climbs through on My data, drawn live with three.js: Pre-prep, The Grind, Reverse Diet, Step Zero, Lean Bulk, Reset and Disneyland, seven worlds in all, plus a 3D kitchen behind My meals (`apps/web/src/features/platform/world/`, one config per world).
+
+- **An immersive environment:** each world is a full 3D scene (terrain, landmarks, sky, fog, water, lava, petals, braziers) that the pixel-art athlete walks, runs, jumps, dives and swims through, with sprite animations timed from the art pack. The scene is rendered at a low resolution and scaled up with nearest-neighbour sampling, so 3D depth keeps a pixel-art look.
+- **Advanced rendering:** directional and point lights (the braziers and the cairn's lantern light the scene around them), distance fog per world, instanced meshes for the grass, reeds and scattered stones (close to a thousand grass tufts in the greener worlds, drawn in a handful of calls), a patched shader (`onBeforeCompile`) that sways the grass in the wind, light masks and animated water and lava textures, and camera rigs per world (a summit shot, a lake shot).
+- **Tied to the user's real progress:** the world is the user's current phase; the athlete walks along the route as the user scrolls and as today's quests get done; the lantern burns as bright as the share of quests done; a completed day or a new phase makes the athlete celebrate. Disneyland only opens after a reset (#109).
+- **Smooth on any device:** the scene loads its images before it fades in, a lite mode (fewer layers, 30 fps) serves small screens and modest devices, and the 2D scene takes over without WebGL 2, on a software renderer, or with reduced motion (`support.ts`).
 
 ### Public API
 
@@ -322,21 +337,28 @@ Settings, Your data: download everything the account holds as one JSON file, or 
 
 ## Individual contributions
 
-From `git log` and the merged pull requests on `main` at `45ffc1c` (15 December 2026).
+From `git log` on `main` at `c6fb366` (18 December 2026).
 
 | Member | Merged pull requests | Commits on `main` | Commits touching: plan | crew | platform | claude cards | API tests | migrations | web assets | docs |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Hugo | 72 | 72 | 40 | 4 | 42 | 2 | 12 | 4 | 15 | 22 |
-| Nael | 11 (2 more open: #60, #108) | 11 | 1 | 11 | 1 | 0 | 8 | 5 | 0 | 5 |
-| Adam | 25 | 25 | 0 | 0 | 24 | 0 | 5 | 2 | 0 | 4 |
-| Maxime | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Hugo | 79 | 79 | 45 | 4 | 45 | 4 | 14 | 5 | 15 | 24 |
+| Nael | 15 | 15 | 1 | 15 | 4 | 0 | 10 | 5 | 1 | 7 |
+| Adam | 28 | 28 | 0 | 0 | 27 | 0 | 5 | 2 | 0 | 6 |
+| Maxime | 9 | 9 | 0 | 0 | 2 | 9 | 0 | 0 | 0 | 0 |
 
-Plan, crew, platform and claude cards are the paths of `CLAUDE.md` §1; API tests are `apps/api/test/`, migrations `apps/api/prisma/migrations/`, web assets `apps/web/public/` (clips and art), docs `docs/`; `package.json`, lockfile and build-info changes are not counted. A commit counts once in every column it touches. One more commit, the first one (the skeleton), is authored by Claude.
+Commits are counted on `main`'s first-parent history: one squash-merged pull request is one commit (Maxime's Progress card, #122, was a merge commit and counts once). Plan, crew, platform and claude cards are the paths of `CLAUDE.md` §1; API tests are `apps/api/test/`, migrations `apps/api/prisma/migrations/`, web assets `apps/web/public/` (clips and art), docs `docs/`; `package.json`, lockfile and build-info changes are not counted. A commit counts once in every column it touches. One more commit, the first one (the skeleton, `e52c5d1`), is authored by Claude and is in no row.
 
-- **Hugo** (plan): the coaching engine (#5), the plan tables and API (#6, #7), onboarding (#8), My trainings (#10), My meals (#11), My data (#12), Ask the coach (#13), the `ui/` components (#14), the PWA (#15), the stretch room (#90); the exercise clips (#20, #22 to #24, #62, #64); Quest Mode and the live worlds of each phase (#65, #67 to #77, #93 to #101, #103 to #105, #109); on platform and claude paths, the Today card (#2), the Quest Kit cards (#110, #111), the AdherencePort contract (#86) and fixes to the shell and CI (#30, #33, #78, #92). The platform brief credits him with the project skeleton.
-- **Nael** (crew): accounts (#9), the welcome screen (#21), settings (#27), friends (#29, #32), groups (#34, #61), activities and the Today board (#82, #84), adherence from plan (#102), notifications backend (#106). Open: notifications frontend (#108), contracts move (#60).
-- **Adam** (platform): CI over HTTPS with migration drift, the browser console check and the MCP SDK client check (#35, #39, #45, #53), the public API (#40, #44), GDPR (#41, #52), Privacy Policy and Terms (#37), the Settings sections for API keys and data (#42), the MCP server's OAuth 2.1 sign-in (#43, #48), the "Use with Claude" page (#46), `try-with-claude` (#54 to #57), fixes (#38, #47, #59), the README and briefs (#36, #49, #51, #58), CODEOWNERS (#63).
-- **Maxime** (claude): Goal 4 starts after the build; no commit on `main` yet (the Quest Kit cards in his paths were built by Hugo, #110).
+- **Hugo** (plan): the coaching engine (#5), the plan tables and API (#6, #7), onboarding (#8, #115), My trainings (#10), My meals (#11, #117, #118), My data (#12, #116, #124), Ask the coach (#13), the `ui/` components (#14), the PWA (#15), the stretch room (#90); the exercise clips (#20, #22 to #24, #62, #64); Quest Mode and the live worlds of each phase (#65, #67 to #77, #93 to #101, #103 to #105, #109); on platform and claude paths, the Today card (#2), the Quest Kit cards (#110, #111), the Carrefour handoff quantities (#121), the AdherencePort contract (#86), `try-with-claude` up to 5 hours (#119) and fixes to the shell and CI (#30, #33, #78, #92). The platform brief credits him with the project skeleton.
+- **Nael** (crew): accounts (#9), the welcome screen (#21), settings (#27), friends (#29, #32), groups (#34, #61), activities and the Today board (#82, #84), adherence from plan (#102), notifications (#106 and the frontend, `2550d0a`), the auth schemas moved to `packages/contracts` (#120), real-time updates over WebSockets (#127), fixes (#125).
+- **Adam** (platform): CI over HTTPS with migration drift, the browser console check, the MCP SDK client check and ESLint (#35, #39, #45, #53, #112), the public API (#40, #44), GDPR (#41, #52), Privacy Policy and Terms (#37), the Settings sections for API keys and data (#42), the MCP server's OAuth 2.1 sign-in (#43, #48), the "Use with Claude" page (#46), `try-with-claude` (#54 to #57), fixes (#38, #47, #59, #114), the README and briefs (#36, #49, #51, #58, #113), CODEOWNERS (#63).
+- **Maxime** (claude): the Progress card (#122, #123), the Weekly review card (#126), the Week plan card with the Carrefour flow tested end to end (#128), and fixes to the cards: Quests hides every number for people who asked for no numbers (#129), Friends matches rows by id (#130), slow motion no longer restarts the clip (#131), a skipped recipe asks what was eaten (#132), full-screen cook mode (#133).
+
+### Challenges faced and how they were overcome
+
+- **Hugo.** *Real exercise footage for free:* the first clips were AI-generated and the clip libraries we found were paid. He used public-domain U.S. Marine Corps and Army demos (DVIDS, H2F) and CC BY-SA clips from wger, cut and credited (#62, #64). *Numbers that follow the coach's guide:* every rule lives in the pure `packages/engine`, unit-tested, so changes such as the weekly calorie total (#118) or the lean bulk and reset cycle (#116) can't break another rule silently. *Working alone on one pillar:* stubs with the prototype's data at every seam until the other pillar merged.
+- **Nael.** *WebSockets under React StrictMode:* the first socket's late close event dropped the current one and left two sockets open; `onclose` now ignores a socket that is no longer current, with tests for that sequence. *Too many tabs:* past 5 sockets the server closes the oldest with 4429, and tabs kept evicting each other every second; a 4429 now stops the automatic reconnect and that tab falls back to polling (#127).
+- **Adam.** *Letting the Claude app reach a local stack:* Cloudflare's quick-tunnel API refused the CI runner (429), so `try-with-claude` retries and falls back to a localhost.run tunnel (#55, #56). *MCP clients that ask for a client secret:* the OAuth registration answers with a public client using PKCE only, as RFC 7591 allows (#48). *Proving the whole stack on every pull request:* a clean `docker compose up --build`, the MCP SDK client signing in, and a browser that fails on any console warning (#35, #45, #53).
+- **Maxime.** *Joining once the product was built:* he started from the Quest Kit handoff (`docs/quest-kit/README.md`) and the existing tools, and kept to the rules that make the cards trustworthy: the engine owns every number, friends never see weight or calories (#129, #130). *Carrefour:* the card only hands the week's list to Claude, which uses Carrefour's own connector to build the basket; he tested that flow (#128).
 
 ## Repository layout
 
@@ -344,7 +366,7 @@ Plan, crew, platform and claude cards are the paths of `CLAUDE.md` §1; API test
 |---|---|---|
 | `apps/web` | React + Vite + Tailwind app | `features/plan`, `ui/`: plan · `features/social`: crew · the rest: platform |
 | `apps/api` | NestJS + Prisma API, `/api` | `src/plan`: plan · `src/social`, `src/auth`: crew · the rest: platform |
-| `apps/mcp` | MCP server for Claude, `/mcp`, and the five Quest Kit cards shown in Claude (MCP Apps): `docs/quest-kit/` | `views/`, `src/apps/`: claude · the rest: platform |
+| `apps/mcp` | MCP server for Claude, `/mcp`, and the eight cards shown in Claude (MCP Apps): `docs/quest-kit/` | `views/`, `src/apps/`: claude · the rest: platform |
 | `packages/engine` | coaching rules, pure TypeScript | plan |
 | `packages/contracts` | shared interfaces and zod schemas | platform (changes approved by all) |
 | `infra/`, `docker-compose.yml`, `.github/` | nginx with TLS, Docker, CI | platform |
